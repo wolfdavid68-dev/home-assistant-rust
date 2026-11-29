@@ -1042,6 +1042,8 @@ $("#theme").addEventListener("change", (event) => {
   applyTheme(choice);
   forgetPanels();
   if (!$("#dashboard-view").hidden) renderHome();
+  // Cadran reprend le choix tout de suite (et, par lui, les fenêtres).
+  if (typeof updateCadran === "function") updateCadran();
 });
 
 addEventListener("resize", () => { if (house.view) fitLabels(house.view); }, { passive: true });

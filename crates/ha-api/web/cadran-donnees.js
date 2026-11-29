@@ -1168,6 +1168,28 @@ function updateCadran() {
     });
 }
 
+/** Clair ou sombre, tel que l'anneau l'a choisi ("light" | "dark"), ou `null` hors de Cadran.
+ *  Les fenêtres (Réglages, journal…) et le tableau complet prennent ce ton (applyTheme, app.js) :
+ *  « Automatique » suit ici l'heure regardée, pas l'appareil. Le tableau garde le dernier ton vu. */
+let cadranTonVu = null;
+function cadranTon() {
+  return cadranOn() ? cadranTonVu : null;
+}
+
+/** Note le ton que le moteur vient de poser sur #cadran ; `true` s'il a changé. */
+function cadranTonNote(ton) {
+  if (ton !== "clair" && ton !== "sombre") return false; // démonté : le dernier ton reste
+  const vu = ton === "sombre" ? "dark" : "light";
+  if (vu === cadranTonVu) return false;
+  cadranTonVu = vu;
+  return true;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   for (const retour of document.querySelectorAll("[data-cadran-retour]")) retour.addEventListener("click", cadranRetour);
+  const racine = document.getElementById("cadran");
+  if (!racine || typeof MutationObserver === "undefined") return;
+  new MutationObserver(() => {
+    if (cadranTonNote(racine.dataset.theme) && typeof applyTheme === "function") applyTheme();
+  }).observe(racine, { attributes: true, attributeFilter: ["data-theme"] });
 });

@@ -1314,3 +1314,24 @@
 }
 /* Musique : le bouton touché attend la réponse du lecteur. */
 :root[data-hub-style="v3"] .hub :is(.hub-v3-play, .hub-v3-next, .hub-v4-volume).pending { opacity: 0.6; }
+
+/* La v4 habille aussi les fenêtres du tableau de bord (Réglages, journal, automatisations…) : l'indigo de sa
+   nuit ou la crème de son jour au lieu de l'ardoise et du sable, son violet, et son récit en Instrument Serif
+   pour les titres. Couleurs pleines : pas de verre ici, une fenêtre défile et se lit longtemps. */
+:root[data-hub-v4] dialog.history-dialog {
+  --card: #191a3e; --card-2: #232450; --line: #343563;
+  --accent: #b9a3ff; --accent-ink: #15132e; --accent-soft: rgb(185 163 255 / 0.2);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 1px rgb(255 255 255 / 0.06), 0 30px 70px -20px rgb(4 6 20 / 0.8);
+}
+:root[data-hub-v4][data-theme="light"] dialog.history-dialog {
+  --card: #fdfaf5; --card-2: #f2ece3; --line: #e4dbce;
+  --accent: #5640bd; --accent-ink: #ffffff; --accent-soft: rgb(86 64 189 / 0.14);
+  box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgb(28 26 23 / 0.06), 0 30px 70px -22px rgb(60 40 20 / 0.35);
+}
+:root[data-hub-v4] dialog.history-dialog::backdrop { background: rgb(7 10 28 / 0.5); }
+:root[data-hub-v4][data-theme="light"] dialog.history-dialog::backdrop { background: rgb(60 44 30 / 0.24); }
+:root[data-hub-v4] dialog.history-dialog h2, :root[data-hub-v4] #account-dialog h3 {
+  font-family: "Instrument Serif", Georgia, "Times New Roman", serif;
+  font-weight: 400; letter-spacing: 0; font-size: 1.85rem; line-height: 1.1;
+}
+:root[data-hub-v4] #account-dialog h3 { font-size: 1.7rem; }

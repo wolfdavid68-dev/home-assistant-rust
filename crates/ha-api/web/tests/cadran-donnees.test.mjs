@@ -310,3 +310,22 @@ describe("cadranDonnees, dans le bac à sable", () => {
     assert.equal(run("cadranSonne({ entity_id: \"binary_sensor.porte_sonnette\" }, 1)"), false);
   });
 });
+
+describe("le ton des fenêtres (Réglages, journal, tableau complet)", () => {
+  test("hors de Cadran, rien ; avec Cadran, le dernier ton choisi par l'anneau", () => {
+    run("document.documentElement = { dataset: {} }");
+    try {
+      assert.equal(run("cadranTonNote('sombre')"), true);
+      assert.equal(run("cadranTon()"), null); // une autre apparence : le thème de l'appareil
+      run("document.documentElement.dataset.accueil = 'cadran'");
+      assert.equal(run("cadranTon()"), "dark");
+      assert.equal(run("cadranTonNote('sombre')"), false); // rien de neuf : pas de nouveau calcul du thème
+      assert.equal(run("cadranTonNote(undefined)"), false); // moteur démonté (tableau complet) : le ton reste
+      assert.equal(run("cadranTon()"), "dark");
+      assert.equal(run("cadranTonNote('clair')"), true);
+      assert.equal(run("cadranTon()"), "light");
+    } finally {
+      run("delete document.documentElement");
+    }
+  });
+});

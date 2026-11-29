@@ -65,7 +65,7 @@
 /* Grain mat : un bruit fixe très léger, pour que le fond ne soit pas un aplat d'écran. */
 #cadran::before { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50; opacity: 0.05; mix-blend-mode: multiply;
   background-image: url("/cadran-grain.svg"); }
-#cadran button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#cadran button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
 #cadran button:focus-visible, #cadran [tabindex]:focus-visible { outline: 3px solid var(--air); outline-offset: 2px; }
 #cadran svg.ic { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -0.22em; }
 #cadran .n { font-variant-numeric: tabular-nums; }
@@ -408,7 +408,7 @@
   #cadran .cad .jours { flex-wrap: wrap; justify-content: center; }
   #cadran .rue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; }
   /* téléphone : les commandes de toute la maison ont leur rangée, au-dessus des pièces */
-  #cadran .rue > .geste { grid-row: 1; flex-direction: row; justify-content: flex-start; gap: 9px; width: auto; margin: 0 0 4px; padding: 5px 8px 5px 5px; text-align: left; border-radius: 28px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+  #cadran .rue > .geste { grid-row: 1; flex-direction: row; justify-content: flex-start; gap: 9px; width: auto; margin: 0 0 4px; padding: 5px 8px 5px 5px; text-align: left; border-radius: 28px; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
   #cadran .rue > .geste-lampes { grid-column: 1 / span 2; margin-right: 14px; }
   #cadran .rue > .geste-volets { grid-column: 3 / span 2; margin-left: -10px; gap: 7px; padding-right: 6px; }
   #cadran .rue:not(:has(.geste-volets)) > .geste-lampes, #cadran .rue:not(:has(.geste-lampes)) > .geste-volets { grid-column: 1 / -1; margin-inline: 0; }
@@ -424,8 +424,9 @@
    Les touches
    Une action est une touche claire, en relief, qui s'enfonce. Un choix est de l'encre pleine dans un puits.
    Un état est une petite lumière. Touches et puits sont translucides : ils prennent la teinte de l'heure.
+   Les fenêtres du tableau de bord reçoivent la même matière (fin de la feuille) : d'où la racine ici.
    ===================================================================== */
-#cadran {
+#cadran, :root[data-accueil="cadran"] {
   --cap: var(--cd-clair, oklch(0.99 0.003 250 / 0.9)) var(--cd-sombre, oklch(1 0 0 / 0.105));
   --cap-survol: var(--cd-clair, oklch(1 0 0)) var(--cd-sombre, oklch(1 0 0 / 0.17));
   --cap-reflet: var(--cd-clair, oklch(1 0 0 / 0.95)) var(--cd-sombre, oklch(1 0 0 / 0.17));
@@ -437,28 +438,48 @@
   --fort: var(--cd-clair, oklch(0.45 0.11 243)) var(--cd-sombre, oklch(0.79 0.1 235));
   --fort-encre: var(--cd-clair, oklch(0.99 0 0)) var(--cd-sombre, oklch(0.2 0.03 250));
   --rebond: cubic-bezier(0.34, 1.5, 0.64, 1);
+  /* La matière est satinée : une arête de lumière en haut, un rien de densité en bas, un filet, puis trois ombres
+     (le pied, le contact, la portée). Les mêmes partout : une seule source de lumière. */
+  --cap-bas: var(--cd-clair, oklch(0.25 0.03 258 / 0.1)) var(--cd-sombre, oklch(0 0 0 / 0.26));
+  --cap-arete: var(--cd-clair, oklch(1 0 0)) var(--cd-sombre, oklch(1 0 0 / 0.3));
+  --cap-contact: var(--cd-clair, oklch(0.25 0.03 258 / 0.2)) var(--cd-sombre, oklch(0 0 0 / 0.5));
+  --cap-portee: var(--cd-clair, oklch(0.25 0.04 258 / 0.22)) var(--cd-sombre, oklch(0 0 0 / 0.6));
+  --cap-satin: linear-gradient(180deg, var(--cap-reflet) -40%, transparent 44%, var(--cap-bas) 108%);
+  --ombre-touche: 0 1px 0 var(--cap-pied), 0 2px 3px -1px var(--cap-contact), 0 9px 14px -9px var(--cap-portee);
+  --ombre-levee: 0 1px 0 var(--cap-pied), 0 4px 6px -2px var(--cap-contact), 0 15px 20px -11px var(--cap-portee);
+  --relief-enfonce: inset 0 2px 4px var(--puits-ombre), inset 0 0 0 1px var(--cap-bord);
+  --encre-lustre: linear-gradient(180deg, oklch(1 0 0 / 0.17) 0%, transparent 58%);
+  --puits-haut: var(--cd-clair, oklch(0.25 0.03 258 / 0.05)) var(--cd-sombre, oklch(0 0 0 / 0.22));
+  --puits-bord: var(--cd-clair, oklch(0.25 0.03 258 / 0.05)) var(--cd-sombre, oklch(1 0 0 / 0.035));
+  --relief-puits: inset 0 1px 2px var(--puits-ombre), inset 0 0 0 1px var(--puits-bord), 0 1px 0 var(--puits-levre);
+}
+/* Les reliefs se composent sur la touche elle-même : au survol, il suffit de changer son ombre (--ombre-touche). */
+#cadran :where(button, .avis, .rail-ici), :root[data-accueil="cadran"] dialog :where(button, .ghost, .primary) {
+  --relief-touche: inset 0 1px 0.5px var(--cap-arete), inset 0 -1.5px 1px -0.5px var(--cap-bas), inset 0 0 0 1px var(--cap-bord), var(--ombre-touche);
+  --relief-encre: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -1px 0 oklch(0 0 0 / 0.2), var(--ombre-touche);
 }
 /* la touche */
 #cadran .btn, #cadran .geste .fenetre-vitre, #cadran .rail .rail-voix, #cadran .avis {
-  background: var(--cap) linear-gradient(180deg, var(--cap-reflet) -60%, transparent 62%);
-  box-shadow: inset 0 1px 0 var(--cap-reflet), inset 0 0 0 1px var(--cap-bord), 0 2px 0 var(--cap-pied), 0 8px 12px -8px var(--cap-pied);
-  transition: transform 0.22s var(--rebond), box-shadow 0.22s, background-color 0.15s, color 0.15s;
+  background: var(--cap) var(--cap-satin);
+  box-shadow: var(--relief-touche);
+  transition: transform 0.24s var(--rebond), box-shadow 0.2s, background-color 0.15s, color 0.15s;
 }
 #cadran .btn { min-height: 46px; padding: 0 18px; gap: 8px; font-weight: 600; font-size: 15px; white-space: nowrap; }
 #cadran .btn-rond { width: 46px; padding: 0; }
-#cadran .btn:active, #cadran .geste .fenetre-vitre:active, #cadran .rail .rail-voix:active, #cadran .avis:active { transform: translateY(2px); transition-duration: 0.06s; box-shadow: inset 0 2px 4px var(--puits-ombre), inset 0 0 0 1px var(--cap-bord); }
+#cadran .btn:active, #cadran .geste .fenetre-vitre:active, #cadran .rail .rail-voix:active, #cadran .avis:active { transform: translateY(1px) scale(0.975); transition-duration: 0.06s; box-shadow: var(--relief-enfonce); }
 @media (hover: hover) {
   #cadran .btn:hover, #cadran .geste .fenetre-vitre:hover, #cadran .rail .rail-voix:hover { background-color: var(--cap-survol); }
+  #cadran :where(.btn, .geste .fenetre-vitre, .rail .rail-voix):not(:disabled, :active):hover { --ombre-touche: var(--ombre-levee); transform: translateY(-1px); }
 }
-#cadran .btn:disabled, #cadran .geste .fenetre-vitre:disabled { opacity: 0.5; cursor: default; transform: none; background: none; box-shadow: inset 0 0 0 1.5px var(--cap-bord); }
+#cadran .btn:disabled, #cadran .geste .fenetre-vitre:disabled { opacity: 0.5; cursor: default; transform: none; background: none; box-shadow: inset 0 0 0 1px var(--cap-bord), inset 0 1px 1.5px var(--puits-haut); }
 #cadran .btn-fort, #cadran .maintenant:not(:disabled) { background: var(--fort) linear-gradient(180deg, oklch(1 0 0 / 0.22) -40%, transparent 60%); color: var(--fort-encre);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35), 0 2px 0 color-mix(in oklab, var(--fort) 62%, black), 0 10px 16px -8px color-mix(in oklab, var(--fort) 70%, transparent); }
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 -1px 0 oklch(0 0 0 / 0.14), 0 1px 0 color-mix(in oklab, var(--fort) 62%, black), 0 3px 4px -1px color-mix(in oklab, var(--fort) 55%, transparent), 0 12px 18px -9px color-mix(in oklab, var(--fort) 75%, transparent); }
 @media (hover: hover) {
   #cadran .btn-fort:hover, #cadran .maintenant:not(:disabled):hover { background-color: color-mix(in oklab, var(--fort) 88%, white); }
 }
 #cadran .btn-fort:active, #cadran .maintenant:not(:disabled):active { box-shadow: inset 0 2px 5px oklch(0 0 0 / 0.3); }
 /* le puits : ce qui va ensemble tient dans une seule pièce */
-#cadran .seg, #cadran .pas, #cadran .jours, #cadran .pilote, #cadran .rail { background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .seg, #cadran .pas, #cadran .jours, #cadran .pilote, #cadran .rail { background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
 #cadran .seg, #cadran .pas, #cadran .jours, #cadran .pilote { display: inline-flex; align-items: center; gap: 3px; padding: 4px; border-radius: 999px; max-width: 100%; }
 #cadran .pas .btn, #cadran .pilote .btn { min-height: 44px; }
 #cadran .pas .btn { width: 44px; padding: 0; }
@@ -478,7 +499,7 @@
 @media (hover: hover) {
   #cadran .seg button:hover, #cadran .jours button:hover, #cadran .rail button:hover { background-color: var(--cap); color: var(--encre); }
 }
-#cadran .seg button[aria-pressed="true"], #cadran .jours button[aria-pressed="true"], #cadran .cad .jours button[aria-pressed="true"], #cadran .rail button[aria-current="page"], #cadran .bas button[aria-current="page"] { background: var(--encre); color: var(--surface-2); box-shadow: 0 2px 0 var(--cap-pied), 0 6px 10px -6px var(--cap-pied); }
+#cadran .seg button[aria-pressed="true"], #cadran .jours button[aria-pressed="true"], #cadran .cad .jours button[aria-pressed="true"], #cadran .rail button[aria-current="page"], #cadran .bas button[aria-current="page"] { background: var(--encre) var(--encre-lustre); color: var(--surface-2); box-shadow: var(--relief-encre); }
 #cadran .jours { overflow: visible; }
 /* le rail et la barre du téléphone */
 #cadran .rail { padding: 5px; gap: 3px; border-radius: 30px; }
@@ -495,13 +516,13 @@
 }
 #cadran .fenetre-mots { transition: background-color 0.18s; padding-top: 2px; padding-bottom: 2px; }
 #cadran .avis, #cadran .service .avis { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 12px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--encre); white-space: nowrap;
-  background: var(--alerte-doux) linear-gradient(180deg, var(--cap-reflet) -80%, transparent 60%); box-shadow: inset 0 1px 0 var(--cap-reflet), inset 0 0 0 1px color-mix(in oklab, var(--alerte) 35%, transparent), 0 2px 0 color-mix(in oklab, var(--alerte) 45%, var(--cap-pied)); }
+  background: var(--alerte-doux) linear-gradient(180deg, var(--cap-reflet) -80%, transparent 60%); box-shadow: inset 0 1px 0 var(--cap-reflet), inset 0 0 0 1px color-mix(in oklab, var(--alerte) 35%, transparent), 0 1px 0 color-mix(in oklab, var(--alerte) 45%, var(--cap-pied)), 0 2px 3px -1px var(--cap-contact), 0 9px 14px -9px var(--cap-portee); }
 #cadran .avis svg.ic:first-child { color: var(--alerte); }
 #cadran .service .avis { margin-left: auto; flex: none; }
 /* planche : les touches */
 #cadran .touches { gap: 26px 34px; align-items: flex-end; }
 @media (max-width: 900px) {
-  #cadran .bas { background: var(--surface); color: var(--encre); box-shadow: inset 0 1px 0 var(--cap-reflet), 0 0 0 1px var(--cap-bord), 0 3px 0 var(--cap-pied), 0 14px 24px -10px var(--cap-pied); }
+  #cadran .bas { background: var(--surface); color: var(--encre); box-shadow: inset 0 1px 0 var(--cap-reflet), 0 0 0 1px var(--cap-bord), 0 1px 0 var(--cap-pied), 0 4px 8px -2px var(--cap-contact), 0 18px 28px -12px var(--cap-portee); }
   #cadran .bas button { opacity: 1; color: var(--encre-2); }
   #cadran .cad .jours button { padding: 0 9px; gap: 4px; }
   #cadran .seg button { padding: 0 12px; }
@@ -550,11 +571,11 @@
 #cadran .fen.machine .verre { fill: url(#cd-fen-verre); stroke: var(--chassis-bord); stroke-width: 2.2; }
 /* la fenêtre est une touche : elle a un pied, elle s'enfonce, elle rayonne quand la pièce est allumée */
 #cadran .fenetre-vitre { position: relative; isolation: isolate; display: grid; place-items: center; flex: none; width: 66px; height: 74px; border-radius: 18px; transition: transform 0.22s var(--rebond); }
-#cadran .fenetre-vitre .fen { width: 55px; height: 66px; filter: drop-shadow(0 2px 0 var(--cap-pied)) drop-shadow(0 6px 5px var(--fen-ombre)); transition: filter 0.2s; }
+#cadran .fenetre-vitre .fen { width: 55px; height: 66px; filter: drop-shadow(0 1.5px 0.5px var(--cap-pied)) drop-shadow(0 6px 5px var(--fen-ombre)); transition: filter 0.2s; }
 #cadran .fenetre-vitre:not(:disabled):active { transform: translateY(2px); transition-duration: 0.06s; }
 #cadran .fenetre-vitre:not(:disabled):active .fen { filter: drop-shadow(0 0 0 transparent); }
 @media (hover: hover) {
-  #cadran .fenetre-vitre:not(:disabled):hover .fen { filter: drop-shadow(0 2px 0 var(--cap-pied)) drop-shadow(0 6px 5px var(--fen-ombre)) brightness(1.07); }
+  #cadran .fenetre-vitre:not(:disabled):hover .fen { filter: drop-shadow(0 1.5px 0.5px var(--cap-pied)) drop-shadow(0 6px 5px var(--fen-ombre)) brightness(1.07); }
 }
 #cadran .fenetre-vitre:disabled { cursor: default; }
 #cadran .fenetre-vitre:disabled .fen { filter: none; opacity: 0.9; }
@@ -571,7 +592,7 @@
 #cadran .geste .fenetre-vitre:not(:disabled)::after { top: 7px; right: 7px; }
 /* les volets de toute la maison : deux touches dans un même puits (monter, descendre), un seul état dessous */
 #cadran .geste-volets { flex: none; width: 112px; max-width: none; }
-#cadran .inverseur { display: flex; gap: 3px; padding: 4px; border-radius: 26px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .inverseur { display: flex; gap: 3px; padding: 4px; border-radius: 26px; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
 #cadran .geste .inverseur .fenetre-vitre { width: 46px; height: 66px; margin: 0; }
 #cadran .geste .inverseur .fenetre-vitre::after { content: none; }
 #cadran .geste .inverseur .fenetre-vitre svg.ic { color: var(--air-encre); }
@@ -586,9 +607,9 @@
 #cadran .feuille-tete .fenetre-vitre .fen { width: 60px; height: 72px; }
 /* la prise : la même matière que les touches, pleine pour passer devant la lumière */
 #cadran .volet-grand b, #cadran .thermo b { background: var(--cap-plein) linear-gradient(180deg, var(--cap-reflet) -60%, transparent 62%);
-  box-shadow: inset 0 1px 0 var(--cap-reflet), inset 0 0 0 1px var(--cap-bord), 0 2px 0 var(--cap-pied), 0 7px 10px -5px var(--cap-pied); transition: transform 0.22s var(--rebond); }
+  box-shadow: inset 0 1px 0 var(--cap-reflet), inset 0 0 0 1px var(--cap-bord), 0 1px 0 var(--cap-pied), 0 2px 3px -1px var(--cap-contact), 0 8px 11px -6px var(--cap-portee); transition: transform 0.22s var(--rebond); }
 #cadran .aube, #cadran .onde, #cadran .thermo, #cadran .volet-grand, #cadran .sc-lampe { position: relative; touch-action: none; -webkit-user-select: none; user-select: none; }
-#cadran .aube, #cadran .onde, #cadran .thermo { background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .aube, #cadran .onde, #cadran .thermo { background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
 /* toute la pièce : l'interrupteur, puis l'aube. On lève le soleil de la pièce le long de sa course, la lumière monte sous lui */
 #cadran .maitre-rang { display: flex; align-items: center; gap: 12px; }
 #cadran .inter { position: relative; flex: none; width: 60px; min-height: 60px; align-self: flex-end; margin-bottom: 4px; }
@@ -643,7 +664,7 @@
 #cadran .volet-grand.on i { background: repeating-linear-gradient(180deg, var(--lame-clair) 0 1px, var(--lame) 1px 10px, color-mix(in oklab, var(--lampe) 85%, black) 10px 11.5px); }
 #cadran .volet-grand b { position: absolute; left: 0; right: 0; bottom: 0; height: var(--prise); display: grid; place-items: center; border-radius: 3px; }
 #cadran .volet-grand b::before { content: ""; width: 34px; height: 5px; border-radius: 3px; background: var(--strie); box-shadow: inset 0 1px 1px oklch(0 0 0 / 0.18); }
-#cadran .telecommande { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 5px; border-radius: 29px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .telecommande { flex: none; display: flex; flex-direction: column; gap: 4px; padding: 5px; border-radius: 29px; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
 #cadran .telecommande .btn { justify-content: flex-start; min-height: 52px; min-width: 184px; padding: 0 16px 0 15px; gap: 11px; border-radius: 24px; }
 #cadran .telecommande .btn svg.ic { width: 22px; height: 22px; color: var(--air-encre); }
 #cadran .telecommande .btn::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--puits-ombre); }
@@ -714,7 +735,7 @@
    --------------------------------------------------------------------- */
 #cadran .syno { display: grid; grid-template-columns: auto minmax(30px, 1fr) minmax(0, 2.4fr); align-items: stretch; gap: 0 6px; }
 #cadran .syno-pac { margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
-#cadran .syno-pac svg { width: 108px; filter: drop-shadow(0 2px 0 var(--cap-pied)) drop-shadow(0 8px 7px var(--fen-ombre)); }
+#cadran .syno-pac svg { width: 108px; filter: drop-shadow(0 1.5px 0.5px var(--cap-pied)) drop-shadow(0 8px 7px var(--fen-ombre)); }
 #cadran .syno figcaption b, #cadran .syno-sortie b { display: block; font-weight: 700; }
 #cadran .syno figcaption span, #cadran .syno-sortie span { display: block; color: var(--encre-2); font-size: 15px; }
 #cadran .syno-sortie small { display: block; color: var(--encre-2); font-size: 13px; }
@@ -726,7 +747,7 @@
 @keyframes cd-flux { to { stroke-dashoffset: -13.1; } }
 #cadran .syno-sorties { display: grid; grid-template-rows: 1fr 1fr; gap: 12px; min-width: 0; }
 #cadran .syno-sortie { display: flex; align-items: center; gap: 14px; min-width: 0; }
-#cadran .syno-sortie svg { flex: none; filter: drop-shadow(0 2px 0 var(--cap-pied)) drop-shadow(0 6px 5px var(--fen-ombre)); }
+#cadran .syno-sortie svg { flex: none; filter: drop-shadow(0 1.5px 0.5px var(--cap-pied)) drop-shadow(0 6px 5px var(--fen-ombre)); }
 #cadran .o-ballon { width: 48px; }
 #cadran .o-radiateur { width: 62px; }
 #cadran .o-corps, #cadran .o-pied { fill: var(--chassis); stroke: var(--chassis-bord); stroke-width: 1; }
@@ -885,7 +906,7 @@
 #cadran .mot-h::before { content: ""; position: absolute; inset: -12px -6px; }
 #cadran .mot-h::after { content: ""; position: absolute; left: 50%; top: 100%; width: 34px; height: 9px; margin: 3px 0 0 -17px; opacity: 0; transition: opacity 0.18s;
   background: linear-gradient(90deg, var(--chauffe-encre), var(--chauffe-encre)) 50% 50% / 14px 2px no-repeat, conic-gradient(from 45deg at 0 50%, var(--chauffe-encre) 90deg, transparent 0) 0 0 / 7px 100% no-repeat, conic-gradient(from 225deg at 100% 50%, var(--chauffe-encre) 90deg, transparent 0) 100% 0 / 7px 100% no-repeat; }
-#cadran .mot-h.tenu, #cadran .mot-h:focus-visible { background-color: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); transform: scale(1.06); outline: none; }
+#cadran .mot-h.tenu, #cadran .mot-h:focus-visible { background-color: var(--puits); box-shadow: var(--relief-puits); transform: scale(1.06); outline: none; }
 #cadran .mot-h.tenu::after, #cadran .mot-h:focus-visible::after { opacity: 1; }
 @media (hover: hover) {
   #cadran .mot-h:hover { background-color: var(--puits); }
@@ -916,7 +937,7 @@
 #cadran .vj { display: block; line-height: 1.25; white-space: nowrap; }
 #cadran .vj small { font-size: 13px; font-weight: 400; }
 /* les billets de l'agenda : un talon, deux encoches, le nom et l'heure */
-#cadran .billets { display: flex; gap: 8px; filter: drop-shadow(0 2px 0 var(--cap-pied)); }
+#cadran .billets { display: flex; gap: 8px; filter: drop-shadow(0 1.5px 0.5px var(--cap-pied)); }
 #cadran .billet { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; min-height: 48px; border-radius: 13px; text-align: left; background: var(--cap); box-shadow: inset 0 1px 0 var(--cap-reflet), inset 0 0 0 1px var(--cap-bord); transition: transform 0.22s var(--rebond), background-color 0.18s;
   -webkit-mask: radial-gradient(circle 5px at 40px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 5px at 40px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 5px at 40px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 5px at 40px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat; }
 #cadran .billet:active { transform: translateY(2px); transition-duration: 0.06s; }
@@ -951,7 +972,7 @@
 @keyframes cd-phare { from { transform: scale(0.5); opacity: 0.9; } 70%, to { transform: scale(1.55); opacity: 0; } }
 #cadran .avis .phare svg.ic { color: var(--alerte); }
 /* le rail : la lumière glisse de la page d'où l'on vient à celle où l'on va */
-#cadran .rail-ici { position: absolute; top: 5px; left: 5px; width: 46px; height: 46px; border-radius: 50%; background: var(--encre); box-shadow: 0 2px 0 var(--cap-pied), 0 6px 10px -6px var(--cap-pied); transform: translateY(calc(var(--i) * 49px)); animation: cd-rail-glisse 0.5s var(--rebond) both; pointer-events: none; }
+#cadran .rail-ici { position: absolute; top: 5px; left: 5px; width: 46px; height: 46px; border-radius: 50%; background: var(--encre) var(--encre-lustre); box-shadow: var(--relief-encre); transform: translateY(calc(var(--i) * 49px)); animation: cd-rail-glisse 0.5s var(--rebond) both; pointer-events: none; }
 @keyframes cd-rail-glisse { from { transform: translateY(calc(var(--de) * 49px)); } }
 #cadran .rail .rail-ici ~ button[aria-current="page"] { background: none; box-shadow: none; }
 #cadran .rail .rail-voix[aria-pressed="true"] { background: var(--fort); color: var(--fort-encre); }
@@ -967,7 +988,7 @@
 #cadran .ecoute { position: absolute; z-index: 6; left: 110px; right: 110px; bottom: 46px; width: fit-content; margin-inline: auto; display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 12px; border-radius: 44px; background: var(--surface); box-shadow: inset 0 1px 0 var(--relief), 0 3px 0 var(--ombre), 0 30px 60px -30px var(--ombre); animation: cd-ecoute 0.45s var(--sortie) both; }
 @keyframes cd-ecoute { from { transform: translateY(30px); opacity: 0; } }
 #cadran .ecoute .btn-rond { flex: none; }
-#cadran .micro { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--fort); color: var(--fort-encre); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), 0 3px 0 var(--cap-pied); }
+#cadran .micro { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--fort); color: var(--fort-encre); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.3), 0 1px 0 var(--cap-pied), 0 4px 6px -2px var(--cap-contact), 0 14px 20px -10px var(--cap-portee); }
 #cadran .micro svg.ic { width: 28px; height: 28px; }
 #cadran .micro i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--fort); animation: cd-micro 2s ease-out infinite; }
 #cadran .micro i + i { animation-delay: -1s; }
@@ -1034,7 +1055,7 @@
 #cadran .spi-centre small { font-size: 13px; line-height: 1.15; color: var(--encre-2); }
 #cadran .spi-liste { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 #cadran .spi-liste button { display: grid; gap: 1px; align-content: center; min-height: 44px; padding: 5px 10px; border-radius: 13px; text-align: left; transition: background-color 0.18s; }
-#cadran .spi-liste button[aria-pressed="true"] { background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .spi-liste button[aria-pressed="true"] { background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
 @media (hover: hover) {
   #cadran .spi-liste button:hover { background-color: var(--puits); }
 }
@@ -1314,7 +1335,7 @@
 #cadran .puissance-e span { color: var(--encre-2); }
 #cadran .periode-e { font-weight: 700; font-size: 14px; color: var(--lampe-encre); background: var(--lampe-doux); padding: 4px 11px; border-radius: 999px; }
 #cadran .chiffres-e { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-#cadran .chiffre-e { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 18px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); min-width: 0; }
+#cadran .chiffre-e { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 18px; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); min-width: 0; }
 #cadran .chiffre-e small { font-size: 13px; color: var(--encre-2); }
 #cadran .chiffre-e b { font: 800 28px/1 var(--titre); font-stretch: 85%; white-space: nowrap; }
 #cadran .chiffre-e b span { font: 600 14px var(--texte); color: var(--encre-2); }
@@ -1325,7 +1346,7 @@
 @container (min-width: 470.01px) { #cadran .cp-e .court { display: none; } }
 /* Tempo : la couleur du jour EDF, une pastille par jour (les couleurs d'EDF, seules couleurs de ce panneau) */
 #cadran .tempo-e { display: flex; flex-wrap: wrap; gap: 8px; }
-#cadran .tp { flex: 1 1 140px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: var(--cap); box-shadow: inset 0 1px 0 var(--cap-reflet), 0 2px 0 var(--cap-pied); }
+#cadran .tp { flex: 1 1 140px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: var(--cap); box-shadow: inset 0 1px 0 var(--cap-reflet), 0 1px 0 var(--cap-pied), 0 2px 3px -1px var(--cap-contact), 0 9px 14px -9px var(--cap-portee); }
 #cadran .tp span { display: flex; flex-direction: column; line-height: 1.15; }
 #cadran .tp small { font-size: 13px; color: var(--encre-2); }
 #cadran .tp b { font-weight: 700; }
@@ -1402,7 +1423,7 @@
 /* ---------- lot 2 : heures du chauffage ---------- */
 /* Le bandeau d'un changement d'heure : rien ne part sans lui. Une pièce de pierre posée en bas, la braise dans un puits. */
 #cadran .horaire-bandeau { position: fixed; z-index: 25; left: 50%; bottom: 22px; transform: translateX(-50%); width: max-content; max-width: min(760px, calc(100vw - 32px)); display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 10px; border-radius: 26px; background: var(--surface); color: var(--encre); box-shadow: inset 0 1px 0 var(--relief), 0 3px 0 var(--ombre), 0 30px 60px -24px var(--ombre); animation: cd-horaire 0.38s var(--sortie) both; outline: none; }
-#cadran .horaire-bandeau .hb-braise { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); color: var(--chauffe); }
+#cadran .horaire-bandeau .hb-braise { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 16px; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); color: var(--chauffe); }
 #cadran .horaire-bandeau .hb-braise svg.ic { width: 24px; height: 24px; }
 #cadran .horaire-bandeau .hb-mots { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 #cadran .horaire-bandeau .hb-mots b { font: 700 17px/1.25 var(--texte); font-variant-numeric: tabular-nums; }
@@ -1463,7 +1484,7 @@
 /* communs des feuilles */
 #cadran .seg.seg-large { display: flex; width: 100%; }
 #cadran .seg.seg-large button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; }
-#cadran .champ { display: block; width: 100%; min-height: 50px; padding: 13px 16px; border: 0; border-radius: 16px; resize: none; font: 400 17px/1.35 var(--texte); color: var(--encre); background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .champ { display: block; width: 100%; min-height: 50px; padding: 13px 16px; border: 0; border-radius: 16px; resize: none; font: 400 17px/1.35 var(--texte); color: var(--encre); background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
 #cadran .champ::placeholder { color: var(--encre-2); opacity: 0.75; }
 #cadran .champ:focus-visible { outline: 3px solid var(--air); outline-offset: 2px; }
 #cadran .idees { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1519,7 +1540,7 @@
 #cadran .pi-reflet { fill: none; stroke: oklch(1 0 0 / 0.45); stroke-width: 3; stroke-linecap: round; }
 #cadran .pierre[data-c="inconnu"] .pi-reflet, #cadran .pierre.petite .pi-reflet { display: none; }
 #cadran .tp-pierres { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-#cadran .tp-jour { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 18px 10px 14px; border-radius: 22px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .tp-jour { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 18px 10px 14px; border-radius: 22px; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
 #cadran .tp-jour figcaption { display: grid; justify-items: center; gap: 1px; }
 #cadran .tp-jour small { font-size: 13px; color: var(--encre-2); }
 #cadran .tp-jour b { font: 600 23px/1.1 var(--titre); font-stretch: 88%; }
@@ -1691,7 +1712,7 @@
 #cadran .ecoute:not([data-etat="ecoute"]) .ecoute-mots h2 { font-size: 22px; line-height: 1.2; max-width: 42ch; }
 #cadran .ecoute:not([data-etat="ecoute"]) .ecoute-mots p { white-space: normal; max-width: 52ch; }
 #cadran .ecoute.erreur .ecoute-mots h2 { color: var(--alerte); }
-#cadran .ecoute:not([data-etat="ecoute"]) .micro { background: var(--cap); color: var(--encre); box-shadow: inset 0 1px 0 var(--relief), 0 3px 0 var(--cap-pied); }
+#cadran .ecoute:not([data-etat="ecoute"]) .micro { background: var(--cap); color: var(--encre); box-shadow: inset 0 1px 0 var(--relief), 0 1px 0 var(--cap-pied), 0 4px 6px -2px var(--cap-contact), 0 14px 20px -10px var(--cap-portee); }
 /* elle réfléchit : les ondes ralentissent et s'amincissent */
 #cadran .en-ecoute[data-ecoute="reflechit"] .ondes-voix i { animation-duration: 6s; border-width: 3px; }
 /* le retour au calme : l'accueil revient en fondu */
@@ -1705,4 +1726,93 @@
 @media (prefers-reduced-motion: reduce) {
   #cadran .en-veille { transition: none; }
   #cadran .cd-calme > .coin, #cadran .cd-calme > .rue, #cadran .cd-calme > .service, #cadran .cd-calme > .tete-outils { animation: none; }
+}
+/* =====================================================================
+   Les fenêtres et le tableau complet, à la couleur de Cadran
+   Réglages, journal, automatisations, « Toute la maison »… sont ceux du tableau de bord : ils gardent leur
+   structure et reçoivent ici la pierre, l'encre, les polices et les touches de Cadran, par les variables
+   du tableau (--card, --accent…) puis quelques règles. Clair ou sombre suit l'anneau (cadranTon,
+   cadran-donnees.js), donc l'heure regardée en « Automatique ».
+   ===================================================================== */
+:root[data-accueil="cadran"] {
+  --cd-clair: initial; --cd-sombre: ;
+  --bar: oklch(0.918 0.009 250); --bg: oklch(0.918 0.009 250); --sky-1: oklch(0.9 0.011 250); --sky-2: oklch(0.918 0.009 250);
+  --card: oklch(0.958 0.006 250); --card-2: oklch(0.915 0.009 250); --line: oklch(0.83 0.012 250);
+  --text: oklch(0.25 0.025 258); --text-2: oklch(0.36 0.03 258); --muted: oklch(0.46 0.03 258);
+  --accent: oklch(0.25 0.025 258); --accent-ink: oklch(0.988 0.004 250); --accent-soft: oklch(0.25 0.03 258 / 0.11);
+  --glow: oklch(0.85 0.14 88); --glow-ink: oklch(0.36 0.07 75); --glow-soft: oklch(0.925 0.075 92); --glow-line: oklch(0.86 0.1 90); --glow-bar: oklch(0.74 0.14 85);
+  --heat: oklch(0.6 0.18 38); --heat-ink: oklch(0.42 0.13 38); --heat-soft: oklch(0.905 0.055 45);
+  --ok: oklch(0.52 0.13 155); --ok-soft: oklch(0.91 0.05 155);
+  --alert: oklch(0.53 0.2 27); --alert-ink: oklch(0.4 0.15 27); --alert-soft: oklch(0.92 0.05 27); --alert-stripe: oklch(0.86 0.07 27);
+  --shadow: inset 0 1px 0 oklch(1 0 0 / 0.7), 0 1px 2px oklch(0.25 0.03 258 / 0.07), 0 10px 22px -12px oklch(0.25 0.03 258 / 0.2);
+  --shadow-float: inset 0 1px 0 oklch(1 0 0 / 0.8), 0 0 0 1px oklch(0.25 0.03 258 / 0.07), 0 2px 5px oklch(0.25 0.03 258 / 0.08), 0 30px 64px -20px oklch(0.25 0.04 258 / 0.45);
+  --font: "Atkinson", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Bricolage", "Arial Narrow", system-ui, sans-serif;
+  --cdf-voile: oklch(0.25 0.03 258 / 0.3); --cdf-jour: oklch(1 0 0 / 0.55);
+  color-scheme: light;
+}
+:root[data-accueil="cadran"][data-theme="dark"] {
+  --cd-clair: ; --cd-sombre: initial;
+  --bar: oklch(0.2 0.012 258); --bg: oklch(0.2 0.012 258); --sky-1: oklch(0.23 0.02 262); --sky-2: oklch(0.2 0.012 258);
+  --card: oklch(0.25 0.014 258); --card-2: oklch(0.3 0.016 258); --line: oklch(0.36 0.016 258);
+  --text: oklch(0.94 0.008 250); --text-2: oklch(0.85 0.014 250); --muted: oklch(0.73 0.018 250);
+  --accent: oklch(0.94 0.008 250); --accent-ink: oklch(0.2 0.012 258); --accent-soft: oklch(1 0 0 / 0.13);
+  --glow: oklch(0.83 0.14 88); --glow-ink: oklch(0.91 0.09 90); --glow-soft: oklch(0.29 0.034 85); --glow-line: oklch(0.42 0.06 85); --glow-bar: oklch(0.83 0.14 88);
+  --heat: oklch(0.72 0.16 42); --heat-ink: oklch(0.87 0.08 45); --heat-soft: oklch(0.34 0.07 40);
+  --ok: oklch(0.76 0.14 155); --ok-soft: oklch(0.3 0.05 155);
+  --alert: oklch(0.74 0.16 27); --alert-ink: oklch(0.88 0.07 27); --alert-soft: oklch(0.34 0.08 27); --alert-stripe: oklch(0.4 0.09 27);
+  --shadow: inset 0 1px 0 oklch(1 0 0 / 0.05), 0 8px 22px -10px oklch(0 0 0 / 0.5);
+  --shadow-float: inset 0 1px 0 oklch(1 0 0 / 0.09), 0 0 0 1px oklch(0 0 0 / 0.4), 0 30px 64px -18px oklch(0 0 0 / 0.75);
+  --cdf-voile: oklch(0.12 0.012 258 / 0.55); --cdf-jour: oklch(1 0 0 / 0.045);
+  color-scheme: dark;
+}
+/* la fenêtre : une plaque mate, éclairée d'en haut */
+:root[data-accueil="cadran"] dialog { background-image: linear-gradient(180deg, var(--cdf-jour), transparent 140px); }
+:root[data-accueil="cadran"] dialog::backdrop { background: var(--cdf-voile); }
+:root[data-accueil="cadran"] dialog :is(h2, h3) { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.012em; }
+/* l'action : une touche satinée, la même que sur l'accueil */
+:root[data-accueil="cadran"] dialog :is(.ghost, .fenetre-fermer) { border: 0; background: var(--cap) var(--cap-satin); box-shadow: var(--relief-touche); color: var(--text); font-weight: 600; touch-action: manipulation;
+  transition: transform 0.24s var(--rebond), box-shadow 0.2s, background-color 0.15s; }
+:root[data-accueil="cadran"] dialog :is(.ghost, .fenetre-fermer):active { transform: translateY(1px) scale(0.975); transition-duration: 0.06s; box-shadow: var(--relief-enfonce); }
+:root[data-accueil="cadran"] dialog .ghost.danger { color: var(--alert); }
+:root[data-accueil="cadran"] dialog .ghost:disabled { opacity: 0.5; transform: none; background: none; box-shadow: inset 0 0 0 1px var(--cap-bord); }
+/* l'action principale : de l'encre pleine */
+:root[data-accueil="cadran"] dialog .primary { border-radius: 999px; background: var(--accent) var(--encre-lustre); box-shadow: var(--relief-encre); touch-action: manipulation; transition: transform 0.24s var(--rebond), box-shadow 0.2s; }
+:root[data-accueil="cadran"] dialog .primary:active { transform: translateY(1px) scale(0.975); transition-duration: 0.06s; }
+@media (hover: hover) {
+  :root[data-accueil="cadran"] dialog :is(.ghost, .fenetre-fermer, .primary):not(:disabled, :active):hover { --ombre-touche: var(--ombre-levee); transform: translateY(-1px); }
+  :root[data-accueil="cadran"] dialog :is(.ghost, .fenetre-fermer):not(:disabled):hover { background-color: var(--cap-survol); }
+}
+/* les champs : des puits */
+:root[data-accueil="cadran"] dialog :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"]), select, textarea) { border-color: transparent; background-color: var(--puits); box-shadow: var(--relief-puits); }
+:root[data-accueil="cadran"] dialog :is(input, select, textarea, button, a):focus-visible { outline: 3px solid oklch(0.56 0.12 240); outline-offset: 2px; }
+:root[data-accueil="cadran"] dialog input[type="checkbox"], :root[data-accueil="cadran"] dialog input[type="radio"] { accent-color: var(--accent); }
+/* Réglages : les rubriques dans un puits, la rubrique ouverte en encre pleine */
+:root[data-accueil="cadran"] #account-dialog nav { background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 90px); box-shadow: var(--relief-puits); }
+:root[data-accueil="cadran"] #account-dialog .set-link { border-radius: 999px; padding-inline: 16px; font-weight: 500; transition: background-color 0.18s, color 0.18s, transform 0.24s var(--rebond); }
+:root[data-accueil="cadran"] #account-dialog .set-link:active { transform: scale(0.975); transition-duration: 0.06s; }
+:root[data-accueil="cadran"] #account-dialog .set-link[aria-current="page"] { background: var(--accent) var(--encre-lustre); box-shadow: var(--relief-encre); font-weight: 600; }
+@media (hover: hover) {
+  :root[data-accueil="cadran"] #account-dialog .set-link:not([aria-current="page"]):hover { background: var(--cap); }
+}
+:root[data-accueil="cadran"] #account-dialog .set-group { font-family: var(--font-display); letter-spacing: 0.1em; }
+/* Apparence : les vignettes « jour et nuit » montrent la pierre et l'ardoise de Cadran, pas le sable de la v4 */
+:root[data-accueil="cadran"] .theme-tile i > span { background: oklch(0.918 0.009 250); }
+:root[data-accueil="cadran"] .theme-tile i > span > :nth-child(1) { background: oklch(0.25 0.025 258); }
+:root[data-accueil="cadran"] .theme-tile i > span > :nth-child(2) { background: oklch(0.99 0.003 250); }
+:root[data-accueil="cadran"] .theme-tile i > span > :nth-child(3) { background: oklch(0.88 0.11 90); }
+:root[data-accueil="cadran"] .theme-tile i > span > :nth-child(4) { background: oklch(0.6 0.18 38); }
+:root[data-accueil="cadran"] :is(.theme-tile[data-theme="dark"] i > span, .theme-tile[data-theme="auto"] i > span + span) { background: oklch(0.2 0.012 258); }
+:root[data-accueil="cadran"] :is(.theme-tile[data-theme="dark"] i > span, .theme-tile[data-theme="auto"] i > span + span) > :nth-child(1) { background: oklch(0.94 0.008 250); }
+:root[data-accueil="cadran"] :is(.theme-tile[data-theme="dark"] i > span, .theme-tile[data-theme="auto"] i > span + span) > :nth-child(2) { background: oklch(0.31 0.016 258); }
+:root[data-accueil="cadran"] :is(.theme-tile[data-theme="dark"] i > span, .theme-tile[data-theme="auto"] i > span + span) > :nth-child(4) { background: oklch(0.72 0.16 42); }
+/* les vignettes sont des touches : en relief, celle qui est choisie cerclée d'encre */
+:root[data-accueil="cadran"] dialog :is(.theme-tile, .style-tile) { border-color: transparent; box-shadow: inset 0 0 0 1px var(--cap-bord), var(--ombre-touche); touch-action: manipulation; transition: transform 0.24s var(--rebond), box-shadow 0.2s; }
+:root[data-accueil="cadran"] dialog :is(.theme-tile, .style-tile):active { transform: translateY(1px) scale(0.985); transition-duration: 0.06s; }
+:root[data-accueil="cadran"] dialog :is(.theme-tile, .style-tile)[aria-checked="true"] { border-color: var(--accent); }
+@media (hover: hover) {
+  :root[data-accueil="cadran"] dialog :is(.theme-tile, .style-tile):not(:active):hover { --ombre-touche: var(--ombre-levee); transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-accueil="cadran"] dialog :is(.ghost, .theme-tile, .style-tile,, .fenetre-fermer, .primary, .set-link) { transition: none; }
 }

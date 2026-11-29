@@ -71,6 +71,11 @@ Dans **Réglages**, **Apparence** : choisis **Cadran**. Comme v3 et v4, c'est un
 appareil seulement**. Le choix « jour et nuit » vaut aussi ici : en **Automatique**, l'écran suit
 l'heure regardée sur l'anneau (sombre la nuit, clair le jour) ; **Clair** et **Sombre** le fixent.
 
+Les trois apparences se choisissent sur leur vignette dessinée. Chacune habille aussi les fenêtres
+(Réglages, journal, automatisations…) : avec Cadran, elles prennent sa pierre, son encre et ses touches,
+tout comme le tableau complet de **Toute la maison**, et elles sont claires ou sombres comme l'anneau
+au même moment.
+
 ## Ce que le hub ne sait pas, Cadran ne l'invente pas
 
 - **Le programme du chauffage** vient des [automatisations](etape-5-automatisations.md) à heure fixe qui

@@ -122,10 +122,14 @@
     return link ? link.dataset.pane : (links.find((l) => !l.hidden) || links[0]).dataset.pane;
   }
 
+  // Ce qui remet les vignettes d'accord avec leur liste cachée (rempli plus bas).
+  const sync = [];
+
   // À l'ouverture : la liste sur un téléphone (la rubrique retenue y est
   // marquée), la rubrique retenue ailleurs.
   function opened() {
     switches();
+    for (const f of sync) f();
     refresh();
     show(current(), !narrow.matches);
   }
@@ -152,20 +156,26 @@
     attributes: true, attributeFilter: ["open"],
   });
 
-  // Les vignettes du thème pilotent la liste cachée, que lit déjà account.js.
-  const select = document.getElementById("theme");
-  const tiles = [...dialog.querySelectorAll(".theme-tile")];
-  const syncTiles = () => {
-    for (const tile of tiles) tile.setAttribute("aria-checked", String(tile.dataset.theme === select.value));
-  };
-  for (const tile of tiles) {
-    tile.addEventListener("click", () => {
-      select.value = tile.dataset.theme;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-      syncTiles();
-    });
+  // Les vignettes (apparence, puis jour et nuit) pilotent chacune une liste cachée, que lisent déjà
+  // hub-v3.js et house-tableau.js.
+  for (const [id, tuile, cle] of [["hub-style", ".style-tile", "style"], ["theme", ".theme-tile", "theme"]]) {
+    const select = document.getElementById(id);
+    const tiles = [...dialog.querySelectorAll(tuile)];
+    if (!select || tiles.length === 0) continue;
+    const syncTiles = () => {
+      for (const tile of tiles) tile.setAttribute("aria-checked", String(tile.dataset[cle] === select.value));
+    };
+    for (const tile of tiles) {
+      tile.addEventListener("click", () => {
+        if (select.value === tile.dataset[cle]) return;
+        select.value = tile.dataset[cle];
+        select.dispatchEvent(new Event("change", { bubbles: true }));
+        syncTiles();
+      });
+    }
+    select.addEventListener("change", syncTiles);
+    sync.push(syncTiles);
+    syncTiles();
   }
-  select.addEventListener("change", syncTiles);
-  syncTiles();
   switches();
 })();
