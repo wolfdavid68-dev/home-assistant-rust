@@ -50,7 +50,9 @@ function themeWanted() {
 function applyTheme(choice = themeWanted()) {
   const root = document.documentElement;
   const v3 = accueilWanted() === "v3";
-  root.dataset.theme = v3 ? "maquette" : choice === "auto" ? (darkQuery.matches ? "dark" : "light") : choice;
+  // Avec Cadran, clair ou sombre vient de l'anneau (l'heure regardée) : les fenêtres et le tableau le suivent.
+  const ton = !v3 && typeof cadranTon === "function" ? cadranTon() : null;
+  root.dataset.theme = v3 ? "maquette" : ton ?? (choice === "auto" ? (darkQuery.matches ? "dark" : "light") : choice);
   root.dataset.layout = v3 ? "board" : "classic";
   // La barre du navigateur (téléphone) prend la couleur du fond.
   const color = getComputedStyle(root).getPropertyValue("--bar").trim();
