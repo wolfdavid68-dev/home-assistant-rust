@@ -10,7 +10,9 @@
 // le bloc qui en dépend vaut alors null (ou []), sans erreur.
 //
 // Noms globaux : cadranDonnees, cadranOrdres, cadranImage, cadranPhoto,
-// cadranSonne et cadranPur (les calculs purs, pour les essais).
+// cadranSonne, cadranHub (ce que les extensions cadran-*.js partagent : la
+// lecture du hub, l'envoi des ordres, leurs propres blocs de `D`) et
+// cadranPur (les calculs purs, pour les essais).
 "use strict";
 
 const cadranPur = (() => {
@@ -444,7 +446,7 @@ const cadranPur = (() => {
 
 // ---------------------------------------------------------------- Le lien avec le tableau de bord
 
-const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (() => {
+const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne, cadranHub } = (() => {
   "use strict";
   const P = cadranPur;
   const fini = (v) => typeof v === "number" && Number.isFinite(v);
@@ -733,6 +735,10 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
     return { jours: liste, plusTard: P.plusTard(evenements, debut, fin) };
   }
 
+  // Les blocs des extensions (cadran-energie.js…) : clé de `D` → fonction qui
+  // la calcule. Une erreur ou une fonction du tableau de bord absente : null.
+  const blocs = new Map();
+
   /** L'état du hub pour le moteur : un objet neuf, jamais d'erreur. */
   function cadranDonnees() {
     const maintenant = new Date();
@@ -757,6 +763,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
       mot: lire(() => blocMot(pieces)),
       sonnette: lire(blocSonnette),
       peut: { voix: lire(() => typeof voice !== "undefined" && voice.listen === true, false) },
+      ...Object.fromEntries([...blocs].map(([cle, fn]) => [cle, lire(fn)])),
     };
   }
 
@@ -999,7 +1006,17 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
     });
   }
 
-  return { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne };
+  /** Pour les extensions : lire le hub comme ce fichier, envoyer des ordres,
+   *  ajouter un bloc à `D` (`bloc("energie", () => …)`) ; leurs ordres
+   *  s'ajoutent à `cadranOrdres`. */
+  const cadranHub = {
+    fini, existe, lire, etat, tous, nom, domaine, pret, commandable, envoyer, rafraichir, meteo, pieceDe, machines,
+    bloc(cle, fn) {
+      if (typeof cle === "string" && typeof fn === "function") blocs.set(cle, fn);
+    },
+  };
+
+  return { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne, cadranHub };
 })();
 
 // ---------------------------------------------------------------- Le montage

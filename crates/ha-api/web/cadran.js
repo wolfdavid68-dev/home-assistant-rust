@@ -144,13 +144,33 @@ const cadranMoteur = (() => {
   let D = null; // la copie locale de l'état du hub (les ordres la modifient tout de suite)
   const S = { ecran: "accueil", jour: 0, apercu: null, piece: null, inc: null, spi: 0, vient: null, railDe: null, railVers: null, vus: new Set(), sonnette: null };
 
+  // ---------- les extensions ----------
+  // Les autres fichiers cadran-*.js (page Énergie, veille, incrustations…) s'ajoutent au moteur par
+  // cadranMoteur.etendre(nom, fabrique) : la fabrique reçoit les outils du moteur et rend ses crochets,
+  // tous facultatifs :
+  //   ecrans: { id: () => contenu }      une page entière (S.ecran === id), comme pageChauffage()
+  //   incs: { id: () => feuille | null } une incrustation (S.inc === id) ; null = rien à montrer, elle se referme
+  //   normaliser(out, brut)              complète D (ce qui est inconnu reste null ou vide)
+  //   clic(d, b, ev)                     vrai = pris, le moteur redessine ; "fait" = pris, sans redessiner
+  //   changement(nom, args)              (d) => … : l'effet immédiat d'un de ses ordres sur D
+  //   curseurs: { genre: { regler(c, v), ordre(genre, v), glisse(ev, c), vertical } }  pour [data-c="genre"] ou "genre:…"
+  //   clavier(ev)                        vrai = pris
+  //   evenements(avant), apresRendu(), maj(), monter(), demonter()
+  const EXT = [];
+  const chez = (quoi, id) => { for (const e of EXT) { if (e[quoi] && typeof e[quoi][id] === "function") return e[quoi][id]; } return null; };
+  const ecranPlus = (id) => chez("ecrans", id);
+  const incPlus = (id) => chez("incs", id);
+  const curseurPlus = (genre) => { const g = String(genre).split(":")[0]; for (const e of EXT) { if (e.curseurs && e.curseurs[g]) return e.curseurs[g]; } return null; };
+  const partout = (crochet, ...args) => { for (const e of EXT) { if (typeof e[crochet] === "function") { try { e[crochet](...args); } catch (err) { console.error("cadran : extension", e.nom, err); } } } };
+  const premier = (crochet, ...args) => { for (const e of EXT) { if (typeof e[crochet] === "function") { try { const r = e[crochet](...args); if (r) return r; } catch (err) { console.error("cadran : extension", e.nom, err); } } } return null; };
+
   // D tel que le moteur le lit : rien ne manque, ce qui est inconnu est vide.
   function normaliser(d) {
     d = d && typeof d === "object" ? d : {};
     const tab = (x) => (Array.isArray(x) ? x : []);
     const jours = tab(d.jours).filter(Boolean).map((j) => ({ court: "", plein: "", long: "", date: "", ic: "cloud", min: null, max: null, temps: "", gris: false, soleil: null, chauffage: null, poste: false, ...j, rdv: tab(j.rdv) }));
     if (!jours.length) jours.push({ court: "Aujourd'hui", plein: d.date || "", long: "aujourd'hui", date: "", ic: "cloud", min: null, max: null, temps: "", gris: false, soleil: null, chauffage: null, poste: false, rdv: [] });
-    return {
+    const out = {
       maintenant: Number.isFinite(d.maintenant) ? d.maintenant : 12,
       date: d.date || "", prenom: d.prenom || "", dehors: d.dehors || null, jours,
       plusTard: tab(d.plusTard),
@@ -159,6 +179,8 @@ const cadranMoteur = (() => {
       service: tab(d.service).slice(0, 5), avis: d.avis || null, notices: d.notices || 0,
       mot: d.mot || null, sonnette: d.sonnette || null, peut: d.peut || {},
     };
+    for (const e of EXT) { if (e.normaliser) { try { e.normaliser(out, d); } catch (err) { console.error("cadran : extension", e.nom, err); } } }
+    return out;
   }
   // L'heure et la position du morceau changent sans cesse : elles ne comptent pas, leur affichage suit à part.
   const signature = (d) => JSON.stringify({ ...d, maintenant: 0, musique: d.musique && { ...d.musique, fait: 0 } });
@@ -290,7 +312,7 @@ const cadranMoteur = (() => {
 
   // ---------- en-tête, rail ----------
   const PAGES = [["accueil", "Maison", "home"], ["chauffage", "Chauffage", "flame"], ["agenda", "Agenda", "calendar"], ["musique", "Musique", "music"], ["energie", "Énergie", "bolt"], ["tout", "Toute la maison", "layout-grid"]];
-  const versPage = (id) => (id === "energie" || id === "tout" ? { "data-ouvre": id } : { "data-aller": id });
+  const versPage = (id) => (id === "tout" || (id === "energie" && !ecranPlus(id)) ? { "data-ouvre": id } : { "data-aller": id });
   const cloche = (cls) => h`<button class="${cls}" data-ouvre="avis" aria-label="${D.notices ? pluriel(D.notices, "notification") : "Notifications"}" title="Notifications">${ic("bell")}${D.notices ? h`<b>${D.notices}</b>` : null}</button>`;
   function tete(titre) {
     return h`<header class="tete">
@@ -580,7 +602,7 @@ const cadranMoteur = (() => {
       h`<button class="billet grand vierge" data-ouvre="agenda-nouveau"><span class="talon">${ic("plus")}</span><span class="corps"><b>Nouveau rendez-vous</b><span>un billet vierge à remplir</span></span></button>`,
     ], "Tout l'agenda", "agenda");
   }
-  const incrustation = () => (S.inc === "musique" && D.musique ? incMusique() : S.inc === "agenda" ? incAgenda() : null);
+  const incrustation = () => { if (S.inc === "musique") return D.musique ? incMusique() : null; if (S.inc === "agenda") return incAgenda(); const plus = S.inc && incPlus(S.inc); return plus ? plus() : null; };
 
   // La scène de la sonnette : à la place de la maison, ce que voit la sonnette. L'anneau se vide jusqu'à la fermeture.
   const judasDessin = () => h`<svg class="judas" viewBox="0 0 200 200" role="img" aria-label="Quelqu'un à la porte (dessin, en attendant l'image de la caméra)">
@@ -800,6 +822,9 @@ const cadranMoteur = (() => {
 
   // ---------- l'accueil ----------
   function accueil() {
+    const p = S.piece && D.pieces.find((x) => x.id === S.piece);
+    const inc = !p && S.inc && S.inc !== "sonnette" ? incrustation() : null;
+    if (S.inc && S.inc !== "sonnette" && !inc) fermerInc(); // rien à montrer : elle se referme
     const n = totalAllumees(), v = voletsOuverts(), r = recit(), scene = S.inc === "sonnette" && !!D.sonnette, j = jour();
     const geste = (id, icone, nom, etat, actif) => h`<div class="fenetre geste"><button class="fenetre-vitre" data-geste="${id}" aria-label="${`${nom}, ${etat}`}" ${{ disabled: !actif }}>${ic(actif ? icone : "check")}</button><span class="fenetre-mots"><span class="fenetre-nom">${nom}</span><span class="fenetre-etat n">${etat}</span></span></div>`;
     const m = D.musique, cote = S.inc === "musique" || S.inc === "agenda" ? S.inc : "accueil";
@@ -842,8 +867,7 @@ const cadranMoteur = (() => {
       <footer class="service">${service()}</footer>
       ${outils()}
     </main>`;
-    const p = S.piece && D.pieces.find((x) => x.id === S.piece);
-    return [main, rail(cote), bas(cote), p ? feuille(p) : incrustation()];
+    return [main, rail(cote), bas(cote), p ? feuille(p) : inc];
   }
 
   // ---------- le rendu ----------
@@ -885,12 +909,13 @@ const cadranMoteur = (() => {
     if (S.inc === "musique" && !D.musique) S.inc = null;
     if (S.inc === "sonnette" && !D.sonnette) S.inc = null;
     eclairer();
-    const cle = `${S.ecran === "chauffage" ? "chauffage" : "accueil"}/${S.jour}`;
+    if (S.ecran !== "accueil" && S.ecran !== "piece" && S.ecran !== "chauffage" && !ecranPlus(S.ecran)) S.ecran = "accueil";
+    const cle = `${S.ecran === "piece" ? "accueil" : S.ecran}/${S.jour}`;
     app.classList.toggle("trace", cle !== dernierTrace); dernierTrace = cle; // les anneaux ne se tracent qu'en arrivant ou en changeant de jour
     // une feuille déjà ouverte reste posée : ni nouvelle entrée, ni retour en haut quand on vient de régler quelque chose
     const ouverte = $(".feuille"), meme = !!ouverte && (S.piece ? ouverte.dataset.piece === S.piece : !!S.inc && ouverte.dataset.inc === S.inc);
     const deja = app.dataset.inc || "", garde = memoriser();
-    const contenu = S.ecran === "chauffage" ? pageChauffage() : accueil();
+    const page = ecranPlus(S.ecran), contenu = page ? page() : S.ecran === "chauffage" ? pageChauffage() : accueil();
     const f = document.createDocumentFragment();
     inserer(f, contenu);
     app.replaceChildren(f);
@@ -903,6 +928,7 @@ const cadranMoteur = (() => {
     if (brasVient) { brasVient = false; const t = $(".tourne-disque"); if (t) { t.classList.toggle("joue"); void t.offsetWidth; t.classList.toggle("joue"); } } // le bras se pose ou se relève sous les yeux
     S.railDe = S.railVers; // la lumière du rail part de la page d'où l'on vient
     dernierQuart = Math.floor(D.maintenant * 4);
+    partout("apresRendu");
   }
   // Pendant qu'on tourne le soleil (ou à chaque minute) : on ne redessine rien, on déplace.
   function majApercu() {
@@ -948,7 +974,7 @@ const cadranMoteur = (() => {
         if (o === "volume") return (d) => { if (d.musique) d.musique.volume = v; };
         return null;
       }
-      default: return null;
+      default: return premier("changement", nom, args);
     }
   }
   const GEL = 1500;
@@ -966,8 +992,9 @@ const cadranMoteur = (() => {
   const idsVolets = (p) => p.volets.map((v) => v.id);
   // L'ordre qui suit un curseur réglé (au relâchement, ou au clavier un instant après la dernière touche).
   function ordreCurseur(genre, v) {
-    const p = piece();
-    if (genre === "volume" && D.musique) ordre("musique", D.musique.id, "volume", v);
+    const p = piece(), plus = curseurPlus(genre);
+    if (plus) { if (plus.ordre) plus.ordre(genre, v); }
+    else if (genre === "volume" && D.musique) ordre("musique", D.musique.id, "volume", v);
     else if (genre.startsWith("consigne:")) { const z = D.zones.find((y) => y.id === genre.slice(9)); if (z) ordre("consigne", z.id, z.consigne); }
     else if (!p) return;
     else if (genre === "volet") ordre("volets", p.volets.filter((x) => x.reglable).map((x) => x.id), v, p.nom);
@@ -997,6 +1024,7 @@ const cadranMoteur = (() => {
     }
     if (!s && avant && avant.sonnette && S.inc === "sonnette") S.inc = null;
     clearTimeout(minuteSonnette); minuteSonnette = 0;
+    partout("evenements", avant);
     if (S.inc === "sonnette" && D.sonnette) minuteSonnette = setTimeout(() => { if (S.inc === "sonnette") { S.inc = null; rendre(); } }, Math.max(0, restantSonnette() * 1000));
   }
 
@@ -1042,6 +1070,8 @@ const cadranMoteur = (() => {
     const d = b.dataset, p = piece();
     if ("jouer" in d) { jouer(); return; }
     arreter();
+    const pris = premier("clic", d, b, ev);
+    if (pris) { if (pris !== "fait") { rendre(); S.vient = null; } return; }
     if (d.heure) { S.apercu = (Math.round(instant() * 4) / 4 + +d.heure + 24) % 24; majApercu(); return; }
     if (d.ouvre) { ordre("ouvrir", d.ouvre); return; }
     if (d.inc || d.aller === "musique" || d.aller === "agenda") ouvrirInc(d.inc || d.aller);
@@ -1049,7 +1079,7 @@ const cadranMoteur = (() => {
     else if ("sonnetteVue" in d) { S.inc = null; ordre("sonnetteVue"); }
     else if (d.rdv) { const [i, t] = d.rdv.split(":"); S.jour = +i; S.apercu = +t; }
     else if (d.spi) S.spi = +d.spi;
-    else if (d.aller) { S.ecran = d.aller === "chauffage" ? "chauffage" : "accueil"; S.piece = null; S.apercu = null; S.jour = 0; S.inc = null; }
+    else if (d.aller) { S.ecran = d.aller === "chauffage" || ecranPlus(d.aller) ? d.aller : "accueil"; S.piece = null; S.apercu = null; S.jour = 0; S.inc = null; }
     else if (d.bascule) {
       const x = D.pieces.find((y) => y.id === d.bascule);
       if (!x || !x.lampes.length) return;
@@ -1128,7 +1158,9 @@ const cadranMoteur = (() => {
   function glisse(ev) {
     if (prise.id === "cd-cadran") { const [t] = heureSous(ev); S.apercu = (Math.round(t * 4) / 4) % 24; majApercu(); return; }
     // le curseur a une épaisseur : sa course s'arrête à une demi-prise de chaque bord
-    const r = (prise.querySelector("[data-zone]") || prise).getBoundingClientRect(), genre = prise.dataset.c, m = +prise.dataset.marge || 0, vertical = genre.startsWith("lampe") || genre === "volet";
+    const plus = curseurPlus(prise.dataset.c);
+    if (plus && plus.glisse) { plus.glisse(ev, prise); return; }
+    const r = (prise.querySelector("[data-zone]") || prise).getBoundingClientRect(), genre = prise.dataset.c, m = +prise.dataset.marge || 0, vertical = plus ? !!plus.vertical : genre.startsWith("lampe") || genre === "volet";
     const v = vertical ? (r.bottom - m - ev.clientY) / (r.height - 2 * m) : (ev.clientX - r.left - m) / (r.width - 2 * m);
     regler(prise, Math.round(borne(v, 0, 1) * 100));
   }
@@ -1138,6 +1170,8 @@ const cadranMoteur = (() => {
     const poser = (e, x) => { e.style.setProperty("--v", x); e.setAttribute("aria-valuenow", x); };
     const dire = (e, x) => { e.classList.toggle("on", x > 0); e.querySelector("output").textContent = x ? `${x} %` : "éteinte"; };
     const bain = () => { if (sc) sc.style.setProperty("--moy", moyenne(p)); };
+    const plus = curseurPlus(genre);
+    if (plus) { const x = plus.regler ? plus.regler(c, v) : v; poser(c, x == null ? v : x); return; }
     if (genre === "volume") { if (!D.musique) return; D.musique.volume = v; const dv = $("#cd-volume-dit"); if (dv) dv.textContent = `${v} %`; }
     else if (genre.startsWith("consigne:")) { // au pas de la zone
       const z = D.zones.find((y) => y.id === genre.slice(9));
@@ -1167,6 +1201,7 @@ const cadranMoteur = (() => {
     if (!estMonte) return;
     // Une fenêtre du hub ouverte par-dessus (réglages, notifications…) garde le clavier.
     if (document.querySelector("dialog[open]")) return;
+    if (premier("clavier", ev)) return;
     if (ev.key === "Escape" && S.inc && S.inc !== "sonnette") { fermerInc(); rendre(); return; }
     if (ev.key === "Escape" && S.piece) { S.piece = null; if (S.ecran === "piece") S.ecran = "accueil"; rendre(); return; }
     const cible = ev.target;
@@ -1234,6 +1269,7 @@ const cadranMoteur = (() => {
     racine.addEventListener("pointercancel", auLacher);
     document.addEventListener("keydown", auClavier);
     derniereCle = signature(D) + cleImages();
+    partout("monter");
     evenements(null);
     rendre();
     // il avance seul à chaque minute
@@ -1242,6 +1278,7 @@ const cadranMoteur = (() => {
   }
   function demonter() {
     if (!estMonte) return;
+    partout("demonter");
     estMonte = false;
     arreter();
     clearTimeout(minute); clearTimeout(minuteSonnette); minute = minuteSonnette = 0;
@@ -1270,7 +1307,7 @@ const cadranMoteur = (() => {
     D = d;
     const cle = signature(d) + cleImages();
     evenements(avant);
-    if (cle === derniereCle && Math.floor(D.maintenant * 4) === dernierQuart && !lecture) { majApercu(); majMusique(); return; }
+    if (cle === derniereCle && Math.floor(D.maintenant * 4) === dernierQuart && !lecture) { majApercu(); majMusique(); partout("maj"); return; }
     derniereCle = cle;
     if (lecture) { majApercu(); return; }
     rendre();
@@ -1279,7 +1316,7 @@ const cadranMoteur = (() => {
   function aller(o = {}) {
     if (!estMonte) return;
     arreter();
-    if (o.ecran) S.ecran = o.ecran === "chauffage" ? "chauffage" : o.ecran === "piece" ? "piece" : "accueil";
+    if (o.ecran) S.ecran = o.ecran === "chauffage" || o.ecran === "piece" || ecranPlus(o.ecran) ? o.ecran : "accueil";
     if (o.piece !== undefined) S.piece = o.piece || null;
     if (S.ecran === "piece" && !S.piece && D.pieces[0]) S.piece = D.pieces[0].id;
     if (S.ecran !== "piece" && o.ecran) S.piece = null;
@@ -1293,8 +1330,27 @@ const cadranMoteur = (() => {
     rendre();
   }
 
+  // Les outils du moteur, donnés une fois à chaque extension. `d()`, `hote()`, `racine()` se lisent au moment
+  // de s'en servir (ils changent) ; `S` est l'état de l'écran, une extension y range le sien sous son nom.
+  let boite = null;
+  const outilsExt = () => boite || (boite = Object.freeze({
+    h, sg, ic, traces, nb, deg, pc, hm, horloge, heure, duree, pluriel, borne, majuscule, liste, lisse, melange, sansUrl, minSec,
+    S, d: () => D, hote: () => hote, racine: () => racine, monte: () => estMonte, $: (s) => (racine ? racine.querySelector(s) : null), $$: (s) => (racine ? [...racine.querySelectorAll(s)] : []),
+    normaliser, ordre, rendre, rafraichir, differer, calme, ouvrirInc, fermerInc,
+    jour, instant, enDirect, moment, soleil, clarte, themeVoulu, hauteurSoleil, ambiance, segA, nomChauffe, enChauffe,
+    allumees, totalAllumees, niveauDe, voletDe, voletsOuverts,
+    tete, outils, rail, bas, cloche, gabarit, talon, prise: prise_, thermo, curseur, pas, nomMode, maison, maisonDessinee, images, defs, cielDerriere, dehors,
+    pos, xy, arc, arcs, morceaux, K,
+  }));
+  function etendre(nom, fabrique) {
+    if (typeof nom !== "string" || typeof fabrique !== "function" || EXT.some((e) => e.nom === nom)) return;
+    const e = fabrique(outilsExt()) || {};
+    EXT.push({ ...e, nom });
+    if (estMonte) { derniereCle = ""; rafraichir(); }
+  }
+
   return Object.freeze({
-    monter, demonter, rafraichir, aller,
+    monter, demonter, rafraichir, aller, etendre,
     monte: () => estMonte,
     // Les fonctions sans écran, pour les essais (node --test).
     essai: Object.freeze({

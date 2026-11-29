@@ -71,7 +71,7 @@ describe("le fichier", () => {
     for (const f of [src, icones, readFileSync(fileURLToPath(import.meta.url), "utf8")]) for (const mot of refuses) assert.ok(!f.includes(mot), mot);
   });
   test("le chargement ne touche à rien et expose l'API", () => {
-    assert.deepEqual(Object.keys(moteur).sort(), ["aller", "demonter", "essai", "monte", "monter", "rafraichir"]);
+    assert.deepEqual(Object.keys(moteur).sort(), ["aller", "demonter", "essai", "etendre", "monte", "monter", "rafraichir"]);
     assert.equal(moteur.monte(), false);
     moteur.rafraichir(); // sans écran : ne fait rien
   });
@@ -336,5 +336,45 @@ describe("les ordres changent la copie locale tout de suite", () => {
     assert.deepEqual([x.musique.joue, x.musique.volume], [true, 60]);
     assert.equal(E.changement("musique", ["media_player.salon", "suivant"]), null);
     assert.equal(E.changement("ouvrir", ["agenda"]), null);
+  });
+});
+
+describe("les extensions (cadranMoteur.etendre)", () => {
+  // Un bac à sable à part : une extension reste inscrite pour toute la vie de la page.
+  const run2 = load("cadran-icones.js", "cadran.js");
+  const m = run2("cadranMoteur");
+  test("la fabrique reçoit les outils, ses crochets complètent D et les ordres", () => {
+    let outils = null;
+    m.etendre("essai", (o) => {
+      outils = o;
+      return {
+        normaliser(out, brut) { out.essai = brut.essai && typeof brut.essai.n === "number" ? { n: brut.essai.n } : null; },
+        changement(nom, args) { return nom === "essai" ? (d) => { d.essai = { n: args[0] }; } : null; },
+      };
+    });
+    assert.equal(typeof outils.h, "function");
+    assert.equal(typeof outils.gabarit, "function");
+    assert.equal(outils.d(), null);
+    assert.equal(plain(m.essai.normaliser({})).essai, null);
+    assert.deepEqual(plain(m.essai.normaliser({ essai: { n: 3, autre: 1 } })).essai, { n: 3 });
+    const d = m.essai.normaliser({ essai: { n: 3 } });
+    m.essai.changement("essai", [7])(d);
+    assert.equal(d.essai.n, 7);
+    assert.equal(m.essai.changement("inconnu", []), null);
+    // ce que D contient en plus compte dans la signature : un changement redessine
+    assert.notEqual(m.essai.signature(m.essai.normaliser({ essai: { n: 3 } })), m.essai.signature(d));
+  });
+  test("un nom déjà pris, ou une fabrique qui n'en est pas une : ignorés", () => {
+    let appels = 0;
+    m.etendre("essai", () => { appels += 1; return {}; });
+    m.etendre("autre", null);
+    m.etendre(null, () => { appels += 1; });
+    assert.equal(appels, 0);
+  });
+  test("une extension qui se trompe ne casse pas le moteur", () => {
+    m.etendre("fautive", () => ({ normaliser() { throw new Error("essai"); } }));
+    const erreur = console.error;
+    console.error = () => {};
+    try { assert.equal(m.essai.normaliser({ date: "lundi" }).date, "lundi"); } finally { console.error = erreur; }
   });
 });

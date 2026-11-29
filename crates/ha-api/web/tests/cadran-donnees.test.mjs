@@ -294,6 +294,16 @@ describe("cadranDonnees, dans le bac à sable", () => {
     ]);
     assert.deepEqual(salon.volets, [{ id: "cover.salon", pos: null, reglable: false }]);
   });
+  test("le bloc d'une extension entre dans D ; s'il se trompe, il vaut null", () => {
+    const hub = run("cadranHub");
+    hub.bloc("essai", () => ({ n: 3 }));
+    hub.bloc("fautif", () => { throw new Error("essai"); });
+    const d = plain(run("cadranDonnees()"));
+    assert.deepEqual(d.essai, { n: 3 });
+    assert.equal(d.fautif, null);
+    assert.equal(typeof hub.etat, "function");
+    assert.equal(typeof hub.envoyer, "function");
+  });
   test("au chargement, rien ne touche au document ni au stockage", () => {
     assert.equal(run("typeof cadranOrdres.lampes"), "function");
     assert.equal(run("typeof cadranImage(\"soleil\", \"jour\")"), "object");
