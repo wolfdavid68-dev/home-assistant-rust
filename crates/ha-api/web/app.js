@@ -15,27 +15,29 @@ const TOKEN_KEY = "ha_token";
 const $ = (selector) => document.querySelector(selector);
 
 // ---------------------------------------------------------------- Apparence
-// Deux accueils, au choix sur chaque appareil (Mon compte → Style de
-// l'accueil, localStorage) : la v3, par défaut, est la « maquette » (fond
+// Trois accueils, au choix sur chaque appareil (Réglages → Apparence,
+// localStorage) : la v3, par défaut, est la « maquette » (fond
 // sombre dégradé, disposition « tableau » : les pièces en onglets, le dessin
 // de la maison au centre, les volets dessous) ; la v4 (hub-v4*.js) suit le
-// thème clair ou sombre, ou celui de l'appareil (« Automatique »).
+// thème clair ou sombre, ou celui de l'appareil (« Automatique ») ; « Cadran »
+// (cadran*.js) met la maison au centre d'un anneau de 24 heures et suit l'heure.
 // Appliqué tout de suite, avant le premier affichage de la page.
 const THEME_KEY = "ha-theme";
 const THEMES = ["auto", "light", "dark"];
 const ACCUEIL_KEY = "ha-hub-style";
 const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 
-/** L'accueil choisi sur cet appareil : "v4", sinon "v3" (la maquette). */
+/** L'accueil choisi sur cet appareil : "v4", "cadran", sinon "v3" (la maquette). */
 function accueilWanted() {
   try {
-    return localStorage.getItem(ACCUEIL_KEY) === "v4" ? "v4" : "v3";
+    const saved = localStorage.getItem(ACCUEIL_KEY);
+    return saved === "v4" || saved === "cadran" ? saved : "v3";
   } catch {
     return "v3"; // stockage bloqué (navigation privée…)
   }
 }
 
-/** Le thème de la v4 : clair, sombre ou comme l'appareil. */
+/** Le thème de la v4 et de Cadran : clair, sombre ou automatique. */
 function themeWanted() {
   try {
     const value = localStorage.getItem(THEME_KEY);

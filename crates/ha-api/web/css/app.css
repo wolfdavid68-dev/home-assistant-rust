@@ -19,6 +19,8 @@
 
 @source "../*.html";
 @source "../*.js";
+/* L'apparence « Cadran » a sa propre feuille (cadran.css) : aucun utilitaire à y chercher. */
+@source not "../cadran*.js";
 
 /* Les thèmes choisis dans les Réglages (attribut data-theme de <html>). */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="maquette"], [data-theme="maquette"] *));

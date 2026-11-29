@@ -55,6 +55,8 @@ function updateHub() {
   if (want && !hub.on) showHub();
   else if (!want && hub.on) hideHub();
   if (hub.on) renderHub();
+  // L'apparence « Cadran » (cadran-donnees.js) se monte et se retire aux mêmes moments.
+  if (typeof updateCadran === "function") updateCadran();
 }
 
 function showHub() {
@@ -87,6 +89,7 @@ function hideHub() {
  *  revient, agenda et musique refermés. */
 function hubBack() {
   hub.away = false;
+  if (typeof cadranVue !== "undefined") cadranVue.tableau = false;
   if (typeof agenda !== "undefined" && agenda.open) closeAgenda();
   if (typeof music !== "undefined" && music.open) closeMusic();
   updateHub();

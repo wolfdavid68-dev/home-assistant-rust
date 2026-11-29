@@ -154,10 +154,10 @@ function hubV3On() {
   return document.documentElement.dataset.hubStyle === "v3";
 }
 
-/** Le style enregistré : "v4", sinon "v3" (la maquette, app.js). L'accueil
- *  « Actuel » et l'ancienne v3 « ciel » ne sont plus proposés. */
+/** Le style enregistré : "v4", "cadran" (cadran*.js), sinon "v3" (la maquette,
+ *  app.js). L'accueil « Actuel » et l'ancienne v3 « ciel » ne sont plus proposés. */
 function hubV3Style(saved) {
-  return saved === "v4" ? "v4" : "v3";
+  return saved === "v4" || saved === "cadran" ? saved : "v3";
 }
 
 /** Pose ou retire les attributs qui activent le style (CSS). La v4 reprend
@@ -169,6 +169,9 @@ function hubV3Apply(style) {
   else delete root.dataset.hubStyle;
   if (style === "v4") root.dataset.hubV4 = "";
   else delete root.dataset.hubV4;
+  // « Cadran » a son propre écran (#cadran) : ni le socle v3, ni les écrans v4.
+  if (style === "cadran") root.dataset.accueil = "cadran";
+  else delete root.dataset.accueil;
 }
 
 /** Au chargement : le réglage enregistré, puis le choix dans Mon compte. */
@@ -181,21 +184,21 @@ function hubV3Init() {
   }
   hubV3Apply(hubV3Style(saved));
   const themeV4 = $("#theme-v4");
-  if (themeV4) themeV4.hidden = hubV3Style(saved) !== "v4";
+  if (themeV4) themeV4.hidden = hubV3Style(saved) === "v3";
   const pick = $("#hub-style");
   if (pick) {
     pick.value = hubV3Style(saved);
     pick.addEventListener("change", () => {
       const style = hubV3Style(pick.value);
       try {
-        if (style === "v4") localStorage.setItem(HUB_V3_KEY, style);
-        else localStorage.removeItem(HUB_V3_KEY);
+        if (style === "v3") localStorage.removeItem(HUB_V3_KEY);
+        else localStorage.setItem(HUB_V3_KEY, style);
       } catch {
         // Stockage bloqué : le choix ne durera que le temps de la page.
       }
       hubV3Apply(style);
-      if (themeV4) themeV4.hidden = style !== "v4";
-      // v3 ou v4 : le thème et la disposition changent avec.
+      if (themeV4) themeV4.hidden = style === "v3";
+      // v3, v4 ou Cadran : le thème et la disposition changent avec.
       applyTheme();
       if (typeof forgetPanels === "function") forgetPanels();
       if (typeof renderHome === "function" && !$("#dashboard-view").hidden) renderHome();

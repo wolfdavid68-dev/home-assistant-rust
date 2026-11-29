@@ -162,6 +162,8 @@ function ringDoorbell(state) {
  *  sur le dessin (alors la dernière photo, sans attendre de nouvelle). */
 function openDoorbell(state, at = doorbellRang(state)) {
   const live = state.state === "on";
+  // L'accueil Cadran montre la sonnette à la place de la maison (cadran-donnees.js).
+  if (live && typeof cadranSonne === "function" && cadranSonne(state, at)) return;
   // Sur l'accueil v4 : la fenêtre posée à côté de la porte quand on sonne,
   // sinon la caméra en grand (hub-v4-sonnette.js).
   if (typeof hubV4Doorbell === "function" && (live ? hubV4Doorbell(state, at) : hubV4Camera(state.entity_id))) return;

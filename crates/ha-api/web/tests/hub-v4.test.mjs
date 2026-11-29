@@ -30,9 +30,10 @@ const hubV4CoursesText = run("hubV4CoursesText");
 const cover = (state, attributes = {}) => ({ entity_id: "cover.salon", state, attributes });
 
 describe("hubV3Style", () => {
-  test("v4 si choisie, sinon v3 (la maquette, par défaut)", () => {
+  test("v4 ou Cadran si choisie, sinon v3 (la maquette, par défaut)", () => {
     assert.equal(hubV3Style("v3"), "v3");
     assert.equal(hubV3Style("v4"), "v4");
+    assert.equal(hubV3Style("cadran"), "cadran");
     assert.equal(hubV3Style(null), "v3");
     assert.equal(hubV3Style(""), "v3");
     assert.equal(hubV3Style("v9"), "v3");

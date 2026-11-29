@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="/style.css">
   <!-- L'accueil v3 (essai) : rien ne change tant qu'il n'est pas choisi dans Compte. -->
   <link rel="stylesheet" href="/hub-v3.css">
+  <!-- L'apparence « Cadran » : tout est sous #cadran, rien ne change tant qu'elle n'est pas choisie. -->
+  <link rel="stylesheet" href="/cadran.css">
   <!-- Le code est dans ces fichiers, chargés dans cet ordre (voir l'en-tête
        de app.js) : la politique de sécurité (CSP) interdit le JavaScript
        écrit directement dans la page. -->
@@ -52,6 +54,9 @@
   <script src="/hub-v4-incrustations.js" defer></script>
   <script src="/hub-v4-sonnette.js" defer></script>
   <script src="/hub-v4-telephone.js" defer></script>
+  <script src="/cadran-icones.js" defer></script>
+  <script src="/cadran.js" defer></script>
+  <script src="/cadran-donnees.js" defer></script>
 </head>
 <body>
   <!-- La ligne d'état (étape 101, app.js) : la maison ne répond plus. -->
@@ -100,8 +105,14 @@
         <nav class="actions" aria-label="Menu">
           <button id="open-agenda" class="ghost min-h-11" type="button" hidden>Agenda</button>
           <button id="open-logbook" class="ghost min-h-11" type="button">Journal de bord</button>
+          <!-- Apparence « Cadran » : du tableau complet, retour à l'accueil (cadran-donnees.js). -->
+          <button class="ghost min-h-11" type="button" data-cadran-retour hidden>Cadran</button>
           <button id="open-automations" class="ghost min-h-11" type="button">Automatisations</button>
           <button id="open-energy" class="ghost min-h-11" type="button">Énergie</button>
+          <!-- Le même retour sur téléphone, où les boutons à texte de l'en-tête sont repliés. -->
+          <button class="bell relative size-11 rounded-full [border:1px_solid_var(--line)] bg-card text-text inline-grid [place-items:center] p-0 [&[hidden]]:hidden [:not(:where(.o038800))&_svg]:w-[20px] [:not(:where(.o038801))&_svg]:h-[20px] [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [:not(:where(.o038804))&_svg]:[stroke-width:2] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] min-[760px]:hidden" type="button" data-cadran-retour aria-label="Retour à l'accueil Cadran" title="Cadran" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </button>
           <!-- Assist (étape 54) : une phrase en français -->
           <button id="open-assist" class="bell relative size-11 rounded-full [border:1px_solid_var(--line)] bg-card text-text inline-grid [place-items:center] p-0 [&[hidden]]:hidden [:not(:where(.o038800))&_svg]:w-[20px] [:not(:where(.o038801))&_svg]:h-[20px] [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [:not(:where(.o038804))&_svg]:[stroke-width:2] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]" type="button" aria-haspopup="dialog" aria-label="Assist : demander en français">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01"/><path d="M12 12h.01"/><path d="M15.5 12h.01"/></svg>
@@ -236,14 +247,15 @@
                 <select id="hub-style" class="max-w-full min-w-0 font-normal">
                   <option value="v3">v3</option>
                   <option value="v4">v4</option>
+                  <option value="cadran">Cadran</option>
                 </select>
               </label>
               <p class="account text-corps m-0 text-muted [:not(:where(.o024100))&_strong]:text-text [.assist-dialog_&]:m-0">Sur cet appareil : l'ordinateur, la tablette ou le téléphone. Elle ne change qu'ici.</p>
             </div>
             <div id="theme-v4" class="grid gap-2 p-4 border border-line rounded-panneau bg-card">
-              <p class="m-0 font-semibold">v4 : jour et nuit</p>
+              <p class="m-0 font-semibold">v4 et Cadran : jour et nuit</p>
               <label hidden>
-                Jour et nuit de la v4
+                Jour et nuit de la v4 et de Cadran
                 <select id="theme">
                   <option value="auto">Automatique (clair ou sombre, comme l'appareil)</option>
                   <option value="light">Clair</option>
@@ -255,7 +267,7 @@
                 <button class="theme-tile overflow-hidden p-0 border-2 border-line rounded-champ bg-card text-text text-corps cursor-pointer aria-checked:border-accent aria-checked:ring-3 aria-checked:ring-accent-soft aria-checked:font-semibold" type="button" role="radio" data-theme="light"><i class="flex h-20" aria-hidden="true"><span class="flex-1 grid grid-cols-2 gap-1.5 content-start p-2.5 bg-[#e8e5df]"><span class="col-span-2 h-2 w-3/5 rounded-full bg-[#1f1b17]"></span><span class="h-8 rounded-trait bg-[#f4f2ee]"></span><span class="h-8 rounded-trait bg-[#f4e7c6]"></span><span class="h-1.5 w-2/3 rounded-full bg-[#4b44c8]"></span></span></i><span class="block px-2 py-2">Clair</span></button>
                 <button class="theme-tile overflow-hidden p-0 border-2 border-line rounded-champ bg-card text-text text-corps cursor-pointer aria-checked:border-accent aria-checked:ring-3 aria-checked:ring-accent-soft aria-checked:font-semibold" type="button" role="radio" data-theme="dark"><i class="flex h-20" aria-hidden="true"><span class="flex-1 grid grid-cols-2 gap-1.5 content-start p-2.5 bg-[#0e1420]"><span class="col-span-2 h-2 w-3/5 rounded-full bg-[#e8ecf3]"></span><span class="h-8 rounded-trait bg-[#172031]"></span><span class="h-8 rounded-trait bg-[#3a2f12]"></span><span class="h-1.5 w-2/3 rounded-full bg-[#93a9ff]"></span></span></i><span class="block px-2 py-2">Sombre</span></button>
               </div>
-              <p class="account text-corps m-0 text-muted [:not(:where(.o024100))&_strong]:text-text [.assist-dialog_&]:m-0">Automatique suit l'appareil : clair le jour, sombre le soir s'il le fait.</p>
+              <p class="account text-corps m-0 text-muted [:not(:where(.o024100))&_strong]:text-text [.assist-dialog_&]:m-0">Automatique suit l'appareil : clair le jour, sombre le soir s'il le fait. Avec Cadran, il suit l'heure regardée sur l'anneau.</p>
             </div>
           </section>
           <section class="set-pane grid content-start gap-3.5" data-pane="accueil" aria-labelledby="set-accueil" hidden>
@@ -611,6 +623,8 @@
          maison en grand, l'heure, la météo, ce qui demande de l'attention.
          Un contact le fait disparaître, sans rien commander. -->
     <!-- La vue hub de la tablette murale (étape 80, hub.js). -->
+    <!-- L'apparence « Cadran » : la maison au centre d'un anneau de 24 heures (cadran.js, cadran.css). -->
+    <div id="cadran" hidden></div>
     <section id="hub" class="hub fixed [inset:0] [z-index:40] grid [:not(:where(.o133004))&]:[grid-template-columns:minmax(260px,_25%)_minmax(0,_1fr)_minmax(280px,_27%)] [:not(:where(.o133005))&]:[grid-template-rows:auto_minmax(0,_1fr)_auto] gap-y-4 gap-x-5 py-5 px-6 bg-bg text-text overflow-hidden [&[hidden]]:hidden [:not(:where(.o133300))&_button]:[font:inherit] [:not(:where(.o133301))&_button]:[color:inherit] [[data-theme=maquette]_&]:[background:radial-gradient(1100px_760px_at_8%_8%,_rgb(10_70_86_/_0.55),_transparent_65%),_radial-gradient(1100px_760px_at_10%_100%,_rgb(70_24_110_/_0.6),_transparent_65%),_radial-gradient(1300px_900px_at_100%_45%,_rgb(110_14_52_/_0.62),_transparent_68%),_radial-gradient(900px_700px_at_60%_100%,_rgb(60_14_80_/_0.5),_transparent_70%),_#12101c]" aria-label="La maison en un coup d'œil" hidden>
       <div class="hub-top [grid-column:1_/_-1] flex items-center gap-3 min-w-0 [:not(:where(.o133800))&_p]:m-0">
         <div id="hub-people" class="hub-people flex gap-1.5" hidden></div>
