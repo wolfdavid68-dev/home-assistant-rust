@@ -95,7 +95,7 @@ macro_rules! asset {
 
 /// Tous les fichiers servis. Le JavaScript est découpé par thème ; l'ordre
 /// de chargement est donné par `index.html` (voir l'en-tête de `app.js`).
-static ASSETS: [Asset; 51] = [
+static ASSETS: [Asset; 59] = [
     asset!("/", "index.html", "text/html; charset=utf-8", REVALIDATE),
     asset!("/utils.js", "utils.js", JS, REVALIDATE),
     asset!("/fenetres.js", "fenetres.js", JS, REVALIDATE),
@@ -143,6 +143,10 @@ static ASSETS: [Asset; 51] = [
         JS,
         REVALIDATE
     ),
+    // L'apparence « Cadran » : ses icônes, son moteur, puis ses données.
+    asset!("/cadran-icones.js", "cadran-icones.js", JS, REVALIDATE),
+    asset!("/cadran.js", "cadran.js", JS, REVALIDATE),
+    asset!("/cadran-donnees.js", "cadran-donnees.js", JS, REVALIDATE),
     // Le micro (étape 84) : chargé par voix.js dans le fil audio.
     asset!("/ecoute.js", "ecoute.js", JS, REVALIDATE),
     asset!(
@@ -155,6 +159,25 @@ static ASSETS: [Asset; 51] = [
         "/hub-v3.css",
         "hub-v3.css",
         "text/css; charset=utf-8",
+        REVALIDATE
+    ),
+    // La feuille de l'apparence « Cadran » et ses deux motifs (grain, pluie).
+    asset!(
+        "/cadran.css",
+        "cadran.css",
+        "text/css; charset=utf-8",
+        REVALIDATE
+    ),
+    asset!(
+        "/cadran-grain.svg",
+        "cadran-grain.svg",
+        "image/svg+xml",
+        REVALIDATE
+    ),
+    asset!(
+        "/cadran-pluie.svg",
+        "cadran-pluie.svg",
+        "image/svg+xml",
         REVALIDATE
     ),
     asset!("/icon.svg", "icon.svg", "image/svg+xml", REVALIDATE),
@@ -217,6 +240,20 @@ static ASSETS: [Asset; 51] = [
         "font/woff2",
         ONE_WEEK
     ),
+    // L'apparence « Cadran » : Bricolage Grotesque avec son axe de largeur
+    // (l'heure géante, étroite) et Atkinson Hyperlegible Next (le texte).
+    asset!(
+        "/fonts/bricolage-grotesque-etroit.woff2",
+        "fonts/bricolage-grotesque-etroit.woff2",
+        "font/woff2",
+        ONE_WEEK
+    ),
+    asset!(
+        "/fonts/atkinson-hyperlegible-next.woff2",
+        "fonts/atkinson-hyperlegible-next.woff2",
+        "font/woff2",
+        ONE_WEEK
+    ),
 ];
 
 /// Les routes du tableau de bord, une par fichier.
@@ -258,7 +295,10 @@ impl Asset {
     /// (chargé par `voix.js`), ni les fichiers de l'appli installée.
     fn versioned(&self) -> bool {
         (self.content_type == JS && !matches!(self.path, "/sw.js" | "/ecoute.js"))
-            || matches!(self.path, "/style.css" | "/hub-v3.css" | "/icon.svg")
+            || matches!(
+                self.path,
+                "/style.css" | "/hub-v3.css" | "/cadran.css" | "/icon.svg"
+            )
     }
 }
 
@@ -413,6 +453,8 @@ mod tests {
         );
         assert!(index.contains("href=\"/style.css?v="));
         assert!(index.contains("href=\"/hub-v3.css?v="));
+        assert!(index.contains("href=\"/cadran.css?v="));
+        assert!(index.contains("src=\"/cadran.js?v="));
         // Ni le manifeste ni les icônes de l'appli installée.
         assert!(index.contains("href=\"/manifest.webmanifest\""));
         assert!(!index.contains("src=\"/utils.js\""));

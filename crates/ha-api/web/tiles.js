@@ -68,7 +68,8 @@ function renderHome() {
   // Sous la vue hub, le tableau de bord ne se voit pas : on ne redessine que
   // ce qui peut se voir (une pièce ouverte, le dessin de la maison), puis la
   // vue hub. Le tableau est redessiné en quittant la vue hub (étape 88).
-  if (typeof hubShouldShow === "function" && hubShouldShow()) {
+  const cadran = typeof cadranShouldShow === "function" && cadranShouldShow();
+  if (cadran || (typeof hubShouldShow === "function" && hubShouldShow())) {
     if (typeof roomShown === "function" && roomShown()) renderRoomHead();
     if (typeof house !== "undefined" && house.loading === null && token.get()) loadHouse();
     updateHub();
