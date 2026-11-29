@@ -263,6 +263,19 @@ describe("données", () => {
     assert.equal(E.totalAllumees(), 1);
     assert.equal(E.voletsOuverts(), 1);
   });
+  test("les volets qu'il reste à ouvrir : tout ce qui n'est pas grand ouvert, sauf une hauteur inconnue", () => {
+    const avec = (...pos) => maison({ pieces: [{ id: "a", nom: "A", lampes: [], volets: pos.map((p, i) => ({ id: `cover.v${i}`, pos: p, reglable: true })) }] });
+    E.poser(avec(100, 0, 0, 40, null));
+    assert.equal(E.voletsAOuvrir(), 3);
+    assert.equal(E.voletsFermes(), 2);
+    assert.equal(E.voletsOuverts(), 2);
+    E.poser(avec(100, 100));
+    assert.equal(E.voletsAOuvrir(), 0);
+    assert.equal(E.voletsFermes(), 0);
+    E.poser(avec(0, 0));
+    assert.equal(E.voletsAOuvrir(), 2);
+    assert.equal(E.voletsOuverts(), 0);
+  });
   test("prochains rendez-vous : ceux d'aujourd'hui encore à venir, puis les jours suivants (sans les journées entières)", () => {
     E.poser(maison());
     assert.deepEqual(plain(E.prochains()), [{ i: 0, a: 20, b: 21, nom: "Réunion" }, { i: 1, a: 8.5, b: 16.5, nom: "Formation" }]);

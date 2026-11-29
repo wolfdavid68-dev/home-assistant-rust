@@ -481,7 +481,7 @@
 #cadran .bas button:active { transform: scale(0.94); transition-duration: 0.06s; }
 /* les gestes de la rue : une lumière dit qu'il y a quelque chose à faire */
 #cadran .geste .fenetre-vitre:not(:disabled)::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--lampe); box-shadow: 0 0 0 2.5px var(--cd-clair, oklch(0.96 0.005 250)) var(--cd-sombre, oklch(0.24 0.02 262)), 0 0 9px 2px color-mix(in oklab, var(--lampe) 60%, transparent); }
-#cadran .geste .fenetre-vitre[data-geste="fermer"]:not(:disabled)::after { background: var(--air); box-shadow: 0 0 0 2.5px var(--cd-clair, oklch(0.96 0.005 250)) var(--cd-sombre, oklch(0.24 0.02 262)), 0 0 9px 2px color-mix(in oklab, var(--air) 60%, transparent); }
+#cadran .geste .fenetre-vitre:is([data-geste="ouvrir"], [data-geste="fermer"]):not(:disabled)::after { background: var(--air); box-shadow: 0 0 0 2.5px var(--cd-clair, oklch(0.96 0.005 250)) var(--cd-sombre, oklch(0.24 0.02 262)), 0 0 9px 2px color-mix(in oklab, var(--air) 60%, transparent); }
 @media (hover: hover) {
   #cadran .fenetre-mots:hover { background: var(--puits); }
 }

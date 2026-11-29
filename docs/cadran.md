@@ -24,6 +24,8 @@ C'est une troisième apparence, à côté de v3 et de v4 : rien n'est retiré.
 - **La rue** en bas : une fenêtre par pièce, éclairée si une lampe y est allumée, le volet à sa
   hauteur. Toucher la fenêtre allume ou éteint la pièce ; sa feuille s'ouvre sur une **scène** vue de
   l'intérieur, où chaque ampoule se touche et se dose, et où le volet se tire par sa barre.
+  Aux deux bouts de la rue, trois touches pour toute la maison : « Tout éteindre », « Ouvrir les
+  volets » et « Fermer les volets » ; chacune dit ce qu'il reste à faire, ou « c'est fait ».
 - **Le chauffage** : les consignes en haut à droite, et une page à part avec un thermomètre par zone,
   le schéma de la pompe à chaleur et la **semaine en spirale** (un tour par jour).
 - **Les heures du chauffage se règlent** : sur la spirale, chaque passage en confort ou en éco porte
