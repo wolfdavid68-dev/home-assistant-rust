@@ -156,6 +156,7 @@ const cadranMoteur = (() => {
   //   curseurs: { genre: { regler(c, v), ordre(genre, v), glisse(ev, c), vertical } }  pour [data-c="genre"] ou "genre:…"
   //   clavier(ev)                        vrai = pris
   //   motHeure([a, b, genre])            l'heure du prochain passage du chauffage dans la phrase : un nœud, ou null (le texte)
+  //   entrees(ou) → nœud | null ; lien(ou, x) → attributs | null (voir plus bas)
   //   evenements(avant), apresRendu(), maj(), monter(), demonter()
   const EXT = [];
   const chez = (quoi, id) => { for (const e of EXT) { if (e[quoi] && typeof e[quoi][id] === "function") return e[quoi][id]; } return null; };
@@ -163,6 +164,10 @@ const cadranMoteur = (() => {
   const incPlus = (id) => chez("incs", id);
   const curseurPlus = (genre) => { const g = String(genre).split(":")[0]; for (const e of EXT) { if (e.curseurs && e.curseurs[g]) return e.curseurs[g]; } return null; };
   const partout = (crochet, ...args) => { for (const e of EXT) { if (typeof e[crochet] === "function") { try { e[crochet](...args); } catch (err) { console.error("cadran : extension", e.nom, err); } } } };
+  // Les entrées d'une extension à une place de l'accueil (ou = "hg", "bd", "legende", "rail"),
+  // et ce qui rend touchable un élément qui dit déjà la chose (lien(ou, x) → attributs du bouton, ou null).
+  const entrees = (ou) => EXT.map((e) => { if (typeof e.entrees !== "function") return null; try { return e.entrees(ou); } catch (err) { console.error("cadran : extension", e.nom, err); return null; } });
+  const lien = (ou, x) => premier("lien", ou, x);
   const premier = (crochet, ...args) => { for (const e of EXT) { if (typeof e[crochet] === "function") { try { const r = e[crochet](...args); if (r) return r; } catch (err) { console.error("cadran : extension", e.nom, err); } } } return null; };
 
   // D tel que le moteur le lit : rien ne manque, ce qui est inconnu est vide.
@@ -341,6 +346,7 @@ const cadranMoteur = (() => {
       <span class="rail-trait"></span>
       ${cloche("compte")}
       <button data-ouvre="reglages" aria-label="Réglages" title="Réglages">${ic("settings")}</button>
+      ${entrees("rail")}
       ${D.peut.voix ? h`<button class="rail-voix" data-ouvre="voix" aria-label="Parler à la maison" title="Parler à la maison">${ic("microphone")}</button>` : null}
     </nav>`;
   }
@@ -566,7 +572,8 @@ const cadranMoteur = (() => {
     }
   }
   const service = () => [
-    h`<div class="service-ok">${D.service.map((s) => h`<span class="${s.genre === "dehors" && D.dehors && D.dehors.gel ? "gel" : s.ton === "alerte" ? "alerte" : "ok"}">${objetService(s)}${s.texte}</span>`)}</div>`,
+    h`<div class="service-ok">${D.service.map((s) => { const cls = s.genre === "dehors" && D.dehors && D.dehors.gel ? "gel" : s.ton === "alerte" ? "alerte" : "ok", a = lien("service", s);
+      return a ? h`<button class="${`${cls} touche-service`}" ${a}>${objetService(s)}${s.texte}</button>` : h`<span class="${cls}">${objetService(s)}${s.texte}</span>`; })}</div>`,
     D.avis ? h`<button class="avis" data-ouvre="avis"><span class="phare">${ic("alert-triangle")}</span>${D.avis.texte}${ic("chevron-right")}</button>` : null,
   ];
 
@@ -579,7 +586,7 @@ const cadranMoteur = (() => {
       <header class="feuille-tete"><span class="inc-objet" aria-hidden="true">${objet}</span><div><h1>${nom}</h1><p id="cd-inc-etat">${etat}</p></div>
         <button class="btn btn-rond" data-fermer aria-label="Fermer">${ic("x")}</button></header>
       ${dedans}
-      <button class="inc-plus" data-ouvre="${ouvre}">${plus}${ic("chevron-right")}</button>
+      ${plus ? h`<button class="inc-plus" ${typeof ouvre === "string" ? { "data-ouvre": ouvre } : ouvre}>${plus}${ic("chevron-right")}</button>` : null}
     </aside>`;
   const morceau = () => { const m = D.musique; return m && m.titre ? m : null; };
   /** L'avancée du morceau sur la feuille ouverte, sans rendu complet. */
@@ -779,7 +786,8 @@ const cadranMoteur = (() => {
         <figcaption><b>Pompe à chaleur</b><span><i class="${marche ? "pastille chauffe" : "pastille"}"></i> ${marche ? "elle chauffe" : D.pac.etat === "arret" ? "à l'arrêt" : String(D.pac.etat || "")}</span></figcaption></figure>
       <svg class="syno-tuyaux" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="t-lit" d="M0 50H46V24H100M46 50V76H100"/><path class="t-flux" d="M0 50H46V24H100"/><path class="t-flux" d="M46 50V76H100"/></svg>
       <div class="syno-sorties">
-        ${eau ? h`<div class="syno-sortie">${ballon()}<div><b>Eau chaude</b><span class="n">${[eau.consigne != null ? `${nb(eau.consigne, 0)}°` : "", eau.mode ? nomMode(eau.mode).toLowerCase() : ""].filter(Boolean).join(", ")}</span></div></div>` : null}
+        ${eau ? (() => { const a = lien("synoptique", eau), mots = h`<div><b>Eau chaude</b><span class="n">${[eau.consigne != null ? `${nb(eau.consigne, 0)}°` : "", eau.mode ? nomMode(eau.mode).toLowerCase() : ""].filter(Boolean).join(", ")}</span></div>`;
+          return a ? h`<button class="syno-sortie touche-eau" ${a}>${ballon()}${mots}</button>` : h`<div class="syno-sortie">${ballon()}${mots}</div>`; })() : null}
         <div class="syno-sortie">${radiateur()}<div><b>Chauffage</b><span class="n">${D.zones.filter((z) => z.fait != null).map((z) => `${z.nom} ${deg(z.fait)}`).join(", ")}</span></div></div>
       </div></div>`;
   }
@@ -867,9 +875,10 @@ const cadranMoteur = (() => {
         <div class="${`tete-date${enDirect() ? "" : " essai"}${r.neuf ? " neuf" : ""}`}" id="cd-sur">${r.sur}</div>
         <h1 class="phrase" id="cd-phrase">${r.titre}</h1>
         <p class="sous" id="cd-sous">${sousDe(r)}</p>
+        ${entrees("hg")}
       </section>
       ${D.zones.length ? h`<section class="coin hd">
-        <div class="bloc-t"><h2>${ic("flame")}Chauffage</h2>${etatChauffe() ? h`<span class="mot"><i class="${enChauffe() ? "pastille chauffe" : "pastille"}"></i>${etatChauffe()}</span>` : null}</div>
+        <div class="bloc-t"><h2>${ic("flame")}Chauffage</h2>${etatChauffe() ? (lien("chauffage") ? h`<button class="mot touche-chauffe" ${lien("chauffage")}><i class="${enChauffe() ? "pastille chauffe" : "pastille"}"></i>${etatChauffe()}</button>` : h`<span class="mot"><i class="${enChauffe() ? "pastille chauffe" : "pastille"}"></i>${etatChauffe()}</span>`) : null}</div>
         ${D.zones.map((z) => h`<div class="zone"><div class="zone-nom">${z.nom} ${z.fait != null ? h`<span class="n">il fait ${deg(z.fait)}</span>` : null}</div>${pas(z)}</div>`)}
       </section>` : null}
       ${scene ? sceneSonnette() : cadran()}
@@ -881,7 +890,7 @@ const cadranMoteur = (() => {
           <button class="btn" data-heure="1" aria-label="Une heure plus tard">1 h${ic("chevron-right")}</button>
         </div>
         ${D.jours.length > 1 ? verriere() : null}
-        <p class="legende-c">${j.chauffage ? [h`<span><i style="background:var(--chauffe)"></i>confort</span>`, h`<span><i style="background:var(--eco)"></i>éco</span>`] : null}<span><i style="background:var(--air)"></i>agenda</span></p>
+        <p class="legende-c">${j.chauffage ? [h`<span><i style="background:var(--chauffe)"></i>confort</span>`, h`<span><i style="background:var(--eco)"></i>éco</span>`] : null}<span><i style="background:var(--air)"></i>agenda</span>${entrees("legende")}</p>
       </section>
       <section class="coin bd">
         ${billets()}
@@ -890,6 +899,7 @@ const cadranMoteur = (() => {
           <button class="mots" data-inc="musique" aria-label="${`${etatMusique()}. Ouvrir la musique.`}"><b>${m.nom || "Musique"}</b><div class="mot">${morceau() && m.joue ? morceau().titre : m.joue ? "en lecture" : "à l'arrêt"}</div></button>
           ${m.volume != null ? curseur(m.volume) : null}
         </div>` : null}
+        ${entrees("bd")}
       </section>
       <div class="rue" aria-label="Les pièces">
         ${D.pieces.some((p) => p.lampes.length) ? geste("eteindre", "bulb-off", "Tout éteindre", n ? pluriel(n, "lampe") : "c'est fait", n) : null}
@@ -909,7 +919,7 @@ const cadranMoteur = (() => {
   const $$ = (s) => racine.querySelectorAll(s);
 
   // Ce que l'on garde d'un rendu à l'autre : le focus du clavier (par ce qui identifie la touche) et les défilements.
-  const CLES = ["id", "data-c", "data-bascule", "data-ouvrir", "data-pas", "data-mode", "data-niveau", "data-volet", "data-lampe", "data-jour", "data-rdv", "data-aller", "data-ouvre", "data-inc", "data-geste", "data-heure", "data-spi", "data-transport"];
+  const CLES = ["id", "data-c", "data-bascule", "data-ouvrir", "data-pas", "data-mode", "data-niveau", "data-volet", "data-lampe", "data-jour", "data-rdv", "data-aller", "data-ouvre", "data-inc", "data-geste", "data-heure", "data-spi", "data-transport", "data-ix"];
   const DEFILENT = ["#cd-app", ".feuille", ".rue", ".p-chauffage .col", ".spi-liste"];
   function memoriser() {
     const garde = { defile: DEFILENT.map((s) => [...$$(s)].map((e) => [e.scrollTop, e.scrollLeft])) };

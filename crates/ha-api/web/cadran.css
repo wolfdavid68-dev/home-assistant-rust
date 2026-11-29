@@ -1533,4 +1533,223 @@
 @media (prefers-reduced-motion: reduce) {
   #cadran .horaire-bandeau, #cadran .horaire-bandeau.envoi .hb-braise svg.ic { animation: none; }
   #cadran .spi-prise .braise { transition: none; }
+/* ---------- lot 2 : incrustations ---------- */
+/* Météo, Tempo, annonce, Assist, qui est là, machines, eau chaude, sécurité : le gabarit des feuilles,
+   un objet dessiné par sujet. Les entrées sont des éléments de l'accueil qui disaient déjà la chose. */
+/* les entrées : la ligne de service, l'état du chauffage, le schéma, qui est là, Tempo, l'annonce */
+#cadran .service-ok button.touche-service, #cadran button.touche-chauffe { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; margin: 0 -8px; border-radius: 999px; font-size: inherit; color: inherit; transition: background-color 0.18s; }
+#cadran .service-ok button.touche-service::after, #cadran button.touche-chauffe::after, #cadran .tempo-entree::after { content: ""; position: absolute; inset: -7px -2px; }
+#cadran .service-ok button.touche-service.alerte { color: var(--encre); font-weight: 600; }
+#cadran button.touche-chauffe { font-weight: inherit; }
+#cadran .inc .feuille-tete > .btn-rond { flex-shrink: 0; }
+#cadran .inc .btn:disabled { opacity: 1; color: var(--encre-2); } /* « Annoncer » sans texte : en attente, mais lisible */ /* une phrase d'état longue ne serre pas « Fermer » */
+#cadran button.touche-eau { text-align: left; border-radius: 16px; padding: 4px 8px; margin: -4px -8px; transition: background-color 0.18s; }
+@media (hover: hover) {
+  #cadran .service-ok button.touche-service:hover, #cadran button.touche-chauffe:hover, #cadran button.touche-eau:hover, #cadran .presence-entree:hover, #cadran .tempo-entree:hover { background-color: var(--puits); }
+}
+#cadran .presence-entree { display: inline-flex; align-items: center; min-height: 44px; margin: 8px 0 0 -6px; padding: 0 14px 0 6px; border-radius: 999px; font-size: 15px; color: var(--encre-2); transition: background-color 0.18s; }
+#cadran .presence-entree .pr-pastille + .pr-pastille { margin-left: -7px; }
+#cadran .presence-entree span { margin-left: 10px; }
+#cadran .pr-pastille { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font: 700 13px/1 var(--texte); background: var(--creux); color: var(--encre-2); box-shadow: 0 0 0 2px var(--fond-b, var(--fond)), inset 0 0 0 1.5px var(--trait); }
+#cadran .pr-pastille.la { background: var(--lampe-doux); color: var(--lampe-encre); box-shadow: 0 0 0 2px var(--fond-b, var(--fond)), inset 0 0 0 1.5px var(--lampe), 0 0 12px -2px color-mix(in oklab, var(--lampe) 60%, transparent); }
+#cadran .tempo-entree { position: relative; display: inline-flex; align-items: center; gap: 3px; min-height: 30px; padding: 0 8px 0 6px; margin-left: 4px; border-radius: 999px; font: inherit; color: inherit; }
+#cadran .tempo-entree .pierre.petite:last-of-type { margin-right: 4px; }
+#cadran .parler { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+#cadran .parler .btn { min-height: 44px; padding: 0 14px 0 12px; font-size: 14px; }
+#cadran .parler svg.ic { width: 19px; height: 19px; }
+#cadran .avec-inc .presence-entree, #cadran .en-scene .presence-entree { display: none; }
+/* le cadran suit le sujet ouvert */
+#cadran .sujet-meteo #cd-a-chauffe, #cadran .sujet-meteo .a-rdv, #cadran .sujet-eau .a-rdv, #cadran .sujet-tempo .a-rdv { opacity: 0.22; transition: opacity 0.4s; }
+
+/* communs des feuilles */
+#cadran .seg.seg-large { display: flex; width: 100%; }
+#cadran .seg.seg-large button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; }
+#cadran .champ { display: block; width: 100%; min-height: 50px; padding: 13px 16px; border: 0; border-radius: 16px; resize: none; font: 400 17px/1.35 var(--texte); color: var(--encre); background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .champ::placeholder { color: var(--encre-2); opacity: 0.75; }
+#cadran .champ:focus-visible { outline: 3px solid var(--air); outline-offset: 2px; }
+#cadran .idees { display: flex; flex-wrap: wrap; gap: 8px; }
+#cadran .btn.idee { min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 600; }
+#cadran .btn.grande.envoyer, #cadran .btn.grande.relancer { width: 100%; flex: none; }
+#cadran .btn.grande.relancer:disabled { opacity: 1; color: var(--chauffe-encre); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--chauffe) 45%, transparent); }
+#cadran .inc .feuille-tete .pierre.petite { width: 34px; }
+#cadran .inc-objet .pierre.petite[data-c="inconnu"] { width: 26px; }
+
+/* la météo : une girouette, la température au centre */
+#cadran .mt-maintenant { display: grid; grid-template-columns: 156px minmax(0, 1fr); gap: 20px; align-items: center; }
+#cadran .girouette { position: relative; width: 156px; aspect-ratio: 1; border-radius: 30px; background: var(--surface-2) linear-gradient(160deg, oklch(1 0 0 / 0.1), transparent 55%); box-shadow: inset 0 1px 0 var(--relief), inset 0 0 0 1px var(--cap-bord), 0 2px 0 var(--ombre), 0 18px 26px -18px oklch(0.2 0.03 258 / 0.55); }
+#cadran .girouette svg { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); overflow: visible; }
+#cadran .gr-fond { fill: var(--puits); }
+#cadran .gr-cran { stroke: var(--trait); stroke-width: 1.4; stroke-linecap: round; }
+#cadran .gr-cran.fort { stroke: var(--encre-2); stroke-width: 2.2; }
+#cadran .gr-n { fill: var(--encre-2); font: 700 10px var(--texte); }
+#cadran .gr-queue { stroke: var(--air); stroke-width: 2.6; stroke-linecap: round; fill: none; }
+#cadran .gr-pointe { fill: var(--air); }
+#cadran .gr-centre { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2px; }
+#cadran .gr-centre b { font: 600 36px/1 var(--titre); font-stretch: 80%; }
+#cadran .gr-centre svg.ic { width: 22px; height: 22px; color: var(--encre-2); }
+#cadran .mt-mots { display: grid; gap: 5px; min-width: 0; }
+#cadran .mt-mots > b { font: 600 25px/1.1 var(--titre); font-stretch: 88%; }
+#cadran .mt-mots span { display: flex; align-items: center; gap: 7px; color: var(--encre-2); font-size: 15px; }
+#cadran .mt-mots span b { color: var(--encre); }
+#cadran .mt-mots svg.ic { width: 18px; height: 18px; }
+#cadran .mt-jours, #cadran .mt-heures, #cadran .tp-restants, #cadran .as-fil, #cadran .pr-liste, #cadran .se-grille, #cadran .se-journal { list-style: none; padding: 0; margin: 0; }
+#cadran .mt-jours li { display: grid; grid-template-columns: 42px 22px 34px minmax(0, 1fr) 34px 64px; align-items: center; gap: 8px; min-height: 46px; border-top: 1.5px solid var(--trait); font-size: 16px; }
+#cadran .mt-jours li:first-child { border-top: 0; }
+#cadran .mt-nom { font-weight: 600; }
+#cadran .mt-nom::first-letter { text-transform: uppercase; }
+#cadran .mt-jours svg.ic { width: 21px; height: 21px; color: var(--encre-2); }
+#cadran .mt-min { text-align: right; color: var(--encre-2); }
+#cadran .mt-barre { position: relative; height: 6px; border-radius: 3px; background: var(--creux); }
+#cadran .mt-barre i { position: absolute; top: 0; bottom: 0; left: var(--de); right: calc(100% - var(--a)); min-width: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--air), var(--lampe)); }
+#cadran .mt-pluie { display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 13px; font-weight: 600; color: var(--air-encre); }
+#cadran .mt-pluie svg.ic { width: 16px; height: 16px; color: inherit; }
+#cadran .mt-heures { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+#cadran .mt-heures li { flex: none; display: grid; justify-items: center; gap: 4px; min-width: 54px; padding: 9px 4px; border-radius: 16px; background: var(--puits); }
+#cadran .mt-heures small { font-size: 13px; color: var(--encre-2); }
+#cadran .mt-heures svg.ic { width: 20px; height: 20px; }
+
+/* Tempo : deux pierres de couleur */
+#cadran .pierre { display: block; width: 92px; height: auto; overflow: visible; filter: drop-shadow(0 3px 3px oklch(0.15 0.03 258 / 0.3)); }
+#cadran .pierre.petite { display: inline-block; width: 19px; filter: none; vertical-align: middle; }
+#cadran .pi-corps { stroke: oklch(0 0 0 / 0.12); stroke-width: 1.5; }
+#cadran .pierre[data-c="bleu"] .pi-corps { fill: oklch(0.56 0.15 258); }
+#cadran .pierre[data-c="blanc"] .pi-corps { fill: oklch(0.97 0.006 250); stroke: var(--trait); }
+#cadran .pierre[data-c="rouge"] .pi-corps { fill: oklch(0.58 0.19 27); }
+#cadran .pierre[data-c="inconnu"] .pi-corps { fill: none; stroke: var(--encre-2); stroke-width: 2.5; stroke-dasharray: 5 5; }
+#cadran .pierre.petite[data-c="inconnu"] .pi-corps { stroke-width: 4; stroke-dasharray: 7 6; }
+#cadran .pi-reflet { fill: none; stroke: oklch(1 0 0 / 0.45); stroke-width: 3; stroke-linecap: round; }
+#cadran .pierre[data-c="inconnu"] .pi-reflet, #cadran .pierre.petite .pi-reflet { display: none; }
+#cadran .tp-pierres { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#cadran .tp-jour { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 18px 10px 14px; border-radius: 22px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .tp-jour figcaption { display: grid; justify-items: center; gap: 1px; }
+#cadran .tp-jour small { font-size: 13px; color: var(--encre-2); }
+#cadran .tp-jour b { font: 600 23px/1.1 var(--titre); font-stretch: 88%; }
+#cadran .tp-jour[data-c="inconnu"] b { color: var(--encre-2); }
+#cadran .tp-note { font-size: 15px; }
+#cadran .tp-note b { display: block; color: var(--encre); margin-bottom: 3px; }
+#cadran .tp-restants { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+#cadran .tp-restants li { display: flex; align-items: center; gap: 7px; }
+#cadran .tp-restants li b { font: 600 22px/1 var(--titre); }
+#cadran .tp-restants li span { color: var(--encre-2); }
+
+/* l'annonce : le haut-parleur émet quand la phrase part */
+#cadran .haut-parleur { position: relative; display: grid; place-items: center; }
+#cadran .haut-parleur > i { position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--air); opacity: 0; pointer-events: none; }
+#cadran .haut-parleur.parle > i { animation: cd-ix-onde 1.8s var(--sortie) 2 both; }
+#cadran .haut-parleur.parle > i:nth-of-type(2) { animation-delay: 0.45s; }
+@keyframes cd-ix-onde { from { transform: scale(0.6); opacity: 0.8; } to { transform: scale(1.35); opacity: 0; } }
+
+/* Assist : la conversation en bulles */
+#cadran .as-fil { display: flex; flex-direction: column; gap: 8px; max-height: min(330px, 40vh); overflow-y: auto; padding: 2px; }
+#cadran .bulle { max-width: 86%; padding: 10px 14px; border-radius: 18px; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+#cadran .bulle.de-moi { align-self: flex-end; border-bottom-right-radius: 6px; background: var(--fort); color: var(--fort-encre); }
+#cadran .bulle.de-maison { align-self: flex-start; border-bottom-left-radius: 6px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--cap-bord), 0 1px 0 var(--ombre); }
+#cadran .bulle.erreur { box-shadow: inset 3px 0 0 var(--alerte), inset 0 0 0 1px var(--cap-bord); }
+#cadran .bulle.attente { display: flex; gap: 5px; padding: 15px 16px; }
+#cadran .bulle.attente i { width: 7px; height: 7px; border-radius: 50%; background: var(--encre-2); animation: cd-ix-point 1.2s ease-in-out infinite; }
+#cadran .bulle.attente i:nth-child(2) { animation-delay: 0.2s; }
+#cadran .bulle.attente i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes cd-ix-point { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+#cadran .as-vide { font-size: 15px; }
+#cadran .as-champ { display: flex; align-items: center; gap: 10px; }
+#cadran .as-champ .champ { flex: 1; min-width: 0; }
+#cadran .as-champ .btn-rond { width: 50px; min-height: 50px; flex: none; }
+
+/* qui est là : une pastille allumée par personne à la maison */
+#cadran .pr-liste { display: grid; gap: 8px; }
+#cadran .pr-liste li { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 8px 14px; border-radius: 18px; background: var(--puits); }
+#cadran .pr-liste .pr-pastille { width: 44px; height: 44px; font-size: 19px; box-shadow: inset 0 0 0 1.5px var(--trait); }
+#cadran .pr-liste .pr-pastille.la { box-shadow: inset 0 0 0 1.5px var(--lampe), 0 0 16px -3px color-mix(in oklab, var(--lampe) 70%, transparent); }
+#cadran .pr-liste span { display: grid; gap: 1px; min-width: 0; }
+#cadran .pr-liste small { font-size: 14px; color: var(--encre-2); }
+
+/* les machines : le hublot, l'avancée du cycle en arc */
+#cadran .ma-objet, #cadran .ea-objet { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: center; }
+#cadran .hublot { width: 150px; height: auto; overflow: visible; filter: drop-shadow(0 14px 14px oklch(0.15 0.03 258 / 0.28)); }
+#cadran .hb-caisse { fill: var(--surface-2); stroke: var(--cap-bord); stroke-width: 1.5; }
+#cadran .hb-filet { stroke: var(--trait); stroke-width: 1.5; }
+#cadran .hb-bouton { fill: var(--trait); }
+#cadran .hb-ecran { fill: var(--creux); }
+#cadran .hublot.marche .hb-ecran { fill: var(--air-doux); }
+#cadran .hb-piste, #cadran .hb-avance { fill: none; stroke-width: 4; }
+#cadran .hb-piste { stroke: var(--creux); }
+#cadran .hb-avance { stroke: var(--air); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 78px; }
+#cadran .hublot.fini .hb-avance { stroke: var(--lampe); }
+#cadran .hublot.pause .hb-avance, #cadran .hublot.arret .hb-avance { stroke: var(--encre-2); }
+#cadran .hb-porte { fill: var(--surface); stroke: var(--trait); stroke-width: 2; }
+#cadran .hb-verre { fill: var(--creux); }
+#cadran .hb-tambour { fill: none; stroke: var(--encre-2); stroke-width: 2.2; stroke-linecap: round; opacity: 0.45; transform-origin: 60px 78px; }
+#cadran .hublot.marche .hb-tambour { animation: cd-tourne 6s linear infinite; }
+#cadran .hb-linge { fill: var(--lampe-doux); stroke: color-mix(in oklab, var(--lampe) 60%, transparent); stroke-width: 1; }
+#cadran .hb-reflet { fill: none; stroke: oklch(1 0 0 / 0.3); stroke-width: 3; stroke-linecap: round; }
+#cadran .ma-mots, #cadran .ea-mots { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+#cadran .ma-mots > b, #cadran .ea-mots > b { font: 600 40px/1 var(--titre); font-stretch: 80%; }
+#cadran .ma-mots span, #cadran .ea-mots span { color: var(--encre-2); font-size: 15px; }
+#cadran .ma-liste { display: grid; gap: 8px; }
+#cadran .ma-liste .btn { justify-content: flex-start; gap: 12px; min-height: 58px; padding: 0 16px; border-radius: 18px; text-align: left; }
+#cadran .ma-liste .btn span { display: grid; }
+#cadran .ma-liste .btn small { font-size: 13px; font-weight: 400; color: var(--encre-2); }
+#cadran .ma-liste .btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--fort), 0 2px 0 var(--ombre); }
+
+/* l'eau chaude : le ballon, la braise dessous quand on relance */
+#cadran .ballon-grand { width: 96px; height: auto; overflow: visible; justify-self: center; }
+#cadran .bl-cuve { fill: var(--creux); }
+#cadran .bl-bord { fill: none; stroke: var(--trait); stroke-width: 2.5; }
+#cadran .bl-eau { fill: url(#cd-eau-chaude); }
+#cadran .bl-surface { stroke: oklch(1 0 0 / 0.5); stroke-width: 1.5; }
+#cadran .bl-reflet { fill: oklch(1 0 0 / 0.12); }
+#cadran .bl-pied { fill: var(--trait); }
+#cadran .bl-tuyau { stroke: var(--trait); stroke-width: 5; stroke-linecap: round; }
+#cadran .bl-braise { fill: var(--chauffe); opacity: 0; filter: blur(4px); transition: opacity 0.6s; }
+#cadran .bl-flamme { fill: var(--chauffe); opacity: 0; transition: opacity 0.6s; }
+#cadran .ballon-grand.relance .bl-braise { opacity: 0.55; }
+#cadran .ballon-grand.relance .bl-flamme { opacity: 1; animation: cd-ix-braise 2.8s ease-in-out infinite; transform-origin: 46px 155px; }
+@keyframes cd-ix-braise { 50% { transform: scaleY(0.88); opacity: 0.8; } }
+#cadran .ea-relance { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--chauffe-encre) !important; }
+#cadran .ea-relance svg.ic { width: 18px; height: 18px; }
+#cadran .ea-mots small { font-size: 13px; margin-top: 4px; }
+#cadran .ea-consigne .pas { align-self: flex-start; }
+
+/* la sécurité : chaque ouvrant dessiné dans son état */
+#cadran .se-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#cadran .se-grille li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 66px; padding: 10px 12px; border-radius: 18px; background: var(--puits); }
+#cadran .se-grille li span { display: grid; min-width: 0; }
+#cadran .se-grille li b { font-size: 15px; line-height: 1.2; }
+#cadran .se-grille li small { font-size: 14px; color: var(--ok); font-weight: 600; }
+#cadran .se-grille li.souci { background: var(--alerte-doux); }
+#cadran .se-grille li.souci small { color: var(--encre); }
+#cadran .se-objet { width: 34px; height: 41px; overflow: visible; }
+#cadran .se-cadre { fill: none; stroke: var(--encre-2); stroke-width: 2; }
+#cadran .se-cadre.fin { stroke-width: 1.2; stroke: var(--trait); }
+#cadran .se-battant { fill: var(--surface-2); stroke: var(--encre-2); stroke-width: 1.6; stroke-linejoin: round; }
+#cadran .se-battant.vitre { fill: url(#cd-fen-verre); }
+#cadran .se-vide { fill: var(--cd-clair, oklch(0.3 0.03 258)) var(--cd-sombre, oklch(0.12 0.01 258)); }
+#cadran .se-vitre { fill: url(#cd-fen-verre); stroke: var(--encre-2); stroke-width: 1.2; }
+#cadran .se-moulure { fill: none; stroke: var(--trait); stroke-width: 1.2; }
+#cadran .se-poignee { fill: var(--encre); }
+#cadran .se-anse { fill: none; stroke: var(--encre-2); stroke-width: 3.2; stroke-linecap: round; }
+#cadran .se-trou { fill: var(--encre-2); stroke: var(--encre-2); stroke-width: 1.6; stroke-linecap: round; }
+#cadran .se-grille .se-grille, #cadran path.se-grille { fill: none; stroke: var(--trait); stroke-width: 1.4; stroke-linecap: round; }
+#cadran .se-led { fill: var(--ok); }
+#cadran .souci .se-battant, #cadran .souci .se-cadre { stroke: var(--alerte); }
+#cadran .souci .se-led { fill: var(--alerte); animation: cd-voyant 2.4s ease-in-out infinite; }
+#cadran .se-journal { display: grid; gap: 4px; font-size: 15px; }
+#cadran .se-journal li { display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 8px; min-height: 28px; align-items: baseline; }
+#cadran .se-journal time { color: var(--encre-2); }
+
+@media (max-width: 900px) {
+  #cadran .service-ok button.touche-service { height: 34px; }
+  #cadran .mt-maintenant, #cadran .ma-objet, #cadran .ea-objet { grid-template-columns: 124px minmax(0, 1fr); gap: 16px; }
+  #cadran .girouette, #cadran .hublot { width: 124px; }
+  #cadran .ballon-grand { width: 80px; }
+  #cadran .gr-centre b { font-size: 30px; }
+  #cadran .ma-mots > b, #cadran .ea-mots > b { font-size: 34px; }
+  #cadran .mt-jours li { grid-template-columns: 38px 20px 30px minmax(0, 1fr) 30px 56px; gap: 6px; }
+}
+@media (max-width: 520px) {
+  #cadran .se-grille { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cadran .haut-parleur.parle > i, #cadran .bulle.attente i, #cadran .hublot.marche .hb-tambour, #cadran .ballon-grand.relance .bl-flamme, #cadran .souci .se-led { animation: none !important; }
+  #cadran .bulle.attente i { opacity: 0.6; }
 }
