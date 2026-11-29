@@ -407,6 +407,15 @@
   #cadran .bg { align-items: center; }
   #cadran .cad .jours { flex-wrap: wrap; justify-content: center; }
   #cadran .rue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; }
+  /* téléphone : les commandes de toute la maison ont leur rangée, au-dessus des pièces */
+  #cadran .rue > .geste { grid-row: 1; flex-direction: row; justify-content: flex-start; gap: 9px; width: auto; margin: 0 0 4px; padding: 5px 8px 5px 5px; text-align: left; border-radius: 28px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+  #cadran .rue > .geste-lampes { grid-column: 1 / span 2; margin-right: 14px; }
+  #cadran .rue > .geste-volets { grid-column: 3 / span 2; margin-left: -10px; gap: 7px; padding-right: 6px; }
+  #cadran .rue:not(:has(.geste-volets)) > .geste-lampes, #cadran .rue:not(:has(.geste-lampes)) > .geste-volets { grid-column: 1 / -1; margin-inline: 0; }
+  #cadran .rue > .geste .fenetre-mots { align-items: flex-start; min-height: 0; width: auto; min-width: 0; padding: 0; }
+  #cadran .rue > .geste .fenetre-vitre { width: 52px; height: 52px; margin: 0; border-radius: 23px; }
+  #cadran .rue > .geste-volets .inverseur { padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  #cadran .rue > .geste-volets .inverseur .fenetre-vitre { width: 44px; height: 52px; }
   #cadran .fenetre { max-width: none; }
   #cadran .rail { display: none; }
   #cadran .en-veille .hd, #cadran .en-veille .bg, #cadran .en-veille .bd, #cadran .en-veille .rue, #cadran .en-veille .service, #cadran .en-veille .tete-outils { display: none; }
@@ -481,7 +490,6 @@
 #cadran .bas button:active { transform: scale(0.94); transition-duration: 0.06s; }
 /* les gestes de la rue : une lumière dit qu'il y a quelque chose à faire */
 #cadran .geste .fenetre-vitre:not(:disabled)::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--lampe); box-shadow: 0 0 0 2.5px var(--cd-clair, oklch(0.96 0.005 250)) var(--cd-sombre, oklch(0.24 0.02 262)), 0 0 9px 2px color-mix(in oklab, var(--lampe) 60%, transparent); }
-#cadran .geste .fenetre-vitre:is([data-geste="ouvrir"], [data-geste="fermer"]):not(:disabled)::after { background: var(--air); box-shadow: 0 0 0 2.5px var(--cd-clair, oklch(0.96 0.005 250)) var(--cd-sombre, oklch(0.24 0.02 262)), 0 0 9px 2px color-mix(in oklab, var(--air) 60%, transparent); }
 @media (hover: hover) {
   #cadran .fenetre-mots:hover { background: var(--puits); }
 }
@@ -561,6 +569,18 @@
 #cadran .geste .fenetre-vitre::before { content: none; }
 #cadran .geste .fenetre-vitre svg.ic { width: 26px; height: 26px; }
 #cadran .geste .fenetre-vitre:not(:disabled)::after { top: 7px; right: 7px; }
+/* les volets de toute la maison : deux touches dans un même puits (monter, descendre), un seul état dessous */
+#cadran .geste-volets { flex: none; width: 112px; max-width: none; }
+#cadran .inverseur { display: flex; gap: 3px; padding: 4px; border-radius: 26px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); }
+#cadran .geste .inverseur .fenetre-vitre { width: 46px; height: 66px; margin: 0; }
+#cadran .geste .inverseur .fenetre-vitre::after { content: none; }
+#cadran .geste .inverseur .fenetre-vitre svg.ic { color: var(--air-encre); }
+#cadran .geste .inverseur .fenetre-vitre:disabled { box-shadow: none; opacity: 0.38; }
+/* un peu d'air entre les commandes de toute la maison et les pièces */
+@media (min-width: 901px) {
+  #cadran .rue > .geste-lampes { margin-right: 8px; }
+  #cadran .rue > .geste-volets { margin-left: 8px; }
+}
 /* la feuille : la fenêtre de la pièce allume et éteint */
 #cadran .feuille-tete .fenetre-vitre { width: 70px; height: 80px; margin: -4px 0 -4px -4px; }
 #cadran .feuille-tete .fenetre-vitre .fen { width: 60px; height: 72px; }
@@ -849,6 +869,9 @@
   #cadran .rue .fenetre-vitre { width: 60px; height: 66px; }
   #cadran .rue .fenetre-vitre .fen { width: 49px; height: 59px; }
   #cadran .rue .geste .fenetre-vitre { width: 52px; height: 60px; margin: 3px 0; border-radius: 20px; }
+  #cadran .rue .geste .inverseur .fenetre-vitre { width: 44px; height: 58px; margin: 0; }
+  #cadran .rue > .geste-volets { width: 104px; }
+  #cadran .inverseur { border-radius: 24px; }
 }
 /* =====================================================================
    Le temps se touche

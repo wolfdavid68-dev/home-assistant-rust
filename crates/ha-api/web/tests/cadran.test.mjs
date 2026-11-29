@@ -276,6 +276,20 @@ describe("données", () => {
     assert.equal(E.voletsAOuvrir(), 2);
     assert.equal(E.voletsOuverts(), 0);
   });
+  test("tous les volets : ce qu'on en dit, et ce qu'il reste à faire dans chaque sens", () => {
+    const avec = (...pos) => maison({ pieces: [{ id: "a", nom: "A", lampes: [], volets: pos.map((p, i) => ({ id: `cover.v${i}`, pos: p, reglable: true })) }] });
+    const lu = (...pos) => { E.poser(avec(...pos)); return plain(E.tousVolets()); };
+    assert.deepEqual(lu(100, 100), { dit: "tous ouverts", ouvrir: false, fermer: true });
+    assert.deepEqual(lu(0, 0), { dit: "tous fermés", ouvrir: true, fermer: false });
+    assert.deepEqual(lu(100), { dit: "ouvert", ouvrir: false, fermer: true });
+    assert.deepEqual(lu(0), { dit: "fermé", ouvrir: true, fermer: false });
+    assert.deepEqual(lu(100, 0, 0), { dit: "1 sur 3 ouvert", ouvrir: true, fermer: true });
+    assert.deepEqual(lu(100, 40, 60), { dit: "2 à demi", ouvrir: true, fermer: true });
+    // Une hauteur inconnue : on ne sait pas ce qui est déjà fait, les deux touches restent.
+    assert.deepEqual(lu(100, null), { dit: "1 sur 2 ouvert", ouvrir: true, fermer: true });
+    assert.deepEqual(lu(null, null), { dit: "", ouvrir: true, fermer: true });
+    assert.deepEqual(lu(), { dit: "", ouvrir: false, fermer: false });
+  });
   test("prochains rendez-vous : ceux d'aujourd'hui encore à venir, puis les jours suivants (sans les journées entières)", () => {
     E.poser(maison());
     assert.deepEqual(plain(E.prochains()), [{ i: 0, a: 20, b: 21, nom: "Réunion" }, { i: 1, a: 8.5, b: 16.5, nom: "Formation" }]);
