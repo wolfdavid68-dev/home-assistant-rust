@@ -1383,3 +1383,123 @@
 #cadran .maison.dessinee > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* Les dégradés et les masques communs : un dessin sans taille. */
 #cadran svg.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------- lot 2 : la page Énergie ---------- */
+/* La maison en coupe à gauche, le compteur et les jours à droite. On ne montre que ce que le hub sait. */
+@media (min-width: 901px) {
+  #cadran .p-energie { grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); }
+}
+#cadran .p-energie .col > .panneau { gap: 12px; }
+#cadran .p-energie .sec-t h2 { display: flex; align-items: center; gap: 10px; }
+#cadran .p-energie .sec-t .mot { font-size: 15px; text-align: right; }
+/* la coupe : ce qui ne circule pas ne bouge pas */
+#cadran .coupe:not(.courant) .cp-fil { animation: none; opacity: 0; }
+#cadran .coupe .cp-machine .o-voyant { fill: var(--trait); }
+#cadran .coupe .cp-machine.marche .o-voyant { fill: var(--ok); }
+#cadran .cp-box.coupee .cp-ondes, #cadran .cp-box.coupee .o-led { display: none; }
+/* le compteur pas relié : une place en pointillé ; relié : son écran s'allume, son voyant bat */
+#cadran .cp-linky:not(.relie) .cp-linky-corps { fill: none; stroke: color-mix(in oklab, var(--encre) 40%, transparent); stroke-width: 1.6; stroke-dasharray: 4 3; }
+#cadran .cp-linky:not(.relie) .cp-linky-ecran, #cadran .cp-linky:not(.relie) .cp-linky-voyant { fill: color-mix(in oklab, var(--encre) 16%, transparent); }
+#cadran .cp-linky.relie .cp-linky-ecran { fill: var(--lampe-coeur); }
+#cadran .cp-linky.relie .cp-linky-voyant { fill: var(--ok); animation: cd-led 2.4s ease-in-out infinite; }
+#cadran .cp-lk span { color: var(--encre-2); font-weight: 500; }
+#cadran .cp-lk.relie span { color: var(--encre); font-weight: 700; }
+
+/* le compteur, en grand */
+#cadran .compteur-e .vide { align-items: center; gap: 18px; }
+#cadran .vide-mots { display: flex; flex-direction: column; gap: 6px; }
+#cadran .vide-mots p { margin: 0; line-height: 1.4; }
+#cadran .vide-mots .mot { font-size: 14px; }
+#cadran .lk-rang { display: flex; align-items: center; gap: 18px; }
+#cadran .o-linky.relie .lk-ecran { fill: var(--lampe-coeur); stroke: color-mix(in oklab, var(--lampe) 60%, var(--chassis-bord)); filter: drop-shadow(0 0 4px color-mix(in oklab, var(--lampe) 70%, transparent)); }
+#cadran .o-linky.relie .lk-tirets { stroke: oklch(0.36 0.07 75); animation: none; }
+#cadran .o-linky.relie .lk-voyant { fill: var(--ok); animation: cd-led 2.4s ease-in-out infinite; }
+#cadran .puissance-e { display: flex; flex-direction: column; gap: 2px; }
+#cadran .puissance-e b { font: 800 56px/0.95 var(--titre); font-stretch: 80%; letter-spacing: -0.02em; }
+#cadran .puissance-e span { color: var(--encre-2); }
+#cadran .periode-e { font-weight: 700; font-size: 14px; color: var(--lampe-encre); background: var(--lampe-doux); padding: 4px 11px; border-radius: 999px; }
+#cadran .chiffres-e { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+#cadran .chiffre-e { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 18px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre), 0 1px 0 var(--puits-levre); min-width: 0; }
+#cadran .chiffre-e small { font-size: 13px; color: var(--encre-2); }
+#cadran .chiffre-e b { font: 800 28px/1 var(--titre); font-stretch: 85%; white-space: nowrap; }
+#cadran .chiffre-e b span { font: 600 14px var(--texte); color: var(--encre-2); }
+#cadran .chiffre-e .mot { font-size: 14px; }
+#cadran .p-energie .inc-plus { margin-top: 2px; }
+/* la coupe : le nom long ou court de l'étage, selon la place (les règles de la maquette perdent face à la remise à zéro) */
+@container (max-width: 470px) { #cadran .cp-e .long { display: none; } }
+@container (min-width: 470.01px) { #cadran .cp-e .court { display: none; } }
+/* Tempo : la couleur du jour EDF, une pastille par jour (les couleurs d'EDF, seules couleurs de ce panneau) */
+#cadran .tempo-e { display: flex; flex-wrap: wrap; gap: 8px; }
+#cadran .tp { flex: 1 1 140px; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: var(--cap); box-shadow: inset 0 1px 0 var(--cap-reflet), 0 2px 0 var(--cap-pied); }
+#cadran .tp span { display: flex; flex-direction: column; line-height: 1.15; }
+#cadran .tp small { font-size: 13px; color: var(--encre-2); }
+#cadran .tp b { font-weight: 700; }
+#cadran .tp-pastille { flex: none; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 -2px 0 oklch(0 0 0 / 0.18), 0 0 0 1px var(--chassis-bord); }
+#cadran .tp[data-c="bleu"] .tp-pastille { background: oklch(0.56 0.17 262); }
+#cadran .tp[data-c="blanc"] .tp-pastille { background: oklch(0.99 0 0); }
+#cadran .tp[data-c="rouge"] .tp-pastille { background: oklch(0.6 0.2 27); }
+#cadran .tp[data-c="inconnu"] .tp-pastille { background: none; box-shadow: inset 0 0 0 2px var(--trait); }
+#cadran .tp[data-c="inconnu"] b { font-weight: 500; color: var(--encre-2); }
+
+/* la pompe à chaleur et les appareils */
+#cadran .p-energie .barre2 > span { gap: 8px; min-width: 0; overflow: hidden; }
+#cadran .p-energie .barre2 > span > span { padding: 0; font-weight: 500; }
+#cadran .pac-mot { margin: -4px 0 0; font-size: 14px; }
+#cadran .ligne-mots { display: flex; flex-direction: column; min-width: 0; }
+#cadran .ligne-mots small { font-size: 13px; }
+#cadran .prise-e { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--puits); box-shadow: inset 0 1px 2px var(--puits-ombre); color: var(--encre-2); }
+
+/* jour après jour : un puits par jour, rempli depuis le fond ; l'encoche de chaque puits marque la moyenne */
+#cadran .ej-lecture { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-height: 58px; align-content: flex-start; }
+#cadran .ej-quand { font-weight: 600; }
+#cadran .ej-lecture b { font: 800 28px/1 var(--titre); font-stretch: 85%; }
+#cadran .ej-lecture .mot { flex-basis: 100%; font-size: 14px; }
+#cadran .ej { display: grid; grid-template-columns: repeat(var(--n, 14), minmax(0, 1fr)); gap: 4px; height: 180px; }
+#cadran .ej-j { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; height: 100%; padding: 4px 0 3px; border-radius: 14px; color: var(--encre-2); cursor: pointer; }
+#cadran .ej-j[aria-pressed="true"] { background: color-mix(in oklab, var(--encre) 7%, transparent); color: var(--encre); }
+#cadran .ej-puits { --m: -100; position: relative; flex: 1; width: clamp(12px, 72%, 26px); border-radius: 999px; background: var(--puits); box-shadow: inset 0 2px 3px var(--puits-ombre), 0 1px 0 var(--puits-levre); overflow: hidden; }
+#cadran .ej-puits::after { content: ""; position: absolute; left: 0; right: 0; height: 2px; bottom: calc(4px + (100% - 8px) * var(--m) / 100 - 1px); background: color-mix(in oklab, var(--encre) 42%, transparent); }
+#cadran .ej-part { z-index: 1; --jeu: 0px; position: absolute; left: 3px; right: 3px; min-height: 4px; border-radius: 999px; bottom: calc(4px + (100% - 8px) * var(--de) / 100 + var(--jeu)); height: calc((100% - 8px) * var(--v) / 100 - var(--jeu)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.32); transform-origin: 50% 100%; }
+#cadran .ej-part + .ej-part { --jeu: 2px; border-radius: 999px 999px 3px 3px; }
+#cadran .ej-part:has(+ .ej-part) { border-radius: 3px 3px 999px 999px; }
+#cadran .ej-part.chaleur { background: linear-gradient(0deg, var(--chauffe), color-mix(in oklab, var(--chauffe) 72%, var(--lampe))); }
+#cadran .ej-part.eau { background: linear-gradient(0deg, var(--air), color-mix(in oklab, var(--air) 70%, oklch(1 0 0))); }
+#cadran .ej-part.courant { background: linear-gradient(0deg, color-mix(in oklab, var(--lampe) 82%, var(--chauffe)), var(--lampe)); }
+#cadran .ej-j.encours .ej-part { opacity: 0.5; }
+#cadran .ej-j.sans .ej-puits { background: none; box-shadow: inset 0 0 0 1.5px var(--trait); }
+#cadran .ej-j[aria-pressed="true"] .ej-puits { box-shadow: inset 0 2px 3px var(--puits-ombre), 0 0 0 2px var(--encre); }
+#cadran .ej-nom { display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-size: 14px; font-weight: 600; }
+#cadran .ej-nom small { font-size: 11.5px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; }
+#cadran .ej-j.encours .ej-nom small { text-transform: none; letter-spacing: 0; }
+#cadran .trace .ej-part { animation: cd-pousse 0.7s var(--sortie) backwards; }
+#cadran .ej-touche { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
+#cadran .ej-touche.chaleur { background: var(--chauffe); }
+#cadran .ej-touche.eau { background: var(--air); }
+#cadran .ej-touche.courant { background: var(--lampe); }
+#cadran .ej-touche.moy { height: 2px; width: 14px; border-radius: 1px; vertical-align: 4px; background: color-mix(in oklab, var(--encre) 55%, transparent); }
+#cadran .jours-e .legende { flex-wrap: wrap; gap: 4px 16px; }
+#cadran .ej-aide { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; }
+#cadran .ej-aide svg.ic { width: 18px; height: 18px; flex: none; }
+@media (hover: hover) {
+  #cadran .ej-j:hover { color: var(--encre); }
+  #cadran .ej-j:hover .ej-puits { box-shadow: inset 0 2px 3px var(--puits-ombre), 0 0 0 1.5px var(--trait); }
+}
+@media (max-width: 900px) {
+  #cadran .p-energie .sec-t .mot { text-align: left; }
+  #cadran .ej { gap: 1px; height: 168px; }
+  #cadran .ej-j { border-radius: 10px; }
+  #cadran .ej-nom { font-size: 12.5px; }
+  #cadran .ej-nom small { font-size: 10.5px; }
+  #cadran .puissance-e b { font-size: 44px; }
+  #cadran .chiffres-e { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  #cadran .chiffre-e { padding: 10px 10px; }
+  #cadran .chiffre-e b { font-size: 22px; }
+  #cadran .compteur-e .vide { flex-direction: column; align-items: flex-start; }
+  #cadran .p-energie .barre2 { height: 54px; }
+  #cadran .p-energie .barre2 > span { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 0 10px; font-size: 14px; line-height: 1.2; }
+  #cadran .p-energie .ligne.objet { flex-wrap: wrap; }
+  #cadran .p-energie .ligne.objet .fin { margin-left: 48px; flex-basis: 100%; white-space: normal; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cadran .cp-linky.relie .cp-linky-voyant, #cadran .o-linky.relie .lk-voyant, #cadran .trace .ej-part { animation: none !important; }
+}

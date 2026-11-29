@@ -1368,6 +1368,7 @@ const cadranMoteur = (() => {
     allumees, totalAllumees, niveauDe, voletDe, voletsOuverts,
     tete, outils, rail, bas, cloche, gabarit, talon, prise: prise_, thermo, curseur, pas, nomMode, maison, maisonDessinee, images, defs, cielDerriere, dehors,
     pos, xy, arc, arcs, morceaux, K,
+    fen, pac, ballon, radiateur, // lot 2 : la page Énergie dessine ces objets dans sa maison en coupe
   }));
   function etendre(nom, fabrique) {
     if (typeof nom !== "string" || typeof fabrique !== "function" || EXT.some((e) => e.nom === nom)) return;
