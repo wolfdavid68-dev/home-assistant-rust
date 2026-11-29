@@ -245,3 +245,60 @@ describe("cadran-donnees : la règle des jours particuliers", () => {
     assert.deepEqual(plain(P.segmentsChauffage(automatisations, SAMEDI, ZONES, (e) => e.id === "matin")), NORMAL);
   });
 });
+
+describe("un jour particulier se prévoit dans l'agenda", () => {
+  const V = load("cadran-prevoir.js")("cadranPrevoir");
+  const titre = "(' ' ~ (state_attr('calendar.maison', 'message') | default('') | lower) ~ ' ')";
+  const poste = { conditions: [{ condition: "template", value_template: `{{ ' jour ' in ${titre} }}` }] };
+  const sansPoste = { conditions: [{ condition: "template", value_template: `{{ ' jour ' not in ${titre} }}` }] };
+  const presence = { conditions: [{ condition: "state", entity_id: "binary_sensor.presence", state: "on" }] };
+  const rdv = (summary, start, end) => ({ summary, start, end, all_day: false });
+  // lundi 30 : un « Jour » de 7 h 30 à 19 h 30 ; les autres jours, un rendez-vous ordinaire
+  const hub = new Map([["calendar.maison", { state: "off", attributes: { events: [
+    rdv("Courses", "2026-11-28T10:00:00", "2026-11-28T11:00:00"), rdv("Repas", "2026-11-29T12:00:00", "2026-11-29T14:00:00"),
+    rdv("Jour", "2026-11-30T07:30:00", "2026-11-30T19:30:00"), rdv("Dentiste", "2026-12-01T17:00:00", "2026-12-01T18:00:00"),
+    rdv("Repas", "2026-12-02T12:00:00", "2026-12-02T14:00:00"), rdv("Cinéma", "2026-12-09T20:00:00", "2026-12-09T22:00:00"),
+  ] } }]]);
+  const prevoir = (e, r, date) => V.conditions(e.config.conditions, {
+    quand: new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, Math.round(r.h * 3600)), etat: (id) => hub.get(id),
+  });
+  // la veille (vendredi 27) : un jour ordinaire
+  const automatisations = (matin = sansPoste, particulier = poste) => [
+    auto("matin", "06:15", "confort", { config: matin, entree: { last_run: { started: tot(6.25, 27), outcome: "finished" } } }),
+    auto("particulier", "06:00", "eco", { config: particulier, entree: { last_run: { started: tot(6, 27), outcome: "conditions_failed" } } }),
+    auto("retour", "18:00", "confort"),
+    auto("soir", "21:30", "eco"),
+  ];
+
+  test("le lundi « Jour » est en éco jusqu'à 18 h, marqué particulier ; les autres jours ne changent pas", () => {
+    const p = C.programme({ automatisations: automatisations(), editable: true, maintenant: SAMEDI, zones: ZONES, prevoir, P });
+    assert.deepEqual(plain(p.jours), [
+      { chauffage: NORMAL, poste: false }, { chauffage: NORMAL, poste: false }, { chauffage: PARTICULIER, poste: true },
+      { chauffage: NORMAL, poste: false }, { chauffage: NORMAL, poste: false },
+    ]);
+    assert.deepEqual(plain(p.bornes).map((b) => [b.auto, b.h, b.mode, b.dans.join("")]), [
+      ["particulier", 6, "f-eco", "2"], ["matin", 6.25, "f-confort", "0134"], ["retour", 18, "f-confort", "01234"], ["soir", 21.5, "f-eco", "01234"],
+    ]);
+  });
+  test("sans prévision, rien ne change : le jour type partout", () => {
+    const p = C.programme({ automatisations: automatisations(), maintenant: SAMEDI, zones: ZONES, P });
+    for (const j of p.jours) assert.deepEqual(plain(j), { chauffage: NORMAL, poste: false });
+  });
+  test("ce qui ne se prévoit pas (une présence) garde la règle du dernier passage", () => {
+    const p = C.programme({ automatisations: automatisations(presence, presence), maintenant: SAMEDI, zones: ZONES, prevoir, P });
+    for (const j of p.jours) assert.deepEqual(plain(j), { chauffage: NORMAL, poste: false });
+  });
+  test("aujourd'hui, une fois l'heure passée, c'est ce qu'elle a fait qui compte, pas l'agenda", () => {
+    // ce samedi matin, « particulier » a agi (quelqu'un l'a lancée, ou l'agenda a changé depuis)
+    const liste = automatisations();
+    liste[0].last_run = { started: tot(6.25, 28), outcome: "conditions_failed" };
+    liste[1].last_run = { started: tot(6, 28), outcome: "finished" };
+    const p = C.programme({ automatisations: liste, maintenant: SAMEDI, zones: ZONES, prevoir, P });
+    assert.deepEqual(plain(p.jours.map((j) => j.chauffage)), [PARTICULIER, NORMAL, PARTICULIER, NORMAL, NORMAL]);
+  });
+  test("segmentsChauffage donne la date à sa règle", () => {
+    const vues = [];
+    P.segmentsChauffage(automatisations(), new Date(2026, 10, 30), ZONES, (e, r, d) => { vues.push([e.id, r.h, d.getDate()]); return true; });
+    assert.deepEqual(vues, [["matin", 6.25, 30], ["particulier", 6, 30]]);
+  });
+});

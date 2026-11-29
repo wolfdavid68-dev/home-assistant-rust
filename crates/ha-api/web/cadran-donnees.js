@@ -295,8 +295,9 @@ const cadranPur = (() => {
    * Le programme du chauffage d'une date (jour type) : [[a, b, "f-eco" |
    * "f-confort"]…] couvrant 0-24 h, d'après les automatisations actives à
    * heure fixe. Une automatisation sous condition (l'agenda, une présence…)
-   * compte si elle a agi à son dernier passage (`last_run.outcome`), sinon
-   * c'est l'exception d'un jour particulier et elle est laissée de côté.
+   * compte si `retenir(entree, réglage, date)` le dit (l'hôte y prévoit ce
+   * qui se prévoit, voir cadran-prevoir.js) ; sans cette règle, si elle a agi
+   * à son dernier passage (`last_run.outcome`).
    * `zones` : les thermostats à suivre (vide : tous). Null si rien de sûr :
    * une automatisation illisible, des zones qui ne suivent pas le même
    * programme, deux modes à la même heure.
@@ -317,8 +318,7 @@ const cadranPur = (() => {
         continue;
       }
       for (const r of lus) {
-        // `retenir(entree, r)` : une autre règle pour celles sous condition (cadran-horaires.js, jour par jour).
-        if (r.sousCondition && (retenir ? !retenir(entree, r) : entree.last_run?.outcome !== "finished")) continue;
+        if (r.sousCondition && (retenir ? !retenir(entree, r, date) : entree.last_run?.outcome !== "finished")) continue;
         const ids = suivies ? r.ids.filter((id) => suivies.has(id)) : r.ids;
         if (ids.length > 0) reglages.push({ ...r, ids });
       }
@@ -721,6 +721,19 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
     return { depuis: s.depuis, duree: s.duree, camera: s.camera, image: Number.isFinite(image) && image > 0 ? image : null };
   }
 
+  /**
+   * Une automatisation sous condition agira-t-elle à son heure, ce jour-là ?
+   * true, false, ou null quand rien ne permet de le dire (cadran-prevoir.js :
+   * l'agenda, le jour et l'heure se prévoient, pas une présence ni le soleil).
+   */
+  function prevu(entree, r, date) {
+    if (typeof cadranPrevoir !== "object" || !cadranPrevoir || !entree?.config || !fini(r?.h)) return null;
+    return lire(() => {
+      const quand = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, Math.round(r.h * 3600));
+      return cadranPrevoir.conditions(entree.config.conditions, { quand, etat });
+    }, null);
+  }
+
   function blocJours(maintenant) {
     const sun = etat("sun.sun");
     const heures = sun ? P.soleil(sun.attributes, maintenant) : null;
@@ -732,7 +745,9 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
     }
     lireProgramme();
     const zones = lire(() => blocZones().map((z) => z.id), []);
-    const chauffage = programme.liste ? (date) => P.segmentsChauffage(programme.liste, date, zones) : null;
+    // Sous condition : ce que l'agenda permet de prévoir, sinon ce qu'elle a fait à son dernier passage.
+    const retenir = (entree, r, date) => prevu(entree, r, date) ?? entree.last_run?.outcome === "finished";
+    const chauffage = programme.liste ? (date) => P.segmentsChauffage(programme.liste, date, zones, retenir) : null;
     const actuel = w ? { condition: w.state, temps: existe("weatherKind") ? lire(() => weatherKind(), null) : null } : null;
     const liste = P.jours({ previsions: w?.attributes.forecast ?? [], evenements, maintenant, soleil: heures, chauffage, actuel });
     const apres = liste.length;
@@ -1061,7 +1076,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
    *  ajouter un bloc à `D` (`bloc("energie", () => …)`) ; leurs ordres
    *  s'ajoutent à `cadranOrdres`. */
   const cadranHub = {
-    fini, existe, lire, etat, tous, nom, domaine, pret, commandable, envoyer, rafraichir, meteo, pieceDe, machines,
+    fini, existe, lire, etat, tous, nom, domaine, pret, commandable, envoyer, rafraichir, meteo, pieceDe, machines, prevu,
     /** Les automatisations telles que lues (null tant qu'on ne sait pas), les zones de chauffage suivies. */
     programme: () => ({ liste: programme.liste, editable: programme.editable, lu: programme.lu }),
     zones: () => lire(() => blocZones().map((z) => z.id), []),

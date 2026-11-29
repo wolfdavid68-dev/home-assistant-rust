@@ -72,12 +72,17 @@ l'heure regardée sur l'anneau (sombre la nuit, clair le jour) ; **Clair** et **
 
 - **Le programme du chauffage** vient des [automatisations](etape-5-automatisations.md) à heure fixe qui
   règlent un préréglage (`climate.set_preset_mode`, confort ou éco). Une automatisation limitée à
-  certains jours de la semaine se prévoit. Une automatisation soumise à une autre condition (l'agenda,
-  une présence) ne se prévoit pas : le hub n'évalue pas une condition à l'avance. Aujourd'hui, passé
-  son heure, c'est son exécution du jour qui décide ; pour les autres jours, sa dernière exécution
-  d'avant. L'anneau montre donc le jour habituel, et marque **Programme particulier** un jour dont le
-  programme diffère du jour type quand il le sait. Une automatisation déclenchée par un état n'est
-  pas une heure du programme. Si rien n'est lisible sûrement, l'anneau du chauffage et la spirale ne
+  certains jours de la semaine se prévoit. Une automatisation qui dépend de **l'agenda** se prévoit
+  aussi (« en éco à 6 h si le rendez-vous du jour s'appelle… ») : chaque agenda publie ses
+  rendez-vous à venir, et Cadran refait pour ce jour-là, à cette heure-là, ce que le hub fera (le
+  rendez-vous en cours, sinon le prochain ; les conditions `and`, `or`, `not`, `time`, `state` et
+  `template`). Un jour dont le programme diffère du jour type est marqué **Programme particulier**
+  sur l'anneau, la spirale et le billet du rendez-vous. C'est une prévision d'après l'agenda de
+  maintenant : un rendez-vous ajouté ou déplacé la change. Ce qui ne se prévoit pas (une présence,
+  le soleil, un capteur, un agenda sans rendez-vous publié à cette date) garde la règle d'avant :
+  aujourd'hui, passé son heure, c'est l'exécution du jour qui décide ; pour les autres jours, la
+  dernière exécution d'avant. Une automatisation déclenchée par un état n'est pas une heure du
+  programme. Si rien n'est lisible sûrement, l'anneau du chauffage et la spirale ne
   s'affichent pas. Seul un compte qui peut lire les automatisations les voit.
 - **Une heure du chauffage n'est réglable** que si elle vient d'une automatisation faite dans
   l'éditeur, que ce compte peut modifier, avec un seul déclencheur à heure fixe, et qu'aucune autre
@@ -120,6 +125,7 @@ interdit `innerHTML` dans les scripts couvre ces fichiers comme les autres.
 | ------- | ---- |
 | [web/cadran.js](../crates/ha-api/web/cadran.js) | Le moteur : l'anneau, la maison, les feuilles, les gestes. Un seul nom global, `cadranMoteur` (`monter`, `demonter`, `rafraichir`, `aller`). Il ne connaît pas le hub : il lit ses données et envoie ses ordres par l'hôte qu'on lui donne |
 | [web/cadran-donnees.js](../crates/ha-api/web/cadran-donnees.js) | L'hôte : l'état du hub mis en forme (`cadranDonnees`), les ordres (`cadranOrdres`), l'image de la maison et son masque (`cadranImage`), la sonnette (`cadranSonne`), et quand monter l'écran (`cadranShouldShow`, `updateCadran`) |
+| [web/cadran-prevoir.js](../crates/ha-api/web/cadran-prevoir.js) | Dire d'avance si les conditions d'une automatisation passeront : l'état d'un agenda à un instant, les conditions, les modèles `{{ … }}` (les mêmes règles que `ha-automation`, avec ses essais) |
 | [web/cadran-energie.js](../crates/ha-api/web/cadran-energie.js) | La page Énergie : la maison en coupe, le compteur, la consommation jour après jour |
 | [web/cadran-horaires.js](../crates/ha-api/web/cadran-horaires.js) | Les heures du chauffage : quelles bornes sont réglables, le geste, le bandeau, la réécriture de l'heure d'une automatisation |
 | [web/cadran-incrustations.js](../crates/ha-api/web/cadran-incrustations.js) | Les huit feuilles (météo, Tempo, annonce, Assist, qui est là, machines, eau chaude, sécurité) et leurs entrées |

@@ -86,17 +86,19 @@ const cadranHoraires = (() => {
    * Une automatisation sous condition (l'agenda, une présence…) compte-t-elle ?
    * - aujourd'hui, une fois son heure passée : ce qu'elle a fait ce matin
    *   (son dernier passage date d'aujourd'hui) ;
+   * - sinon, ce qui se prévoit (`prevu` : vrai ou faux d'après l'agenda et le
+   *   jour, voir cadran-prevoir.js) ;
    * - sinon, le jour type : ce qu'elle a fait à son dernier passage d'avant
    *   aujourd'hui (les traces gardées par le hub), à défaut son dernier passage.
-   * On ne prévoit rien d'autre : le navigateur ne sait pas évaluer une condition.
    */
-  function retenue(entree, r, { debut, traces = [], aujourdhui = false }) {
+  function retenue(entree, r, { debut, traces = [], aujourdhui = false, prevu = null }) {
     const run = entree?.last_run;
     const quand = (x) => (x && typeof x.started === "string" ? Date.parse(x.started) : NaN);
     if (aujourdhui && run) {
       const t = quand(run);
       if (Number.isFinite(t) && t >= debut && heureDe(new Date(t)) >= r.h - 1 / 60) return run.outcome === "finished";
     }
+    if (prevu === true || prevu === false) return prevu;
     const avant = [...unOuPlus(traces), run].filter((x) => Number.isFinite(quand(x)) && quand(x) < debut).sort((a, b) => quand(b) - quand(a))[0];
     if (avant) return avant.outcome === "finished";
     return run?.outcome === "finished";
@@ -111,7 +113,7 @@ const cadranHoraires = (() => {
       const lus = P.lireAutomatisation(entree.config);
       if (!lus) continue;
       for (const r of lus) {
-        if (r.sousCondition && !retenir(entree, r)) continue;
+        if (r.sousCondition && !retenir(entree, r, date)) continue;
         if (r.jours !== null && !r.jours.has(jour)) continue;
         if (!(suivies ? r.ids.filter((id) => suivies.has(id)) : r.ids).length) continue;
         out.push({ entree, h: arrondi(r.h), mode: r.mode, jours: r.jours ? [...r.jours].sort((a, b) => a - b) : null, sousCondition: r.sousCondition });
@@ -124,14 +126,15 @@ const cadranHoraires = (() => {
    * Le programme des n jours à venir, et ses passages : { bornes, jours: [{ chauffage, poste }] }.
    * `poste` : le programme du jour n'est pas celui du jour type (le plus fréquent de la semaine).
    * Aujourd'hui est exact pour les automatisations sous condition déjà passées ; les jours à venir
-   * suivent le jour type, avec les jours de la semaine.
+   * suivent ce que `prevoir(entree, réglage, date)` sait dire d'avance (l'agenda), sinon le jour type.
    */
-  function programme({ automatisations, editable = false, maintenant = new Date(), n = 5, zones = null, traces = null, P = typeof cadranPur === "object" ? cadranPur : null } = {}) {
+  function programme({ automatisations, editable = false, maintenant = new Date(), n = 5, zones = null, traces = null, prevoir = null, P = typeof cadranPur === "object" ? cadranPur : null } = {}) {
     if (!Array.isArray(automatisations) || !P) return null;
     const aujourdhui = debutJour(maintenant), debut = aujourdhui.getTime();
     const tracesDe = (id) => (traces && typeof traces.get === "function" ? traces.get(id) : traces?.[id]) || [];
-    const type = (e, r) => retenue(e, r, { debut, traces: tracesDe(e.id) });
-    const exact = (e, r) => retenue(e, r, { debut, traces: tracesDe(e.id), aujourdhui: true });
+    const prevu = (e, r, d) => (typeof prevoir === "function" && d ? prevoir(e, r, d) : null);
+    const type = (e, r, d) => retenue(e, r, { debut, traces: tracesDe(e.id), prevu: prevu(e, r, d) });
+    const exact = (e, r, d) => retenue(e, r, { debut, traces: tracesDe(e.id), aujourdhui: true, prevu: prevu(e, r, d) });
     // le jour type : le programme le plus fréquent de la semaine
     const compte = new Map();
     for (let i = 0; i < 7; i += 1) {
@@ -486,7 +489,7 @@ const cadranHoraires = (() => {
       const p = H.programme();
       if (!p || !p.liste) return null;
       if (p.lu !== traces.lu) lireTraces(p.liste, p.lu);
-      return programme({ automatisations: p.liste, editable: p.editable, maintenant: new Date(), zones: H.zones(), traces: traces.parId });
+      return programme({ automatisations: p.liste, editable: p.editable, maintenant: new Date(), zones: H.zones(), traces: traces.parId, prevoir: H.prevu });
     });
 
     // La confirmation d'identité du hub (editor.js) : `ensuite` si elle est donnée, `sinon` si on la ferme.

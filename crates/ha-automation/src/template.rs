@@ -29,6 +29,10 @@
 //! introuvable ou un calcul impossible (diviser par zéro, additionner un texte
 //! et un nombre) donne une valeur vide, ou celle de `default(…)` : jamais
 //! d'erreur qui bloque l'automatisation.
+//!
+//! Le tableau de bord refait ces calculs pour prévoir une condition un jour à
+//! venir (`crates/ha-api/web/cadran-prevoir.js`, mêmes essais) : une règle
+//! changée ici se change aussi là-bas.
 
 use std::cmp::Ordering;
 
