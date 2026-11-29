@@ -126,6 +126,7 @@ a besoin.
 
 - [Étape 78 : la tablette murale associée](tablette-murale.md)
 - [Étape 80 : la vue hub de la tablette murale](hub.md)
+- [Étape 106 : l'apparence « Cadran », la maison au centre d'un anneau de 24 heures](cadran.md)
 - [Étape 49 : l'écran de veille de la tablette murale](veille.md)
 - [Étape 102 : le réveil en vague](reveil.md)
 

@@ -62,9 +62,10 @@ du soleil).
 ## La régler
 
 Dans **Réglages**, **Apparence** : **v3** (par défaut : fond sombre dégradé, les pièces en onglets,
-le dessin de la maison au centre, les volets dessous) ou **v4**, l'accueil « Hub maison » de cette
-page. Ce sont les deux seules apparences : il n'y a plus d'accueil « Actuel », ni de case « Vue hub »,
-ni d'autre thème. On ne change d'apparence que là. En v4, un second choix règle le jour et la nuit
+le dessin de la maison au centre, les volets dessous), **v4**, l'accueil « Hub maison » de cette
+page, ou **Cadran**, la maison au centre d'un anneau de 24 heures ([étape 106](cadran.md)). Ce sont
+les trois seules apparences : il n'y a plus d'accueil « Actuel », ni de case « Vue hub », ni d'autre
+thème. On ne change d'apparence que là. En v4, un second choix règle le jour et la nuit
 (**Automatique**, **Clair** ou **Sombre**) : en Sombre, ciel et maison de nuit à toute heure ; en
 Clair, ils suivent l'heure (crépuscule, puis bleu du soir, lune et maison éclairée la nuit, le ciel
 restant assez clair pour lire). Comme le mode tablette et l'écran de veille, c'est un
