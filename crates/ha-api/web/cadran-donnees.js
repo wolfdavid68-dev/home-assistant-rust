@@ -1044,7 +1044,11 @@ function updateCadran() {
   document.documentElement.toggleAttribute("data-cadran", montrer);
   for (const retour of document.querySelectorAll("[data-cadran-retour]")) retour.hidden = !(cadranOn() && cadranVue.tableau);
   if (!montrer) {
-    if (cadranMoteur.monte()) cadranMoteur.demonter();
+    if (cadranMoteur.monte()) {
+      cadranMoteur.demonter();
+      // Le tableau de bord n'était plus redessiné sous Cadran : il se remet à jour.
+      if (typeof scheduleHome === "function") scheduleHome();
+    }
     return;
   }
   if (cadranMoteur.monte()) cadranMoteur.rafraichir();
