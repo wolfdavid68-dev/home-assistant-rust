@@ -26,16 +26,41 @@ C'est une troisième apparence, à côté de v3 et de v4 : rien n'est retiré.
   l'intérieur, où chaque ampoule se touche et se dose, et où le volet se tire par sa barre.
 - **Le chauffage** : les consignes en haut à droite, et une page à part avec un thermomètre par zone,
   le schéma de la pompe à chaleur et la **semaine en spirale** (un tour par jour).
+- **Les heures du chauffage se règlent** : sur la spirale, chaque passage en confort ou en éco porte
+  une braise qu'on tire ; sur l'accueil, l'heure soulignée dans la phrase (« chauffage en éco à
+  21 h 30 ») se tire aussi. L'anneau, la spirale et la phrase suivent, par quart d'heure. Rien n'est
+  enregistré au relâchement : un bandeau dit le changement (« Éco à 22 h 30 au lieu de 21 h 30 ») et
+  attend **Appliquer** ou **Annuler**.
+- **L'énergie** a sa page : la maison en coupe (chaque étage teinté par sa température, le courant et
+  la chaleur qui circulent, la pompe à chaleur, le ballon, le compteur), ce que la pompe a consommé
+  entre chauffage et eau chaude, le compteur (puissance, jour, mois, année, Tempo) et la
+  consommation **jour après jour** : on touche un jour pour lire ses chiffres.
 - **L'agenda et la musique** s'ouvrent en feuille sur le côté, sans cacher la maison ; **Tout
   l'agenda** et **Toute la musique** mènent aux pages complètes.
+- **Huit autres feuilles** s'ouvrent de la même façon, une seule à la fois, depuis ce qui en parle
+  déjà sur l'accueil : la **météo** (le temps du jour sous la phrase), **Tempo** (ses pierres de
+  couleur dans la légende), l'**annonce** sur les enceintes et **Assist** par écrit (en bas à droite),
+  **qui est là**, les **machines** (la fenêtre d'une pièce qui n'a qu'une machine), l'**eau chaude**
+  (l'état du chauffage, ou le ballon du schéma) et la **sécurité** (la ligne de service). Échap, la
+  croix ou un toucher à côté referment.
+- **La maison écoute** : le micro, ou le mot d'appel, ne quitte pas l'accueil. Des ondes entourent la
+  maison, le bandeau du bas montre ce qu'elle a compris puis sa réponse, et tout revient au calme.
+  Deux ou trois phrases à toucher sont proposées, seulement celles qu'Assist sait exécuter ici.
+- **La veille** : l'[écran de veille](veille.md) est celui de Cadran. Le jour, la maison, l'anneau et
+  l'heure, sans rien à toucher. De minuit à 6 h 50, une **constellation** très sombre : une étoile
+  par lampe, groupées par pièce, celles qui sont allumées brillent. Un toucher réveille, sans rien
+  commander.
 - **La sonnette** : quand on sonne, la photo prend la place de la maison, jusqu'à **C'est vu** ou la
   fin du délai.
 - **Toute la maison** (la grille, dans le rail ou en haut sur un téléphone) ouvre le tableau de bord
   complet ; le bouton **Cadran** de son en-tête en revient. Sur une tablette murale, le retour se fait
   aussi tout seul, après deux minutes sans contact.
 
-Sans [dessin de la maison](images-ia.md), une petite maison dessinée prend sa place : ses fenêtres
-s'éclairent avec les lampes.
+Avec un [dessin de la maison](images-ia.md), ses **calques vivants** sont posés dessus comme sur le
+tableau de bord : une fenêtre s'éclaire avec les lampes de sa pièce, un volet descend à sa hauteur,
+la saison et le givre suivent leurs capteurs, les calques de jour et de nuit suivent l'heure
+regardée. Sans dessin, une petite maison dessinée prend sa place : ses fenêtres s'éclairent avec
+les lampes.
 
 ## La régler
 
@@ -46,18 +71,31 @@ l'heure regardée sur l'anneau (sombre la nuit, clair le jour) ; **Clair** et **
 ## Ce que le hub ne sait pas, Cadran ne l'invente pas
 
 - **Le programme du chauffage** vient des [automatisations](etape-5-automatisations.md) à heure fixe qui
-  règlent un préréglage (`climate.set_preset_mode`, confort ou éco). Une automatisation soumise à une
-  autre condition que le jour de la semaine (l'agenda, une présence) compte si elle a agi à son
-  dernier passage : l'anneau montre donc le jour habituel, pas l'exception d'un jour particulier. Une
-  automatisation déclenchée par un état n'est pas une heure du programme. Si rien n'est lisible
-  sûrement, l'anneau du chauffage et la spirale ne s'affichent pas. Seul un compte qui peut lire les
-  automatisations les voit.
+  règlent un préréglage (`climate.set_preset_mode`, confort ou éco). Une automatisation limitée à
+  certains jours de la semaine se prévoit. Une automatisation qui dépend de **l'agenda** se prévoit
+  aussi (« en éco à 6 h si le rendez-vous du jour s'appelle… ») : chaque agenda publie ses
+  rendez-vous à venir, et Cadran refait pour ce jour-là, à cette heure-là, ce que le hub fera (le
+  rendez-vous en cours, sinon le prochain ; les conditions `and`, `or`, `not`, `time`, `state` et
+  `template`). Un jour dont le programme diffère du jour type est marqué **Programme particulier**
+  sur l'anneau, la spirale et le billet du rendez-vous. C'est une prévision d'après l'agenda de
+  maintenant : un rendez-vous ajouté ou déplacé la change. Ce qui ne se prévoit pas (une présence,
+  le soleil, un capteur, un agenda sans rendez-vous publié à cette date) garde la règle d'avant :
+  aujourd'hui, passé son heure, c'est l'exécution du jour qui décide ; pour les autres jours, la
+  dernière exécution d'avant. Une automatisation déclenchée par un état n'est pas une heure du
+  programme. Si rien n'est lisible sûrement, l'anneau du chauffage et la spirale ne
+  s'affichent pas. Seul un compte qui peut lire les automatisations les voit.
+- **Une heure du chauffage n'est réglable** que si elle vient d'une automatisation faite dans
+  l'éditeur, que ce compte peut modifier, avec un seul déclencheur à heure fixe, et qu'aucune autre
+  ne porte le même passage le même jour. Sinon la braise n'y est pas : l'heure se lit, c'est tout.
+  Elle ne traverse ni le passage voisin ni minuit.
+- **L'énergie** : sans compteur général (ni Linky, ni compteurs déclarés dans `energy.yaml`), la page
+  le dit et montre ce qui est mesuré, par exemple la pompe à chaleur jour après jour. Le premier jour
+  mesuré, incomplet, n'est pas montré. Les lampes de la coupe ne sont pas rangées par étage : le hub
+  ne le sait pas.
+- **Les feuilles** : une feuille dont le hub n'a pas la donnée n'existe pas, et son entrée non plus
+  (pas de capteur Tempo, personne de déclaré, pas de prévision heure par heure…).
 - **La sonnette** n'a ni vidéo ni réponse : c'est la dernière photo.
 - Une prévision absente, un thermostat sans mesure, une enceinte muette : l'élément est retiré.
-
-Pas encore dans cette apparence : la page Énergie (le bouton ouvre la fenêtre Énergie du tableau de
-bord), une veille à elle (l'[écran de veille](veille.md) habituel reste), le réglage des heures du
-chauffage depuis l'anneau.
 
 ## Sécurité
 
@@ -65,6 +103,16 @@ Rien de nouveau côté serveur : Cadran affiche ce que le tableau de bord a déj
 du compte, et chaque geste passe par les mêmes services (une pièce protégée demande toujours sa
 validation). La politique de sécurité du contenu ne change pas : ses deux motifs et ses polices sont
 des fichiers du hub, aucun style n'est écrit dans le HTML.
+
+Changer une heure du chauffage est la seule écriture durable, et elle passe par l'éditeur
+d'automatisations tel qu'il est : Cadran relit l'automatisation, vérifie qu'elle a toujours l'heure
+affichée, ne change que l'heure de son déclencheur, la fait vérifier (`POST /api/automations/check`)
+puis l'enregistre (`PUT /api/automations/{id}`), avec la
+[confirmation d'identité](editeur-automatisations.md#la-sécurité) que le hub demande à un
+administrateur. Un refus, une fenêtre de confirmation fermée, une
+automatisation changée entre-temps : rien n'est écrit, l'anneau revient à l'état réel et le hub le
+dit. Une annonce et une demande à Assist partent par les mêmes services que leurs fenêtres du
+tableau de bord (`tts.speak`, la conversation d'Assist), avec les mêmes droits.
 
 Son écran est construit par des gabarits (`h` pour le HTML, `sg` pour les dessins) qui créent les
 éléments un à un : ce qui vient du hub (noms des pièces, titres des rendez-vous, morceaux) n'est
@@ -77,18 +125,33 @@ interdit `innerHTML` dans les scripts couvre ces fichiers comme les autres.
 | ------- | ---- |
 | [web/cadran.js](../crates/ha-api/web/cadran.js) | Le moteur : l'anneau, la maison, les feuilles, les gestes. Un seul nom global, `cadranMoteur` (`monter`, `demonter`, `rafraichir`, `aller`). Il ne connaît pas le hub : il lit ses données et envoie ses ordres par l'hôte qu'on lui donne |
 | [web/cadran-donnees.js](../crates/ha-api/web/cadran-donnees.js) | L'hôte : l'état du hub mis en forme (`cadranDonnees`), les ordres (`cadranOrdres`), l'image de la maison et son masque (`cadranImage`), la sonnette (`cadranSonne`), et quand monter l'écran (`cadranShouldShow`, `updateCadran`) |
+| [web/cadran-prevoir.js](../crates/ha-api/web/cadran-prevoir.js) | Dire d'avance si les conditions d'une automatisation passeront : l'état d'un agenda à un instant, les conditions, les modèles `{{ … }}` (les mêmes règles que `ha-automation`, avec ses essais) |
+| [web/cadran-energie.js](../crates/ha-api/web/cadran-energie.js) | La page Énergie : la maison en coupe, le compteur, la consommation jour après jour |
+| [web/cadran-horaires.js](../crates/ha-api/web/cadran-horaires.js) | Les heures du chauffage : quelles bornes sont réglables, le geste, le bandeau, la réécriture de l'heure d'une automatisation |
+| [web/cadran-incrustations.js](../crates/ha-api/web/cadran-incrustations.js) | Les huit feuilles (météo, Tempo, annonce, Assist, qui est là, machines, eau chaude, sécurité) et leurs entrées |
+| [web/cadran-veille.js](../crates/ha-api/web/cadran-veille.js) | La veille de Cadran (jour, constellation de nuit, réveil) et « la maison écoute » |
 | [web/cadran-icones.js](../crates/ha-api/web/cadran-icones.js) | Les icônes (Tabler, licence MIT), en données |
 | [web/cadran.css](../crates/ha-api/web/cadran.css) | La feuille, tout sous `#cadran` : rien ne change tant que l'apparence n'est pas choisie, et rien de la feuille du tableau de bord ne s'y applique |
 | [web/hub-v3.js](../crates/ha-api/web/hub-v3.js), [web/app.js](../crates/ha-api/web/app.js) | Le choix enregistré (`hubV3Style`), l'attribut `data-accueil="cadran"` |
 | [web/hub.js](../crates/ha-api/web/hub.js), [web/tiles.js](../crates/ha-api/web/tiles.js) | `updateHub` monte et rafraîchit aussi Cadran ; sous lui, le tableau ne se redessine pas |
 | [web/sonnette.js](../crates/ha-api/web/sonnette.js) | Un coup de sonnette va à Cadran quand il est à l'écran |
+| [web/start.js](../crates/ha-api/web/start.js), [web/voix.js](../crates/ha-api/web/voix.js), [web/account.js](../crates/ha-api/web/account.js) | La veille passe la main à Cadran (`cadranVeille.montrer`, `cacher`) ; l'état de la voix et les échanges avec Assist lui sont dits (`cadranVeille.voix`, `dit`) |
 | [src/web.rs](../crates/ha-api/src/web.rs) | Les fichiers servis (scripts, feuille, motifs, polices) |
+
+Ces quatre fichiers sont des **extensions** : le moteur et l'hôte ne les connaissent pas. Chacun
+s'inscrit par `cadranMoteur.etendre(nom, fabrique)` : la fabrique reçoit les outils du moteur (les
+gabarits, l'état de l'écran, l'en-tête, le rail, le gabarit d'une feuille…) et rend ses crochets (un
+écran entier, des feuilles, ses entrées sur l'accueil, l'effet immédiat de ses ordres, ses
+curseurs). Côté données, `cadranHub.bloc(cle, fn)` ajoute un bloc à l'état que lit le moteur, et ses
+ordres s'ajoutent à `cadranOrdres`. Une extension qui se trompe est ignorée, le reste de l'écran
+tient. Les crochets sont décrits dans `cadran.js`, à « les extensions ».
 
 Polices : Bricolage Grotesque (avec son axe de largeur, pour l'heure) et Atkinson Hyperlegible Next,
 licence OFL (`web/fonts/OFL-*.txt`).
 
 Essayé dans le navigateur avec la politique de sécurité du hub, sur un ordinateur (1440 × 900), une
 tablette (1280 × 800) et un téléphone, en sombre et en clair : l'accueil, l'heure qu'on promène, une
-pièce, le chauffage, l'agenda, la musique, la sonnette, l'écran de veille et le réveil, les réglages,
-« Toute la maison » et le retour, le passage de Cadran à v4 puis v3 et retour. Aucune erreur
-JavaScript, aucun refus de la politique de sécurité.
+pièce, le chauffage et ses heures qu'on tire (appliquer, annuler, refus du hub), l'énergie avec et
+sans compteur, l'agenda, la musique, les huit feuilles, la sonnette, l'écoute, la veille de jour et
+de nuit et le réveil, les réglages, « Toute la maison » et le retour, le passage de Cadran à v4 puis
+v3 et retour. Aucune erreur JavaScript, aucun refus de la politique de sécurité.

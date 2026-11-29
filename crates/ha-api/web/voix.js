@@ -159,6 +159,8 @@ function setVoiceState(state) {
   if (state !== "listening") $("#assist-mic").style.setProperty("--voice-level", "0");
   // L'orbe en haut d'Assist prend la couleur de l'état (orbe.js, étape 98).
   if (typeof orbState === "function") orbState(state);
+  // Sous l'accueil « Cadran », c'est la maison elle-même qui écoute (cadran-veille.js).
+  if (typeof cadranVeille === "object") cadranVeille.voix(state);
   // Le mot d'appel se tait dès que la tablette écoute une phrase ou parle,
   // et reprend un peu après.
   clearTimeout(wake.timer);
@@ -340,14 +342,19 @@ async function voiceAnswer(data, run) {
     more &&
     voiceFollowWanted() &&
     voice.turns < VOICE_FOLLOW_TURNS &&
-    $("#assist").open &&
+    voiceSeen() &&
     document.visibilityState === "visible"
   ) {
     voice.turns += 1;
     await voiceBeep();
-    if (run !== voice.run || voice.state !== "idle" || !$("#assist").open) return;
+    if (run !== voice.run || voice.state !== "idle" || !voiceSeen()) return;
     voiceStart({ follow: true });
   }
+}
+
+/** Assist ouvert, ou l'accueil « Cadran » qui montre l'écoute (cadran-veille.js). */
+function voiceSeen() {
+  return $("#assist").open || (typeof cadranVeille === "object" && cadranVeille.prend());
 }
 
 /** Un petit son doux, sur la tablette seulement : le micro se rouvre. */
@@ -579,7 +586,7 @@ async function wakeHeard(samples) {
     if (data.wake !== true || run !== voice.run || !wakeShouldListen()) return;
     // C'est le mot : la tablette se réveille, Assist s'ouvre.
     if (typeof saver !== "undefined" && saver.on) hideSaver();
-    ouvrirFenetre($("#assist"), false);
+    if (!(typeof cadranVeille === "object" && cadranVeille.prend(true))) ouvrirFenetre($("#assist"), false);
     if (data.response) {
       // « Maison, allume la cuisine » : déjà obéi, on dit la réponse.
       voice.turns = 0;

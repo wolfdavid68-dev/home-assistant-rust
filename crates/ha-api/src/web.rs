@@ -95,7 +95,7 @@ macro_rules! asset {
 
 /// Tous les fichiers servis. Le JavaScript est découpé par thème ; l'ordre
 /// de chargement est donné par `index.html` (voir l'en-tête de `app.js`).
-static ASSETS: [Asset; 59] = [
+static ASSETS: [Asset; 64] = [
     asset!("/", "index.html", "text/html; charset=utf-8", REVALIDATE),
     asset!("/utils.js", "utils.js", JS, REVALIDATE),
     asset!("/fenetres.js", "fenetres.js", JS, REVALIDATE),
@@ -146,7 +146,18 @@ static ASSETS: [Asset; 59] = [
     // L'apparence « Cadran » : ses icônes, son moteur, puis ses données.
     asset!("/cadran-icones.js", "cadran-icones.js", JS, REVALIDATE),
     asset!("/cadran.js", "cadran.js", JS, REVALIDATE),
+    asset!("/cadran-prevoir.js", "cadran-prevoir.js", JS, REVALIDATE),
     asset!("/cadran-donnees.js", "cadran-donnees.js", JS, REVALIDATE),
+    // Ses extensions : la page Énergie, les heures du chauffage, les incrustations, la veille.
+    asset!("/cadran-energie.js", "cadran-energie.js", JS, REVALIDATE),
+    asset!("/cadran-horaires.js", "cadran-horaires.js", JS, REVALIDATE),
+    asset!(
+        "/cadran-incrustations.js",
+        "cadran-incrustations.js",
+        JS,
+        REVALIDATE
+    ),
+    asset!("/cadran-veille.js", "cadran-veille.js", JS, REVALIDATE),
     // Le micro (étape 84) : chargé par voix.js dans le fil audio.
     asset!("/ecoute.js", "ecoute.js", JS, REVALIDATE),
     asset!(

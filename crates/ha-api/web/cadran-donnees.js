@@ -9,8 +9,10 @@
 // l'exécution, jamais au chargement, et chacune peut manquer (`typeof`) :
 // le bloc qui en dépend vaut alors null (ou []), sans erreur.
 //
-// Noms globaux : cadranDonnees, cadranOrdres, cadranImage, cadranPhoto,
-// cadranSonne et cadranPur (les calculs purs, pour les essais).
+// Noms globaux : cadranDonnees, cadranOrdres, cadranImage, cadranCalques,
+// cadranPhoto, cadranSonne, cadranHub (ce que les extensions cadran-*.js partagent : la
+// lecture du hub, l'envoi des ordres, leurs propres blocs de `D`) et
+// cadranPur (les calculs purs, pour les essais).
 "use strict";
 
 const cadranPur = (() => {
@@ -293,13 +295,14 @@ const cadranPur = (() => {
    * Le programme du chauffage d'une date (jour type) : [[a, b, "f-eco" |
    * "f-confort"]…] couvrant 0-24 h, d'après les automatisations actives à
    * heure fixe. Une automatisation sous condition (l'agenda, une présence…)
-   * compte si elle a agi à son dernier passage (`last_run.outcome`), sinon
-   * c'est l'exception d'un jour particulier et elle est laissée de côté.
+   * compte si `retenir(entree, réglage, date)` le dit (l'hôte y prévoit ce
+   * qui se prévoit, voir cadran-prevoir.js) ; sans cette règle, si elle a agi
+   * à son dernier passage (`last_run.outcome`).
    * `zones` : les thermostats à suivre (vide : tous). Null si rien de sûr :
    * une automatisation illisible, des zones qui ne suivent pas le même
    * programme, deux modes à la même heure.
    */
-  function segmentsChauffage(automatisations, date, zones = null) {
+  function segmentsChauffage(automatisations, date, zones = null, retenir = null) {
     if (!Array.isArray(automatisations)) return null;
     const suivies = Array.isArray(zones) && zones.length > 0 ? new Set(zones) : null;
     const reglages = [];
@@ -315,7 +318,7 @@ const cadranPur = (() => {
         continue;
       }
       for (const r of lus) {
-        if (r.sousCondition && entree.last_run?.outcome !== "finished") continue;
+        if (r.sousCondition && (retenir ? !retenir(entree, r, date) : entree.last_run?.outcome !== "finished")) continue;
         const ids = suivies ? r.ids.filter((id) => suivies.has(id)) : r.ids;
         if (ids.length > 0) reglages.push({ ...r, ids });
       }
@@ -444,7 +447,7 @@ const cadranPur = (() => {
 
 // ---------------------------------------------------------------- Le lien avec le tableau de bord
 
-const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (() => {
+const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, cadranSonne, cadranHub } = (() => {
   "use strict";
   const P = cadranPur;
   const fini = (v) => typeof v === "number" && Number.isFinite(v);
@@ -475,7 +478,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
 
   // ------------------------------------------------------------ Le chauffage (lu à part)
 
-  const programme = { liste: null, lu: 0, enCours: false };
+  const programme = { liste: null, editable: false, lu: 0, enCours: false };
   const DIX_MIN = 10 * 60_000;
 
   /** Les automatisations, relues toutes les 10 min au plus, sans attendre. */
@@ -487,7 +490,12 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
     api("GET", "/api/automations").then(({ status, data }) => {
       const avant = JSON.stringify(programme.liste);
       programme.liste = status === 200 && Array.isArray(data?.automations) ? data.automations : null;
-      if (JSON.stringify(programme.liste) !== avant) rafraichir();
+      // `editable` : ce compte peut-il les modifier (et l'éditeur n'est-il pas en lecture seule) ?
+      const peut = status === 200 && data?.editable === true;
+      if (JSON.stringify(programme.liste) !== avant || peut !== programme.editable) {
+        programme.editable = peut;
+        rafraichir();
+      }
     }).catch(() => {}).finally(() => { programme.enCours = false; });
   }
 
@@ -713,6 +721,19 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
     return { depuis: s.depuis, duree: s.duree, camera: s.camera, image: Number.isFinite(image) && image > 0 ? image : null };
   }
 
+  /**
+   * Une automatisation sous condition agira-t-elle à son heure, ce jour-là ?
+   * true, false, ou null quand rien ne permet de le dire (cadran-prevoir.js :
+   * l'agenda, le jour et l'heure se prévoient, pas une présence ni le soleil).
+   */
+  function prevu(entree, r, date) {
+    if (typeof cadranPrevoir !== "object" || !cadranPrevoir || !entree?.config || !fini(r?.h)) return null;
+    return lire(() => {
+      const quand = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, Math.round(r.h * 3600));
+      return cadranPrevoir.conditions(entree.config.conditions, { quand, etat });
+    }, null);
+  }
+
   function blocJours(maintenant) {
     const sun = etat("sun.sun");
     const heures = sun ? P.soleil(sun.attributes, maintenant) : null;
@@ -724,7 +745,9 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
     }
     lireProgramme();
     const zones = lire(() => blocZones().map((z) => z.id), []);
-    const chauffage = programme.liste ? (date) => P.segmentsChauffage(programme.liste, date, zones) : null;
+    // Sous condition : ce que l'agenda permet de prévoir, sinon ce qu'elle a fait à son dernier passage.
+    const retenir = (entree, r, date) => prevu(entree, r, date) ?? entree.last_run?.outcome === "finished";
+    const chauffage = programme.liste ? (date) => P.segmentsChauffage(programme.liste, date, zones, retenir) : null;
     const actuel = w ? { condition: w.state, temps: existe("weatherKind") ? lire(() => weatherKind(), null) : null } : null;
     const liste = P.jours({ previsions: w?.attributes.forecast ?? [], evenements, maintenant, soleil: heures, chauffage, actuel });
     const apres = liste.length;
@@ -732,6 +755,10 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
     const fin = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + 14);
     return { jours: liste, plusTard: P.plusTard(evenements, debut, fin) };
   }
+
+  // Les blocs des extensions (cadran-energie.js…) : clé de `D` → fonction qui
+  // la calcule. Une erreur ou une fonction du tableau de bord absente : null.
+  const blocs = new Map();
 
   /** L'état du hub pour le moteur : un objet neuf, jamais d'erreur. */
   function cadranDonnees() {
@@ -757,6 +784,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
       mot: lire(() => blocMot(pieces)),
       sonnette: lire(blocSonnette),
       peut: { voix: lire(() => typeof voice !== "undefined" && voice.listen === true, false) },
+      ...Object.fromEntries([...blocs].map(([cle, fn]) => [cle, lire(fn)])),
     };
   }
 
@@ -999,7 +1027,82 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne } = (
     });
   }
 
-  return { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne };
+  // La forme de chaque volet dans son image (house.js la lit une fois chargée).
+  const volets = new Map();
+
+  function formeVolet(url) {
+    if (!existe("shutterShape")) return null;
+    let img = volets.get(url);
+    if (!img) {
+      img = new Image();
+      volets.set(url, img);
+      img.addEventListener("load", rafraichir, { once: true });
+      img.src = url;
+    }
+    return shutterShape(img);
+  }
+
+  /**
+   * Les calques vivants de l'onglet du dessin, dans son ordre : une fenêtre
+   * qui s'éclaire avec sa pièce (`piece`), un volet qui descend (`volet`,
+   * `pos`, `forme`), un état du hub (`vu` : la saison, le givre…). `quand`
+   * vaut "day", "night" ou "always". [] sans dessin.
+   */
+  function cadranCalques() {
+    return lire(() => {
+      if (typeof house === "undefined" || !existe("houseUrl") || !dessin.charge) return [];
+      const page = house.config ?? house.pages?.[0];
+      const out = [];
+      for (const calque of page?.layers ?? []) {
+        const url = houseUrl(calque.image);
+        if (!url) continue;
+        const quand = calque.when === "day" || calque.when === "night" ? calque.when : "always";
+        if (calque.area !== undefined) {
+          out.push({ url, quand, piece: P.idPiece(calque.area), vu: existe("roomLit") && roomLit(calque.area) });
+        } else if (calque.position) {
+          const s = etat(calque.entity_id);
+          const pos = s && existe("coverOpenPercent") ? coverOpenPercent(s) : null;
+          out.push({ url, quand, volet: calque.entity_id, pos, forme: formeVolet(url) });
+        } else {
+          const s = etat(calque.entity_id);
+          out.push({ url, quand, vu: Boolean(s) && calque.states.includes(s.state) !== calque.not });
+        }
+      }
+      return out;
+    }, []);
+  }
+
+  /** Pour les extensions : lire le hub comme ce fichier, envoyer des ordres,
+   *  ajouter un bloc à `D` (`bloc("energie", () => …)`) ; leurs ordres
+   *  s'ajoutent à `cadranOrdres`. */
+  const cadranHub = {
+    fini, existe, lire, etat, tous, nom, domaine, pret, commandable, envoyer, rafraichir, meteo, pieceDe, machines, prevu,
+    /** Les automatisations telles que lues (null tant qu'on ne sait pas), les zones de chauffage suivies. */
+    programme: () => ({ liste: programme.liste, editable: programme.editable, lu: programme.lu }),
+    zones: () => lire(() => blocZones().map((z) => z.id), []),
+    /** Relire les automatisations tout de suite (après une modification) : une promesse. */
+    relireProgramme() {
+      return new Promise((fin) => {
+        let parti = false; // une lecture déjà en cours a pu partir avant la modification : on attend, puis on relit
+        const suite = () => {
+          if (programme.enCours) setTimeout(suite, 100);
+          else if (parti) fin();
+          else {
+            parti = true;
+            programme.lu = 0;
+            lireProgramme();
+            setTimeout(suite, 0);
+          }
+        };
+        suite();
+      });
+    },
+    bloc(cle, fn) {
+      if (typeof cle === "string" && typeof fn === "function") blocs.set(cle, fn);
+    },
+  };
+
+  return { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, cadranSonne, cadranHub };
 })();
 
 // ---------------------------------------------------------------- Le montage
@@ -1018,6 +1121,8 @@ function cadranOn() {
 /** L'accueil Cadran doit-il être à l'écran ? */
 function cadranShouldShow() {
   if (!cadranOn() || $("#dashboard-view").hidden) return false;
+  // La veille de Cadran (cadran-veille.js) prend l'écran, même depuis le tableau complet.
+  if (typeof cadranVeille === "object" && cadranVeille.active()) return true;
   return !cadranVue.tableau && !hub.away && !hubCovered();
 }
 
@@ -1057,6 +1162,7 @@ function updateCadran() {
       donnees: cadranDonnees,
       ordres: cadranOrdres,
       image: cadranImage,
+      calques: cadranCalques,
       photo: cadranPhoto,
       theme: cadranTheme,
     });

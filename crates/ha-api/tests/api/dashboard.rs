@@ -47,7 +47,12 @@ async fn dashboard_files_are_served_with_security_headers() {
         ("/hub-v4-telephone.js", "text/javascript; charset=utf-8"),
         ("/cadran-icones.js", "text/javascript; charset=utf-8"),
         ("/cadran.js", "text/javascript; charset=utf-8"),
+        ("/cadran-prevoir.js", "text/javascript; charset=utf-8"),
         ("/cadran-donnees.js", "text/javascript; charset=utf-8"),
+        ("/cadran-energie.js", "text/javascript; charset=utf-8"),
+        ("/cadran-horaires.js", "text/javascript; charset=utf-8"),
+        ("/cadran-incrustations.js", "text/javascript; charset=utf-8"),
+        ("/cadran-veille.js", "text/javascript; charset=utf-8"),
         ("/ecoute.js", "text/javascript; charset=utf-8"),
         ("/house.svg", "image/svg+xml"),
         ("/style.css", "text/css; charset=utf-8"),
@@ -217,8 +222,28 @@ fn dashboard_never_uses_inner_html() {
         ),
         ("cadran.js", include_str!("../../web/cadran.js")),
         (
+            "cadran-prevoir.js",
+            include_str!("../../web/cadran-prevoir.js"),
+        ),
+        (
             "cadran-donnees.js",
             include_str!("../../web/cadran-donnees.js"),
+        ),
+        (
+            "cadran-energie.js",
+            include_str!("../../web/cadran-energie.js"),
+        ),
+        (
+            "cadran-horaires.js",
+            include_str!("../../web/cadran-horaires.js"),
+        ),
+        (
+            "cadran-incrustations.js",
+            include_str!("../../web/cadran-incrustations.js"),
+        ),
+        (
+            "cadran-veille.js",
+            include_str!("../../web/cadran-veille.js"),
         ),
         ("ecoute.js", include_str!("../../web/ecoute.js")),
         ("sw.js", include_str!("../../web/sw.js")),

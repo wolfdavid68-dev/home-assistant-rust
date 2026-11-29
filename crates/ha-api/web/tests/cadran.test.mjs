@@ -71,7 +71,7 @@ describe("le fichier", () => {
     for (const f of [src, icones, readFileSync(fileURLToPath(import.meta.url), "utf8")]) for (const mot of refuses) assert.ok(!f.includes(mot), mot);
   });
   test("le chargement ne touche à rien et expose l'API", () => {
-    assert.deepEqual(Object.keys(moteur).sort(), ["aller", "demonter", "essai", "monte", "monter", "rafraichir"]);
+    assert.deepEqual(Object.keys(moteur).sort(), ["aller", "demonter", "essai", "etendre", "monte", "monter", "rafraichir"]);
     assert.equal(moteur.monte(), false);
     moteur.rafraichir(); // sans écran : ne fait rien
   });
@@ -336,5 +336,73 @@ describe("les ordres changent la copie locale tout de suite", () => {
     assert.deepEqual([x.musique.joue, x.musique.volume], [true, 60]);
     assert.equal(E.changement("musique", ["media_player.salon", "suivant"]), null);
     assert.equal(E.changement("ouvrir", ["agenda"]), null);
+  });
+});
+
+describe("les extensions (cadranMoteur.etendre)", () => {
+  // Un bac à sable à part : une extension reste inscrite pour toute la vie de la page.
+  const run2 = load("cadran-icones.js", "cadran.js");
+  const m = run2("cadranMoteur");
+  test("la fabrique reçoit les outils, ses crochets complètent D et les ordres", () => {
+    let outils = null;
+    m.etendre("essai", (o) => {
+      outils = o;
+      return {
+        normaliser(out, brut) { out.essai = brut.essai && typeof brut.essai.n === "number" ? { n: brut.essai.n } : null; },
+        changement(nom, args) { return nom === "essai" ? (d) => { d.essai = { n: args[0] }; } : null; },
+      };
+    });
+    assert.equal(typeof outils.h, "function");
+    assert.equal(typeof outils.gabarit, "function");
+    assert.equal(outils.d(), null);
+    assert.equal(plain(m.essai.normaliser({})).essai, null);
+    assert.deepEqual(plain(m.essai.normaliser({ essai: { n: 3, autre: 1 } })).essai, { n: 3 });
+    const d = m.essai.normaliser({ essai: { n: 3 } });
+    m.essai.changement("essai", [7])(d);
+    assert.equal(d.essai.n, 7);
+    assert.equal(m.essai.changement("inconnu", []), null);
+    // ce que D contient en plus compte dans la signature : un changement redessine
+    assert.notEqual(m.essai.signature(m.essai.normaliser({ essai: { n: 3 } })), m.essai.signature(d));
+  });
+  test("un nom déjà pris, ou une fabrique qui n'en est pas une : ignorés", () => {
+    let appels = 0;
+    m.etendre("essai", () => { appels += 1; return {}; });
+    m.etendre("autre", null);
+    m.etendre(null, () => { appels += 1; });
+    assert.equal(appels, 0);
+  });
+  test("une extension qui se trompe ne casse pas le moteur", () => {
+    m.etendre("fautive", () => ({ normaliser() { throw new Error("essai"); } }));
+    const erreur = console.error;
+    console.error = () => {};
+    try { assert.equal(m.essai.normaliser({ date: "lundi" }).date, "lundi"); } finally { console.error = erreur; }
+  });
+});
+
+describe("les calques vivants du dessin", () => {
+  const forme = { xl: 0.4, tl: 0.2, bl: 0.6, xr: 0.6, tr: 0.3, br: 0.7 };
+  test("une fenêtre s'éclaire avec sa pièce (D d'abord, sinon ce que dit l'hôte)", () => {
+    E.poser(maison());
+    assert.equal(E.calqueVu({ url: "a", piece: "salon", vu: false }), "");
+    assert.equal(E.calqueVu({ url: "a", piece: "cuisine", vu: true }), null);
+    assert.equal(E.calqueVu({ url: "a", piece: "grenier", vu: true }), "");
+    assert.equal(E.calqueVu({ url: "a", vu: false }), null);
+  });
+  test("un volet : absent grand ouvert, entier fermé, coupé selon la pente entre les deux", () => {
+    E.poser(maison());
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.salon", pos: 0, forme }), null); // ouvert à 100 dans D
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.cuisine", pos: 100, forme }), ""); // fermé dans D
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.ailleurs", pos: null, forme }), null);
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.ailleurs", pos: 40, forme: null }), "");
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.ailleurs", pos: 50, forme }), "polygon(0% 0%, 100% 0%, 100% 70.00%, 0% 20.00%)");
+  });
+  test("un calque de jour ou de nuit suit le soleil de l'heure regardée", () => {
+    const j = maison().jours[0];
+    assert.equal(E.calqueDuMoment("always", j, 3), true);
+    assert.equal(E.calqueDuMoment(undefined, j, 12), true);
+    assert.equal(E.calqueDuMoment("day", j, 12), true);
+    assert.equal(E.calqueDuMoment("night", j, 12), false);
+    assert.equal(E.calqueDuMoment("night", j, 19), true);
+    assert.equal(E.calqueDuMoment("day", j, 7.5), false); // l'aube : le soleil n'est pas levé
   });
 });
