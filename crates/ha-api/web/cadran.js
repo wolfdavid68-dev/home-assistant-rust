@@ -197,6 +197,18 @@ const cadranMoteur = (() => {
   // La hauteur des volets d'une pièce (moyenne de ceux qu'on connaît) ; null sans volet ou si aucun n'est connu.
   const voletDe = (p) => { const k = p.volets.filter((v) => v.pos != null); return k.length ? Math.round(k.reduce((a, v) => a + v.pos, 0) / k.length) : null; };
   const voletsOuverts = () => D.pieces.reduce((s, p) => s + p.volets.filter((v) => v.pos > 0).length, 0);
+  // Ce qu'il reste à ouvrir : tout volet qui n'est pas grand ouvert (un volet dont on ignore la hauteur ne compte pas).
+  const voletsAOuvrir = () => D.pieces.reduce((s, p) => s + p.volets.filter((v) => v.pos != null && v.pos < 100).length, 0);
+  const voletsFermes = () => D.pieces.reduce((s, p) => s + p.volets.filter((v) => v.pos === 0).length, 0);
+  // Tous les volets de la maison, d'un coup d'œil : ce qu'on en dit, et ce qu'il reste à faire dans chaque sens.
+  // Un volet dont on ignore la hauteur laisse les deux touches actives : on ne sait pas ce qui est déjà fait.
+  const tousVolets = () => {
+    const tous = D.pieces.flatMap((p) => p.volets), t = tous.length, connus = tous.filter((x) => x.pos != null).length;
+    const v = voletsOuverts(), o = voletsAOuvrir(), su = connus === t;
+    const dit = !connus ? "" : su && o === 0 ? (t > 1 ? "tous ouverts" : "ouvert") : su && v === 0 ? (t > 1 ? "tous fermés" : "fermé")
+      : v === connus && o > 0 ? `${o} à demi` : `${v} sur ${t} ${v > 1 ? "ouverts" : "ouvert"}`;
+    return { dit, ouvrir: t > 0 && !(su && o === 0), fermer: t > 0 && !(su && v === 0) };
+  };
   const aDesVolets = () => D.pieces.some((p) => p.volets.length);
   const reglable = (p) => p.volets.some((v) => v.reglable);
   const variable = (p) => p.lampes.some((l) => l.variable);
@@ -866,7 +878,12 @@ const cadranMoteur = (() => {
     const inc = !p && S.inc && S.inc !== "sonnette" ? incrustation() : null;
     if (S.inc && S.inc !== "sonnette" && !inc) fermerInc(); // rien à montrer : elle se referme
     const n = totalAllumees(), v = voletsOuverts(), r = recit(), scene = S.inc === "sonnette" && !!D.sonnette, j = jour();
-    const geste = (id, icone, nom, etat, actif) => h`<div class="fenetre geste"><button class="fenetre-vitre" data-geste="${id}" aria-label="${`${nom}, ${etat}`}" ${{ disabled: !actif }}>${ic(actif ? icone : "check")}</button><span class="fenetre-mots"><span class="fenetre-nom">${nom}</span><span class="fenetre-etat n">${etat}</span></span></div>`;
+    // Les volets de toute la maison : une seule commande à deux touches, comme l'inverseur au mur.
+    const volets = () => {
+      const tv = tousVolets(), touche = (id, icone, nom, actif) => h`<button class="fenetre-vitre" data-geste="${id}" aria-label="${tv.dit ? `${nom}, ${tv.dit}` : nom}" ${{ disabled: !actif }}>${ic(icone)}</button>`;
+      return h`<div class="fenetre geste geste-volets"><div class="inverseur" role="group" aria-label="Tous les volets">${touche("ouvrir", "volet-haut", "Ouvrir les volets", tv.ouvrir)}${touche("fermer", "volet-bas", "Fermer les volets", tv.fermer)}</div><span class="fenetre-mots"><span class="fenetre-nom">Volets</span><span class="fenetre-etat n">${tv.dit}</span></span></div>`;
+    };
+    const geste = (id, icone, nom, etat, actif) => h`<div class="fenetre geste geste-lampes"><button class="fenetre-vitre" data-geste="${id}" aria-label="${`${nom}, ${etat}`}" ${{ disabled: !actif }}>${ic(actif ? icone : "check")}</button><span class="fenetre-mots"><span class="fenetre-nom">${nom}</span><span class="fenetre-etat n">${etat}</span></span></div>`;
     const m = D.musique, cote = S.inc === "musique" || S.inc === "agenda" ? S.inc : "accueil";
     const main = h`<main class="${`cad${scene ? " en-scene" : S.inc ? " avec-inc" : ""}`}">
       <div class="sol"></div>
@@ -904,7 +921,7 @@ const cadranMoteur = (() => {
       <div class="rue" aria-label="Les pièces">
         ${D.pieces.some((p) => p.lampes.length) ? geste("eteindre", "bulb-off", "Tout éteindre", n ? pluriel(n, "lampe") : "c'est fait", n) : null}
         ${D.pieces.map(fenetre)}
-        ${aDesVolets() ? geste("fermer", "volet-bas", "Fermer les volets", v ? `${v} ${v > 1 ? "ouverts" : "ouvert"}` : "c'est fait", v) : null}
+        ${aDesVolets() ? volets() : null}
       </div>
       <footer class="service">${service()}</footer>
       ${outils()}
@@ -1134,6 +1151,7 @@ const cadranMoteur = (() => {
     else if ("fermer" in d) { if (S.inc) fermerInc(); S.piece = null; if (S.ecran === "piece") S.ecran = "accueil"; }
     else if (d.ouvrir) { fermerInc(); S.piece = d.ouvrir; }
     else if (d.geste === "eteindre") ordre("lampes", D.pieces.flatMap((x) => x.lampes.filter((l) => l.niveau > 0).map((l) => l.id)), 0, "Tout éteindre");
+    else if (d.geste === "ouvrir") ordre("volets", D.pieces.flatMap(idsVolets), "ouvrir", "Ouvrir les volets");
     else if (d.geste === "fermer") ordre("volets", D.pieces.flatMap(idsVolets), "fermer", "Fermer les volets");
     else if (d.pas) {
       const [id, sens] = d.pas.split(":"), z = D.zones.find((y) => y.id === id);
@@ -1404,7 +1422,7 @@ const cadranMoteur = (() => {
       poser: (d, s = {}) => { D = normaliser(d); Object.assign(S, { jour: 0, apercu: null, inc: null, piece: null, ...s }); },
       recit: () => recit(), phrase: () => phrase(), etatPiece: (id, long) => etatPiece(D.pieces.find((p) => p.id === id), long),
       prochains: () => prochains().map(({ i, a, b, nom }) => ({ i, a, b, nom })), voletDe: (id) => voletDe(D.pieces.find((p) => p.id === id)),
-      totalAllumees: () => totalAllumees(), voletsOuverts: () => voletsOuverts(),
+      totalAllumees: () => totalAllumees(), voletsOuverts: () => voletsOuverts(), voletsAOuvrir: () => voletsAOuvrir(), voletsFermes: () => voletsFermes(), tousVolets: () => tousVolets(),
     }),
   });
 })();

@@ -1,5 +1,5 @@
 // Icônes de l'apparence « Cadran » : Tabler Icons (https://tabler.io/icons), licence MIT,
-// Tracé 24 px, trait 2 ; volet-bas et volet-mi sont dessinées dans le même esprit.
+// Tracé 24 px, trait 2 ; volet-haut, volet-bas et volet-mi sont dessinées dans le même esprit.
 // En données : pour chaque nom, la liste des tracés (attribut d de chaque path), que cadran.js pose
 // avec createElementNS. Seul nom global : CADRAN_ICONES.
 const CADRAN_ICONES = Object.freeze({
@@ -77,6 +77,7 @@ const CADRAN_ICONES = Object.freeze({
   "x": ["M18 6l-12 12", "M6 6l12 12"],
   "chevron-left": ["M15 6l-6 6l6 6"],
   "check": ["M5 12l5 5l10 -10"],
+  "volet-haut": ["M4 4h16", "M6 4v4.5h12v-4.5", "M12 21v-8", "M9.5 15.5l2.5 -2.5l2.5 2.5"],
   "volet-bas": ["M4 4h16", "M6 4v9h12v-9", "M6 8.5h12", "M12 16v5", "M9.5 18.5l2.5 2.5l2.5 -2.5"],
   "volet-mi": ["M5 4h14v16h-14z", "M5 8h14", "M5 12h14"],
   "hand-finger": ["M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5", "M11 11.5v-2a1.5 1.5 0 1 1 3 0v2.5", "M14 10.5a1.5 1.5 0 0 1 3 0v1.5", "M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7a69.74 69.74 0 0 1 -.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"],
