@@ -9,6 +9,10 @@ Le tableau de bord complet, avec ses dizaines de tuiles, n'est pas fait pour êt
 en passant dans le couloir. Ce qu'on veut voir d'un coup d'œil : **l'heure, le temps qu'il fait, et
 si quelque chose cloche**.
 
+Avec l'apparence **Cadran**, l'écran de veille est le sien (la maison dans son anneau le jour, une
+constellation la nuit) : voir [l'étape 106](cadran.md). Le délai, le réglage et le réveil décrits ici
+valent aussi pour lui.
+
 ## Ce qu'il montre
 
 Après **5 minutes sans contact**, en mode tablette :
