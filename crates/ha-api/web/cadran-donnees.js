@@ -9,8 +9,8 @@
 // l'exécution, jamais au chargement, et chacune peut manquer (`typeof`) :
 // le bloc qui en dépend vaut alors null (ou []), sans erreur.
 //
-// Noms globaux : cadranDonnees, cadranOrdres, cadranImage, cadranPhoto,
-// cadranSonne, cadranHub (ce que les extensions cadran-*.js partagent : la
+// Noms globaux : cadranDonnees, cadranOrdres, cadranImage, cadranCalques,
+// cadranPhoto, cadranSonne, cadranHub (ce que les extensions cadran-*.js partagent : la
 // lecture du hub, l'envoi des ordres, leurs propres blocs de `D`) et
 // cadranPur (les calculs purs, pour les essais).
 "use strict";
@@ -446,7 +446,7 @@ const cadranPur = (() => {
 
 // ---------------------------------------------------------------- Le lien avec le tableau de bord
 
-const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne, cadranHub } = (() => {
+const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, cadranSonne, cadranHub } = (() => {
   "use strict";
   const P = cadranPur;
   const fini = (v) => typeof v === "number" && Number.isFinite(v);
@@ -1006,6 +1006,51 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne, cadr
     });
   }
 
+  // La forme de chaque volet dans son image (house.js la lit une fois chargée).
+  const volets = new Map();
+
+  function formeVolet(url) {
+    if (!existe("shutterShape")) return null;
+    let img = volets.get(url);
+    if (!img) {
+      img = new Image();
+      volets.set(url, img);
+      img.addEventListener("load", rafraichir, { once: true });
+      img.src = url;
+    }
+    return shutterShape(img);
+  }
+
+  /**
+   * Les calques vivants de l'onglet du dessin, dans son ordre : une fenêtre
+   * qui s'éclaire avec sa pièce (`piece`), un volet qui descend (`volet`,
+   * `pos`, `forme`), un état du hub (`vu` : la saison, le givre…). `quand`
+   * vaut "day", "night" ou "always". [] sans dessin.
+   */
+  function cadranCalques() {
+    return lire(() => {
+      if (typeof house === "undefined" || !existe("houseUrl") || !dessin.charge) return [];
+      const page = house.config ?? house.pages?.[0];
+      const out = [];
+      for (const calque of page?.layers ?? []) {
+        const url = houseUrl(calque.image);
+        if (!url) continue;
+        const quand = calque.when === "day" || calque.when === "night" ? calque.when : "always";
+        if (calque.area !== undefined) {
+          out.push({ url, quand, piece: P.idPiece(calque.area), vu: existe("roomLit") && roomLit(calque.area) });
+        } else if (calque.position) {
+          const s = etat(calque.entity_id);
+          const pos = s && existe("coverOpenPercent") ? coverOpenPercent(s) : null;
+          out.push({ url, quand, volet: calque.entity_id, pos, forme: formeVolet(url) });
+        } else {
+          const s = etat(calque.entity_id);
+          out.push({ url, quand, vu: Boolean(s) && calque.states.includes(s.state) !== calque.not });
+        }
+      }
+      return out;
+    }, []);
+  }
+
   /** Pour les extensions : lire le hub comme ce fichier, envoyer des ordres,
    *  ajouter un bloc à `D` (`bloc("energie", () => …)`) ; leurs ordres
    *  s'ajoutent à `cadranOrdres`. */
@@ -1016,7 +1061,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne, cadr
     },
   };
 
-  return { cadranDonnees, cadranOrdres, cadranImage, cadranPhoto, cadranSonne, cadranHub };
+  return { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, cadranSonne, cadranHub };
 })();
 
 // ---------------------------------------------------------------- Le montage
@@ -1074,6 +1119,7 @@ function updateCadran() {
       donnees: cadranDonnees,
       ordres: cadranOrdres,
       image: cadranImage,
+      calques: cadranCalques,
       photo: cadranPhoto,
       theme: cadranTheme,
     });

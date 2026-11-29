@@ -426,11 +426,37 @@ const cadranMoteur = (() => {
     return l.some((x) => x && x.url) ? l : null;
   }
   // Ce que l'hôte donne pour le jour regardé : l'image peut arriver après les données (le moteur est alors rafraîchi).
-  const cleImages = () => JSON.stringify(images(jour()));
+  const cleImages = () => JSON.stringify([images(jour()), calques()]);
+  // Les calques vivants du dessin (une fenêtre éclairée, un volet descendu, la saison) : l'hôte dit lesquels
+  // existent, D dit leur état (une lampe qu'on vient d'allumer éclaire sa fenêtre sans attendre le hub).
+  const calques = () => { try { const l = hote.calques && hote.calques(); return Array.isArray(l) ? l.filter((c) => c && c.url) : []; } catch { return []; } };
+  const posVolet = (c) => { for (const p of D.pieces) { const v = p.volets.find((x) => x.id === c.volet); if (v) return v.pos; } return c.pos; };
+  // Ce qu'un calque montre : null (rien), ou la découpe du volet ("" = l'image entière).
+  function calqueVu(c) {
+    if (c.volet) {
+      const pos = posVolet(c), f = c.forme;
+      if (pos == null || pos >= 98) return null;
+      if (pos <= 2 || !f) return "";
+      // le haut de l'image, coupé par une ligne qui suit la pente de la fenêtre
+      const k = 1 - pos / 100, yl = f.tl + (f.bl - f.tl) * k, yr = f.tr + (f.br - f.tr) * k, pente = f.xr > f.xl ? (yr - yl) / (f.xr - f.xl) : 0;
+      return `polygon(0% 0%, 100% 0%, 100% ${((yl + pente * (1 - f.xl)) * 100).toFixed(2)}%, 0% ${((yl - pente * f.xl) * 100).toFixed(2)}%)`;
+    }
+    const p = c.piece && D.pieces.find((x) => x.id === c.piece);
+    return (p ? allumees(p) > 0 : !!c.vu) ? "" : null;
+  }
+  const calqueDuMoment = (quand, j, t) => (quand !== "day" && quand !== "night" ? true : (quand === "night") === (hauteurSoleil(j, t) <= 0));
   function maison(j, m) {
     const l = images(j);
     if (!l) return h`<div class="maison dessinee" id="cd-scene">${maisonDessinee()}</div>`;
-    return h`<div class="maison" id="cd-scene">${l.map((x, i) => {
+    const t = instant(), dessus = calques().map((c) => {
+      const clip = calqueVu(c);
+      if (clip == null) return null;
+      const img = h`<img alt="" data-quand="${c.quand || "always"}" class="${`calque${calqueDuMoment(c.quand, j, t) ? " vue" : ""}`}">`;
+      img.src = c.url;
+      if (clip) img.style.setProperty("clip-path", clip);
+      return img;
+    });
+    return h`<div class="maison" id="cd-scene">${dessus}${l.map((x, i) => {
       if (!x || !x.url) return null;
       const img = h`<img alt="" data-moment="${MOMENTS[i]}" class="${MOMENTS[i] === m ? "vue" : null}">`;
       img.src = x.url;
@@ -939,7 +965,8 @@ const cadranMoteur = (() => {
     const p = $("#cd-poignee");
     if (!p) return;
     const j = jour(), t = instant(), m = moment(j, t), r = recit();
-    $$("#cd-scene img").forEach((i) => i.classList.toggle("vue", i.dataset.moment === m));
+    $$("#cd-scene img[data-moment]").forEach((i) => i.classList.toggle("vue", i.dataset.moment === m));
+    $$("#cd-scene img.calque").forEach((i) => i.classList.toggle("vue", calqueDuMoment(i.dataset.quand, j, t)));
     p.setAttribute("transform", `translate(${xy(t, R_CIEL).join(" ")})`);
     p.classList.toggle("lune", hauteurSoleil(j, t) < 0);
     $("#cd-ombre").style.cssText = ombre(j, t);
@@ -1354,7 +1381,7 @@ const cadranMoteur = (() => {
     monte: () => estMonte,
     // Les fonctions sans écran, pour les essais (node --test).
     essai: Object.freeze({
-      h, sg, analyser, nb, deg, heure, horloge, duree, pluriel, liste, melange, clarte, moment, pos, morceaux, ambiance, normaliser, signature, changement, spiMot, fil, confortDe,
+      h, sg, analyser, nb, deg, heure, horloge, duree, pluriel, liste, melange, clarte, moment, pos, morceaux, ambiance, normaliser, signature, changement, spiMot, fil, confortDe, calqueVu, calqueDuMoment,
       // Poser D et l'état de l'écran sans rien dessiner, puis lire ce que la maison dirait.
       poser: (d, s = {}) => { D = normaliser(d); Object.assign(S, { jour: 0, apercu: null, inc: null, piece: null, ...s }); },
       recit: () => recit(), phrase: () => phrase(), etatPiece: (id, long) => etatPiece(D.pieces.find((p) => p.id === id), long),

@@ -378,3 +378,31 @@ describe("les extensions (cadranMoteur.etendre)", () => {
     try { assert.equal(m.essai.normaliser({ date: "lundi" }).date, "lundi"); } finally { console.error = erreur; }
   });
 });
+
+describe("les calques vivants du dessin", () => {
+  const forme = { xl: 0.4, tl: 0.2, bl: 0.6, xr: 0.6, tr: 0.3, br: 0.7 };
+  test("une fenêtre s'éclaire avec sa pièce (D d'abord, sinon ce que dit l'hôte)", () => {
+    E.poser(maison());
+    assert.equal(E.calqueVu({ url: "a", piece: "salon", vu: false }), "");
+    assert.equal(E.calqueVu({ url: "a", piece: "cuisine", vu: true }), null);
+    assert.equal(E.calqueVu({ url: "a", piece: "grenier", vu: true }), "");
+    assert.equal(E.calqueVu({ url: "a", vu: false }), null);
+  });
+  test("un volet : absent grand ouvert, entier fermé, coupé selon la pente entre les deux", () => {
+    E.poser(maison());
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.salon", pos: 0, forme }), null); // ouvert à 100 dans D
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.cuisine", pos: 100, forme }), ""); // fermé dans D
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.ailleurs", pos: null, forme }), null);
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.ailleurs", pos: 40, forme: null }), "");
+    assert.equal(E.calqueVu({ url: "a", volet: "cover.ailleurs", pos: 50, forme }), "polygon(0% 0%, 100% 0%, 100% 70.00%, 0% 20.00%)");
+  });
+  test("un calque de jour ou de nuit suit le soleil de l'heure regardée", () => {
+    const j = maison().jours[0];
+    assert.equal(E.calqueDuMoment("always", j, 3), true);
+    assert.equal(E.calqueDuMoment(undefined, j, 12), true);
+    assert.equal(E.calqueDuMoment("day", j, 12), true);
+    assert.equal(E.calqueDuMoment("night", j, 12), false);
+    assert.equal(E.calqueDuMoment("night", j, 19), true);
+    assert.equal(E.calqueDuMoment("day", j, 7.5), false); // l'aube : le soleil n'est pas levé
+  });
+});
