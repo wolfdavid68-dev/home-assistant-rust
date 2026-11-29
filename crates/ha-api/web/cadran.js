@@ -155,6 +155,7 @@ const cadranMoteur = (() => {
   //   changement(nom, args)              (d) => … : l'effet immédiat d'un de ses ordres sur D
   //   curseurs: { genre: { regler(c, v), ordre(genre, v), glisse(ev, c), vertical } }  pour [data-c="genre"] ou "genre:…"
   //   clavier(ev)                        vrai = pris
+  //   motHeure([a, b, genre])            l'heure du prochain passage du chauffage dans la phrase : un nœud, ou null (le texte)
   //   evenements(avant), apresRendu(), maj(), monter(), demonter()
   const EXT = [];
   const chez = (quoi, id) => { for (const e of EXT) { if (e[quoi] && typeof e[quoi][id] === "function") return e[quoi][id]; } return null; };
@@ -284,7 +285,7 @@ const cadranMoteur = (() => {
         entiers.length ? `Aujourd'hui : ${entiers.join(", ")}.` : "",
         suite ? `Ensuite, chauffage en ${nomChauffe(suite[2])} à ${heure(suite[0])}.` : "",
       ].filter(Boolean).join(" ");
-      return { sur: D.date, titre: phrase(), sous };
+      return { sur: D.date, titre: phrase(), sous, suite: suite || null };
     }
     const c = j.chauffage && segA(j.chauffage, t), rdv = enCours(j, t);
     const quoi = rdv.length ? rdv.map((r) => `${r[2]} jusqu'à ${heure(r[1])}`).join(", ") + ". " : "";
@@ -294,7 +295,12 @@ const cadranMoteur = (() => {
       sous: j.min != null && j.max != null ? `Il fera entre ${nb(j.min, 0)}° et ${nb(j.max, 0)}° ce jour-là.` : "",
     };
   }
-  const sousDe = (r) => [r.sous, r.vu ? h`<button class="btn mot-vu" data-mot-vu>${ic("check")}C'est vu</button>` : null];
+  const sousDe = (r) => [motDans(r), r.vu ? h`<button class="btn mot-vu" data-mot-vu>${ic("check")}C'est vu</button>` : null];
+  // L'heure du prochain passage du chauffage, dans la phrase : une extension peut la rendre réglable (cadran-horaires.js).
+  function motDans(r) {
+    const m = r.suite ? premier("motHeure", r.suite) : null, t = r.suite ? heure(r.suite[0]) : "", k = m ? r.sous.lastIndexOf(t) : -1;
+    return k < 0 ? r.sous : [r.sous.slice(0, k), m, r.sous.slice(k + t.length)];
+  }
 
   // ---------- chauffage ----------
   const ECH = [14, 24];
@@ -1369,6 +1375,7 @@ const cadranMoteur = (() => {
     tete, outils, rail, bas, cloche, gabarit, talon, prise: prise_, thermo, curseur, pas, nomMode, maison, maisonDessinee, images, defs, cielDerriere, dehors,
     pos, xy, arc, arcs, morceaux, K,
     fen, pac, ballon, radiateur, // lot 2 : la page Énergie dessine ces objets dans sa maison en coupe
+    inserer, recit, arcsChauffe, spiXY, spiDedans, spiCentre, spiListe, spiMot,
   }));
   function etendre(nom, fabrique) {
     if (typeof nom !== "string" || typeof fabrique !== "function" || EXT.some((e) => e.nom === nom)) return;

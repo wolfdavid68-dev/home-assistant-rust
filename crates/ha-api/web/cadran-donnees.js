@@ -301,7 +301,7 @@ const cadranPur = (() => {
    * une automatisation illisible, des zones qui ne suivent pas le même
    * programme, deux modes à la même heure.
    */
-  function segmentsChauffage(automatisations, date, zones = null) {
+  function segmentsChauffage(automatisations, date, zones = null, retenir = null) {
     if (!Array.isArray(automatisations)) return null;
     const suivies = Array.isArray(zones) && zones.length > 0 ? new Set(zones) : null;
     const reglages = [];
@@ -317,7 +317,8 @@ const cadranPur = (() => {
         continue;
       }
       for (const r of lus) {
-        if (r.sousCondition && entree.last_run?.outcome !== "finished") continue;
+        // `retenir(entree, r)` : une autre règle pour celles sous condition (cadran-horaires.js, jour par jour).
+        if (r.sousCondition && (retenir ? !retenir(entree, r) : entree.last_run?.outcome !== "finished")) continue;
         const ids = suivies ? r.ids.filter((id) => suivies.has(id)) : r.ids;
         if (ids.length > 0) reglages.push({ ...r, ids });
       }
@@ -477,7 +478,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
 
   // ------------------------------------------------------------ Le chauffage (lu à part)
 
-  const programme = { liste: null, lu: 0, enCours: false };
+  const programme = { liste: null, editable: false, lu: 0, enCours: false };
   const DIX_MIN = 10 * 60_000;
 
   /** Les automatisations, relues toutes les 10 min au plus, sans attendre. */
@@ -489,7 +490,12 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
     api("GET", "/api/automations").then(({ status, data }) => {
       const avant = JSON.stringify(programme.liste);
       programme.liste = status === 200 && Array.isArray(data?.automations) ? data.automations : null;
-      if (JSON.stringify(programme.liste) !== avant) rafraichir();
+      // `editable` : ce compte peut-il les modifier (et l'éditeur n'est-il pas en lecture seule) ?
+      const peut = status === 200 && data?.editable === true;
+      if (JSON.stringify(programme.liste) !== avant || peut !== programme.editable) {
+        programme.editable = peut;
+        rafraichir();
+      }
     }).catch(() => {}).finally(() => { programme.enCours = false; });
   }
 
@@ -1056,6 +1062,26 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
    *  s'ajoutent à `cadranOrdres`. */
   const cadranHub = {
     fini, existe, lire, etat, tous, nom, domaine, pret, commandable, envoyer, rafraichir, meteo, pieceDe, machines,
+    /** Les automatisations telles que lues (null tant qu'on ne sait pas), les zones de chauffage suivies. */
+    programme: () => ({ liste: programme.liste, editable: programme.editable, lu: programme.lu }),
+    zones: () => lire(() => blocZones().map((z) => z.id), []),
+    /** Relire les automatisations tout de suite (après une modification) : une promesse. */
+    relireProgramme() {
+      return new Promise((fin) => {
+        let parti = false; // une lecture déjà en cours a pu partir avant la modification : on attend, puis on relit
+        const suite = () => {
+          if (programme.enCours) setTimeout(suite, 100);
+          else if (parti) fin();
+          else {
+            parti = true;
+            programme.lu = 0;
+            lireProgramme();
+            setTimeout(suite, 0);
+          }
+        };
+        suite();
+      });
+    },
     bloc(cle, fn) {
       if (typeof cle === "string" && typeof fn === "function") blocs.set(cle, fn);
     },
