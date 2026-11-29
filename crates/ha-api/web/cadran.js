@@ -1382,7 +1382,7 @@ const cadranMoteur = (() => {
     normaliser, ordre, rendre, rafraichir, differer, calme, ouvrirInc, fermerInc,
     jour, instant, enDirect, moment, soleil, clarte, themeVoulu, hauteurSoleil, ambiance, segA, nomChauffe, enChauffe,
     allumees, totalAllumees, niveauDe, voletDe, voletsOuverts,
-    tete, outils, rail, bas, cloche, gabarit, talon, prise: prise_, thermo, curseur, pas, nomMode, maison, maisonDessinee, images, defs, cielDerriere, dehors,
+    accueil, tete, outils, rail, bas, cloche, gabarit, talon, prise: prise_, thermo, curseur, pas, nomMode, maison, maisonDessinee, images, defs, cielDerriere, dehors,
     pos, xy, arc, arcs, morceaux, K,
     fen, pac, ballon, radiateur, // lot 2 : la page Énergie dessine ces objets dans sa maison en coupe
     inserer, recit, arcsChauffe, spiXY, spiDedans, spiCentre, spiListe, spiMot,

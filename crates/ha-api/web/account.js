@@ -171,6 +171,8 @@ function assistSay(from, text, kind = "") {
   log.append(el("li", { class: `assist-line flex [:not(:where(.o106200))&_p]:m-0 [&_p]:py-2 [&_p]:px-3 [&_p]:rounded-champ [&_p]:max-w-[85%] [:not(:where(.o106204))&_p]:[overflow-wrap:anywhere] [&_p]:[line-height:1.4] [&.from-me]:justify-end [:not(:where(.o106400))&.from-me_p]:bg-accent [:not(:where(.o106401))&.from-me_p]:[color:var(--accent-ink,_#fff)] [:not(:where(.o106402))&.from-me_p]:rounded-br-trait [:not(:where(.o106500))&.from-home_p]:bg-card-2 [:not(:where(.o106501))&.from-home_p]:text-text [:not(:where(.o106502))&.from-home_p]:rounded-bl-trait [&.is-error_p]:[box-shadow:inset_3px_0_0_var(--alert)] from-${from}${kind ? ` ${kind}` : ""}` }, el("p", { text })));
   while (log.children.length > ASSIST_KEEP) log.firstElementChild.remove();
   log.lastElementChild.scrollIntoView({ block: "end" });
+  // L'accueil « Cadran » montre aussi ce qu'il a compris et sa réponse (cadran-veille.js).
+  if (typeof cadranVeille === "object") cadranVeille.dit(from, text, kind);
   // Une réponse en erreur : l'orbe de la voix rougit un instant (orbe.js).
   if (from === "home" && kind === "is-error" && typeof orbError === "function") orbError();
   // Un chiffre, une heure ou une liste : une carte en verre la montre en grand (cartes.js).

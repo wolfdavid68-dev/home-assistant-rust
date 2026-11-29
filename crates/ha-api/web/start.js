@@ -37,6 +37,8 @@ function showSaver() {
   // Une vague de réveil encore en cours s'arrête net.
   wakeStop();
   saver.on = true;
+  // L'apparence « Cadran » a sa propre veille (cadran-veille.js).
+  if (typeof cadranVeille === "object" && cadranVeille.montrer()) return;
   // Le dessin lui-même (avec ses effets : pluie, neige…) passe dans l'écran
   // de veille ; il retrouve sa place au réveil.
   // (Avec la vue hub, il est au centre de celle-ci : il y retournera.)
@@ -62,6 +64,7 @@ function hideSaver(event) {
   if (!saver.on) return;
   saver.on = false;
   clearInterval(saver.refresh);
+  if (typeof cadranVeille === "object" && cadranVeille.cacher(event)) return saverLater();
   const stage = $("#saver-house #house-stage");
   wakeWave(event, stage);
   if (stage) {

@@ -1106,6 +1106,8 @@ function cadranOn() {
 /** L'accueil Cadran doit-il être à l'écran ? */
 function cadranShouldShow() {
   if (!cadranOn() || $("#dashboard-view").hidden) return false;
+  // La veille de Cadran (cadran-veille.js) prend l'écran, même depuis le tableau complet.
+  if (typeof cadranVeille === "object" && cadranVeille.active()) return true;
   return !cadranVue.tableau && !hub.away && !hubCovered();
 }
 

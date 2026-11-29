@@ -1752,4 +1752,56 @@
 @media (prefers-reduced-motion: reduce) {
   #cadran .haut-parleur.parle > i, #cadran .bulle.attente i, #cadran .hublot.marche .hb-tambour, #cadran .ballon-grand.relance .bl-flamme, #cadran .souci .se-led { animation: none !important; }
   #cadran .bulle.attente i { opacity: 0.6; }
+/* ---------- lot 2 : veille et écoute ---------- */
+/* La veille prend tout l'écran, au-dessus du tableau et de la vue hub, comme celle du tableau de bord.
+   Le contenu se décale de quelques pixels chaque minute (cadran-veille.js) pour ne pas marquer l'écran. */
+#cadran[data-veille] { z-index: 50; cursor: none; user-select: none; }
+#cadran .en-veille { translate: var(--cd-dx, 0) var(--cd-dy, 0); transition: translate 1s ease; }
+#cadran .en-veille .tete-outils { display: none; }
+#cadran .en-veille .poignee { pointer-events: none; }
+#cadran .veille-pied { position: absolute; left: 0; right: 0; bottom: 24px; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 24px; font-size: 15px; color: var(--encre-2); }
+#cadran .veille-pied span, #cadran .cs-pied span { display: inline-flex; align-items: center; gap: 6px; }
+#cadran .veille-pied > span:last-child { opacity: 0.62; }
+#cadran .veille-pied .alerte, #cadran .cs-pied .alerte { color: var(--alerte); }
+#cadran span.cs-reveil { min-height: 0; padding: 0; text-decoration: none; opacity: 0.62; }
+/* la nuit profonde : presque rien n'éclaire ; les étoiles du ciel pâlissent, l'heure et les mots aussi */
+#cadran[data-veille="nuit"] .etoiles { opacity: calc(var(--nuit, 0) * 0.42); }
+#cadran[data-veille="nuit"] .filante { display: none; }
+#cadran .nuit-profonde .heure-geante { opacity: 0.5; }
+#cadran .nuit-profonde .hg { opacity: 0.72; }
+#cadran .nuit-profonde .cs-pied { opacity: 0.8; }
+/* des heures à l'écran : pas d'étoile qui palpite (un dessin SVG animé se repeint à chaque image) */
+#cadran .en-veille .cs-astre.on path { animation: none; }
+#cadran .en-veille .cs-piece:active { transform: none; background: none; }
+/* le réveil : la veille s'ouvre en cercle depuis le doigt (un fondu en mouvement réduit), comme celle du tableau de bord */
+@property --cd-trou { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes cd-reveil { to { --cd-trou: var(--cd-loin, 150vmax); } }
+@keyframes cd-reveil-fondu { to { opacity: 0; } }
+#cadran .cd-fantome { position: fixed; inset: var(--maq-h) 0 0 0; z-index: 30; overflow: hidden; pointer-events: none; background: linear-gradient(180deg, var(--fond-a), var(--fond-b)); }
+#cadran[data-reveil="onde"], #cadran .cd-fantome[data-reveil="onde"] {
+  -webkit-mask-image: radial-gradient(circle at var(--cd-x, 50%) var(--cd-y, 50%), transparent var(--cd-trou), #000 calc(var(--cd-trou) + 56px));
+  mask-image: radial-gradient(circle at var(--cd-x, 50%) var(--cd-y, 50%), transparent var(--cd-trou), #000 calc(var(--cd-trou) + 56px));
+  animation: cd-reveil 0.7s cubic-bezier(0.55, 0, 0.25, 1) forwards;
+}
+#cadran[data-reveil="calme"], #cadran .cd-fantome[data-reveil="calme"] { animation: cd-reveil-fondu 0.3s ease forwards; }
+/* la maison écoute : le bloc déjà là ne rejoue pas son entrée ; une réponse peut tenir sur deux lignes */
+#cadran .ecoute.posee { animation: none; }
+#cadran .ecoute-mots { flex: 0 1 auto; min-width: 0; }
+#cadran .ecoute:not([data-etat="ecoute"]) .ecoute-mots h2 { font-size: 22px; line-height: 1.2; max-width: 42ch; }
+#cadran .ecoute:not([data-etat="ecoute"]) .ecoute-mots p { white-space: normal; max-width: 52ch; }
+#cadran .ecoute.erreur .ecoute-mots h2 { color: var(--alerte); }
+#cadran .ecoute:not([data-etat="ecoute"]) .micro { background: var(--cap); color: var(--encre); box-shadow: inset 0 1px 0 var(--relief), 0 3px 0 var(--cap-pied); }
+/* elle réfléchit : les ondes ralentissent et s'amincissent */
+#cadran .en-ecoute[data-ecoute="reflechit"] .ondes-voix i { animation-duration: 6s; border-width: 3px; }
+/* le retour au calme : l'accueil revient en fondu */
+#cadran .cd-calme > .coin, #cadran .cd-calme > .rue, #cadran .cd-calme > .service, #cadran .cd-calme > .tete-outils { animation: cd-calme 0.5s ease var(--cd-calme-t, 0s) both; }
+@keyframes cd-calme { from { opacity: 0.14; } }
+@media (max-width: 900px) {
+  #cadran .veille-pied { position: static; margin-top: auto; padding-top: 18px; }
+  #cadran .ecoute-mots { flex: 1 1 0; }
+  #cadran .ecoute:not([data-etat="ecoute"]) .ecoute-mots h2 { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cadran .en-veille { transition: none; }
+  #cadran .cd-calme > .coin, #cadran .cd-calme > .rue, #cadran .cd-calme > .service, #cadran .cd-calme > .tete-outils { animation: none; }
 }
