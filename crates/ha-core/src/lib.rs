@@ -159,6 +159,8 @@ impl Core {
     ) -> Result<(), CoreError> {
         check_service_names(domain, service)?;
         self.check_call(domain, service, &entity_id, &data)?;
+        let mut data = data;
+        checks::complete(domain, service, &mut data);
         self.bus.publish(Event::CallService {
             domain: domain.to_owned(),
             service: service.to_owned(),
