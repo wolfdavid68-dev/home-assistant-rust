@@ -286,6 +286,32 @@ pub fn check(domain: &str, service: &str, data: &Attributes, state: &State) -> R
     }
 }
 
+/// Complète un ordre avant de l'envoyer : `light.turn_on` avec
+/// `brightness_pct` (0 à 100, comme dans Home Assistant) reçoit aussi
+/// `brightness` (0 à 255), la seule valeur que lisent Hue et MQTT. Sans cela,
+/// « allume à 80 % » d'une automatisation ou d'Assist allumait la lampe sans
+/// changer sa luminosité. Une `brightness` donnée par l'appelant est gardée.
+pub fn complete(domain: &str, service: &str, data: &mut Attributes) {
+    if (domain, service) != ("light", "turn_on") || data.contains_key("brightness") {
+        return;
+    }
+    let Some(percent) = data
+        .get("brightness_pct")
+        .and_then(Value::as_f64)
+        .filter(|n| n.is_finite())
+    else {
+        return;
+    };
+    // `as` sur un flottant borné entre 0 et 255 : pas de dépassement possible.
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "valeur bornée entre 0 et 255 juste avant"
+    )]
+    let brightness = (percent.clamp(0.0, 100.0) * 255.0 / 100.0).round() as u64;
+    data.insert("brightness".into(), Value::from(brightness));
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, reason = "tests")]
@@ -606,5 +632,25 @@ mod tests {
             )
             .is_ok()
         );
+    }
+
+    #[test]
+    fn brightness_pct_gives_brightness() {
+        let mut order = data(json!({"brightness_pct": 80}));
+        complete("light", "turn_on", &mut order);
+        assert_eq!(order["brightness"], json!(204));
+        assert_eq!(order["brightness_pct"], json!(80));
+
+        let mut low = data(json!({"brightness_pct": 1}));
+        complete("light", "turn_on", &mut low);
+        assert_eq!(low["brightness"], json!(3));
+
+        let mut given = data(json!({"brightness_pct": 10, "brightness": 100}));
+        complete("light", "turn_on", &mut given);
+        assert_eq!(given["brightness"], json!(100));
+
+        let mut other = data(json!({"brightness_pct": 50}));
+        complete("light", "turn_off", &mut other);
+        assert!(!other.contains_key("brightness"));
     }
 }
