@@ -125,10 +125,7 @@ impl HueApi {
             .send()
             .await?;
         let envelope: Envelope<Value> = read_json(response).await?;
-        match envelope.errors.first() {
-            Some(error) => Err(HueError::Bridge(error.description.clone())),
-            None => Ok(()),
-        }
+        command_outcome(&envelope)
     }
 
     /// Ouvre le flux d'événements (« Server-Sent Events ») : le pont y signale
@@ -213,6 +210,23 @@ pub fn is_resource_id(id: &str) -> bool {
 }
 
 /// Lit une réponse JSON en refusant les réponses démesurées.
+/// Ce que le pont dit d'un ordre. Une lampe qui capte mal fait répondre au
+/// pont l'ordre accepté (`data` le cite) **et** un avertissement dans
+/// `errors` (« device (light) has communication issues, command (on) may not
+/// have effect ») : la lampe change quand même, avec un temps de retard.
+/// Seul un ordre que le pont ne cite pas dans `data` est refusé.
+fn command_outcome(envelope: &Envelope<Value>) -> Result<(), HueError> {
+    match envelope.errors.first() {
+        Some(error) if envelope.data.is_empty() => Err(HueError::Bridge(error.description.clone())),
+        Some(error) => {
+            let warning = &error.description;
+            tracing::warn!("Hue : ordre accepté avec un avertissement : {warning}");
+            Ok(())
+        }
+        None => Ok(()),
+    }
+}
+
 async fn read_json<T: DeserializeOwned>(response: reqwest::Response) -> Result<T, HueError> {
     let body = ha_tls::read_limited(response, MAX_RESPONSE).await?;
     serde_json::from_slice(&body)
@@ -221,6 +235,8 @@ async fn read_json<T: DeserializeOwned>(response: reqwest::Response) -> Result<T
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used, reason = "tests")]
+
     use super::*;
 
     #[test]
@@ -235,5 +251,20 @@ mod tests {
         ] {
             assert!(!is_resource_id(bad), "{bad}");
         }
+    }
+
+    fn envelope(json: &str) -> Envelope<Value> {
+        serde_json::from_str(json).unwrap()
+    }
+
+    #[test]
+    fn accepted_with_warning_is_done() {
+        let warned = envelope(
+            r#"{"data": [{"rid": "x"}], "errors": [{"description": "communication issues"}]}"#,
+        );
+        assert!(command_outcome(&warned).is_ok());
+        let refused = envelope(r#"{"data": [], "errors": [{"description": "invalid value"}]}"#);
+        assert!(command_outcome(&refused).is_err());
+        assert!(command_outcome(&envelope(r#"{"data": [{"rid": "x"}], "errors": []}"#)).is_ok());
     }
 }
