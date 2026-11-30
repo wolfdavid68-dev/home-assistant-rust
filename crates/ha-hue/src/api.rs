@@ -217,9 +217,7 @@ pub fn is_resource_id(id: &str) -> bool {
 /// Seul un ordre que le pont ne cite pas dans `data` est refusé.
 fn command_outcome(envelope: &Envelope<Value>) -> Result<(), HueError> {
     match envelope.errors.first() {
-        Some(error) if envelope.data.is_empty() => {
-            Err(HueError::Bridge(error.description.clone()))
-        }
+        Some(error) if envelope.data.is_empty() => Err(HueError::Bridge(error.description.clone())),
         Some(error) => {
             let warning = &error.description;
             tracing::warn!("Hue : ordre accepté avec un avertissement : {warning}");
