@@ -124,6 +124,12 @@ impl HueApi {
             .timeout(REQUEST_TIMEOUT)
             .send()
             .await?;
+        let status = response.status();
+        if status == reqwest::StatusCode::TOO_MANY_REQUESTS
+            || status == reqwest::StatusCode::SERVICE_UNAVAILABLE
+        {
+            return Err(HueError::Busy(status.as_u16()));
+        }
         let envelope: Envelope<Value> = read_json(response).await?;
         command_outcome(&envelope)
     }

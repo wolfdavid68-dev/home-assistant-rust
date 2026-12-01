@@ -14,6 +14,11 @@ pub enum HueError {
     #[error("le bouton du pont n'a pas été pressé à temps")]
     LinkButtonNotPressed,
 
+    /// Le pont reçoit trop d'ordres à la fois (HTTP 429 ou 503) : l'ordre
+    /// peut être renvoyé un peu plus tard.
+    #[error("pont saturé (HTTP {0})")]
+    Busy(u16),
+
     #[error("réponse inattendue du pont : {0}")]
     Bridge(String),
 

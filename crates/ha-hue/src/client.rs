@@ -4,14 +4,17 @@
 use ha_core::Health;
 use std::sync::Arc;
 use std::time::Duration;
-use std::time::SystemTime;
+use std::time::{Instant, SystemTime};
 
 use futures_util::StreamExt;
-use ha_core::{Background, Backoff, CancellationToken, Core, Event};
+use ha_core::{Background, Backoff, CancellationToken, Core, EntityId, Event};
+use serde_json::Value;
 use tokio::sync::broadcast::error::RecvError;
+use tokio::sync::mpsc;
 use tracing::{debug, error, info, warn};
 
 use crate::api::HueApi;
+use crate::error::HueError;
 use crate::lights::Lights;
 use crate::pairing::Pairing;
 use crate::sse::SseParser;
@@ -22,6 +25,28 @@ const MAX_BACKOFF: Duration = Duration::from_mins(1);
 /// Sans aucune donnée pendant ce temps, on considère le flux comme coupé
 /// et on se reconnecte (ce qui relit aussi l'état de toutes les lampes).
 const STREAM_IDLE: Duration = Duration::from_mins(10);
+
+/// Écart entre deux ordres envoyés au pont. Il en accepte une dizaine par
+/// seconde : envoyés tous ensemble (une automatisation qui règle 23 lampes
+/// d'un coup), il en perdait la moitié sans rien dire.
+const ORDER_GAP: Duration = Duration::from_millis(100);
+/// Attente avant de renvoyer un ordre au pont saturé.
+const BUSY_WAIT: Duration = Duration::from_millis(500);
+/// Envois au plus pour un même ordre.
+const MAX_TRIES: u32 = 3;
+/// Attente au plus dans la file. Plus large que [`ha_core::COMMAND_TTL`] :
+/// 28 lampes réglées d'un coup prennent quelques secondes à passer, mais un
+/// ordre bloqué derrière un pont qui ne répond plus n'est plus voulu.
+const QUEUE_TTL: Duration = Duration::from_secs(30);
+
+/// Un ordre pour une lampe, en attente dans la file.
+struct Order {
+    id: String,
+    body: Value,
+    entity_id: EntityId,
+    command: Option<u64>,
+    issued_at: Instant,
+}
 
 /// Poignée vers l'intégration Hue qui tourne en arrière-plan.
 #[derive(Debug)]
@@ -55,6 +80,9 @@ async fn run(pairing: Pairing, core: Arc<Core>, token: CancellationToken) {
         }
     };
     let api = HueApi::new(http, &pairing.host, pairing.app_key);
+    // La file s'arrête d'elle-même quand `orders` disparaît (fin de `run`).
+    let (orders, queue) = mpsc::unbounded_channel();
+    tokio::spawn(send_orders(api.clone(), Arc::clone(&core), queue));
     let mut lights = Lights::default();
     let mut events = core.bus.subscribe();
     let mut backoff = Backoff::new(Duration::from_secs(1), MAX_BACKOFF);
@@ -142,19 +170,14 @@ async fn run(pairing: Pairing, core: Arc<Core>, token: CancellationToken) {
                                 core.command_done(*command, Err("ordre périmé : le pont a mis trop longtemps".into()));
                                 continue;
                             }
-                            // La commande part dans sa propre tâche : un pont lent
-                            // ne bloque pas la réception des événements.
-                            let api = api.clone();
-                            let entity_id = entity_id.clone();
-                            let core = Arc::clone(&core);
-                            let command = *command;
-                            tokio::spawn(async move {
-                                let result = api.set_light(&id, &body).await;
-                                if let Err(error) = &result {
-                                    warn!("Hue : commande refusée pour {entity_id} : {error}");
-                                }
-                                core.command_done(command, // Le détail (qui peut citer l'adresse du pont) reste dans les logs.
-                                    result.map_err(|_| "le pont Hue n'a pas accepté l'ordre".to_owned()));
+                            // Les ordres passent par la file : le pont n'en
+                            // prend qu'une dizaine par seconde.
+                            let _ = orders.send(Order {
+                                id,
+                                body,
+                                entity_id: entity_id.clone(),
+                                command: *command,
+                                issued_at: *issued_at,
                             });
                         }
                     }
@@ -165,4 +188,61 @@ async fn run(pairing: Pairing, core: Arc<Core>, token: CancellationToken) {
         }
     }
     info!("Hue : arrêté");
+}
+
+/// Envoie les ordres un par un, dans l'ordre d'arrivée, espacés de
+/// [`ORDER_GAP`]. Un pont lent ne bloque pas la réception des événements :
+/// la file tourne dans sa propre tâche.
+async fn send_orders(api: HueApi, core: Arc<Core>, mut queue: mpsc::UnboundedReceiver<Order>) {
+    while let Some(order) = queue.recv().await {
+        let result = send_order(&api, &order).await;
+        if let Err(error) = &result {
+            warn!("Hue : commande refusée pour {} : {error}", order.entity_id);
+        }
+        // Le détail (qui peut citer l'adresse du pont) reste dans les logs.
+        core.command_done(
+            order.command,
+            result.map_err(|error| match error {
+                OrderError::Stale => "ordre périmé : le pont a mis trop longtemps".to_owned(),
+                OrderError::Hue(_) => "le pont Hue n'a pas accepté l'ordre".to_owned(),
+            }),
+        );
+        tokio::time::sleep(ORDER_GAP).await;
+    }
+}
+
+enum OrderError {
+    Stale,
+    Hue(HueError),
+}
+
+impl std::fmt::Display for OrderError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Stale => f.write_str("ordre périmé, pas envoyé"),
+            Self::Hue(error) => write!(f, "{error}"),
+        }
+    }
+}
+
+/// Un ordre, renvoyé tant que le pont se dit saturé (au plus [`MAX_TRIES`]
+/// fois) ; un ordre resté trop longtemps en attente n'est plus voulu.
+async fn send_order(api: &HueApi, order: &Order) -> Result<(), OrderError> {
+    let mut tries = 0;
+    loop {
+        if order.issued_at.elapsed() > QUEUE_TTL {
+            return Err(OrderError::Stale);
+        }
+        tries += 1;
+        match api.set_light(&order.id, &order.body).await {
+            Err(HueError::Busy(status)) if tries < MAX_TRIES => {
+                info!(
+                    "Hue : pont saturé ({status}), nouvel essai pour {}",
+                    order.entity_id
+                );
+                tokio::time::sleep(BUSY_WAIT).await;
+            }
+            result => return result.map_err(OrderError::Hue),
+        }
+    }
 }
