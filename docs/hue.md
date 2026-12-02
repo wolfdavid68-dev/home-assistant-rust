@@ -137,6 +137,29 @@ Une prise Hue **ne mesure pas** sa consommation. Pour l'estimer, quand l'apparei
 puissance fixe, un capteur modèle donne la puissance (« 2000 W si la prise est allumée »), et une
 intégrale la change en kWh (étapes 64 et 65).
 
+## Ordres envoyés un par un
+
+Le pont n'accepte qu'une dizaine d'ordres de lampe par seconde. Le serveur les met dans une file
+et les envoie un par un, espacés de 100 ms : une automatisation qui règle 23 lampes d'un coup
+met 2 à 3 secondes, mais aucune n'est oubliée. Si le pont répond qu'il est saturé (HTTP 429 ou
+503), l'ordre est renvoyé (3 essais au plus) ; un ordre qui attend plus de 30 s est abandonné.
+
+## Interrupteur mural : garder le dernier réglage
+
+Couper une ampoule Hue à l'interrupteur mural l'éteint vraiment. Au retour du courant, elle se
+rallume par défaut **en pleine lumière**. Le pont peut lui dire de reprendre son dernier réglage :
+
+```yaml
+action: light.set_power_on
+target:
+  entity_id: light.cuisine_1
+data:
+  preset: last_on_state   # ou safety (pleine lumière, d'usine), powerfail
+```
+
+Le réglage est enregistré dans l'ampoule (une seule fois suffit). Le réglage actuel se lit dans
+l'attribut `power_on` de la lampe. Les ampoules trop anciennes refusent l'ordre.
+
 ## Pas encore pris en charge
 
 Couleurs et température de blanc, pièces et zones (`grouped_light`), scènes, capteurs de
