@@ -8,12 +8,15 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use tracing::{debug, info, warn};
 
-use crate::api::{Dimming, LightResource, OnState, is_resource_id};
+use crate::api::{Dimming, LightResource, OnState, PowerUp, is_resource_id};
 
 /// Nombre maximal de lampes suivies (un pont Hue en gère une soixantaine).
 const MAX_LIGHTS: usize = 500;
 /// Longueur maximale d'un nom de lampe.
 const MAX_NAME_LEN: usize = 100;
+/// Réglages de remise sous tension qu'on peut demander au pont (service
+/// `light.set_power_on`, champ `preset`).
+const POWER_ON_PRESETS: [&str; 3] = ["safety", "powerfail", "last_on_state"];
 
 /// Une mise à jour partielle reçue dans le flux d'événements.
 #[derive(Debug, Deserialize)]
@@ -23,6 +26,8 @@ struct LightUpdate {
     on: Option<OnState>,
     #[serde(default)]
     dimming: Option<Dimming>,
+    #[serde(default)]
+    powerup: Option<PowerUp>,
 }
 
 /// Correspondance entre lampes Hue (identifiants UUID) et entités.
@@ -99,6 +104,7 @@ impl Lights {
                     json!(percent_to_255(dimming.brightness)),
                 );
             }
+            set_power_on(&mut attributes, resource.powerup.as_ref());
             set(states, &entity_id, on, attributes);
         }
 
@@ -170,6 +176,9 @@ impl Lights {
         if !on {
             attributes.remove("brightness");
         }
+        if update.powerup.is_some() {
+            set_power_on(&mut attributes, update.powerup.as_ref());
+        }
         set(states, entity_id, on, attributes);
     }
 
@@ -186,6 +195,9 @@ impl Lights {
         if domain != "light" {
             warn!("service {domain}.{service} incompatible avec {entity_id}");
             return None;
+        }
+        if service == "set_power_on" {
+            return power_on_body(entity_id, data).map(|body| (id.clone(), body));
         }
         let turn_on = match service {
             "turn_on" => true,
@@ -232,6 +244,36 @@ impl Lights {
     }
 }
 
+/// `light.set_power_on` avec `{"preset": "last_on_state"}` : l'ampoule
+/// rallumée par l'interrupteur mural reprend son dernier réglage au lieu de
+/// la pleine lumière.
+fn power_on_body(entity_id: &EntityId, data: &Attributes) -> Option<Value> {
+    let preset = data.get("preset").and_then(Value::as_str);
+    let Some(preset) = preset.filter(|p| POWER_ON_PRESETS.contains(p)) else {
+        warn!(
+            "réglage de mise sous tension invalide pour {entity_id} : \
+             « preset » vaut {} ({})",
+            preset.unwrap_or("rien"),
+            POWER_ON_PRESETS.join(", ")
+        );
+        return None;
+    };
+    Some(json!({"powerup": {"preset": preset}}))
+}
+
+/// L'attribut `power_on` : le réglage de remise sous tension lu sur le pont.
+fn set_power_on(attributes: &mut Attributes, powerup: Option<&PowerUp>) {
+    let known = ["safety", "powerfail", "last_on_state", "custom"];
+    let preset = powerup
+        .map(|p| p.preset.as_str())
+        .filter(|preset| known.contains(preset));
+    if let Some(preset) = preset {
+        attributes.insert("power_on".into(), json!(preset));
+    } else {
+        attributes.remove("power_on");
+    }
+}
+
 fn set(states: &StateMachine, entity_id: &EntityId, on: bool, attributes: Attributes) {
     let value = if on { "on" } else { "off" };
     if let Err(error) = states.set_by(crate::ID, entity_id.clone(), value, attributes) {
@@ -263,7 +305,23 @@ fn brightness_to_percent(brightness: u64) -> f64 {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used, reason = "tests")]
+
     use super::*;
+
+    #[test]
+    fn power_on_preset() {
+        let entity = EntityId::new("light.cuisine").unwrap();
+        let mut data = Attributes::new();
+        data.insert("preset".into(), json!("last_on_state"));
+        assert_eq!(
+            power_on_body(&entity, &data),
+            Some(json!({"powerup": {"preset": "last_on_state"}}))
+        );
+        data.insert("preset".into(), json!("custom"));
+        assert_eq!(power_on_body(&entity, &data), None);
+        assert_eq!(power_on_body(&entity, &Attributes::new()), None);
+    }
 
     #[test]
     fn brightness_conversions() {

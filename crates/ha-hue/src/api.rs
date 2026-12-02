@@ -26,6 +26,9 @@ pub struct LightResource {
     pub on: Option<OnState>,
     #[serde(default)]
     pub dimming: Option<Dimming>,
+    /// Ce que fait l'ampoule quand le courant revient (interrupteur mural).
+    #[serde(default)]
+    pub powerup: Option<PowerUp>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -46,6 +49,14 @@ pub struct OnState {
 pub struct Dimming {
     /// Luminosité en pourcentage (0 à 100).
     pub brightness: f64,
+}
+
+/// Réglage de l'ampoule à la remise sous tension : `safety` (pleine
+/// lumière, réglage d'usine), `powerfail` (état d'avant une coupure de
+/// courant), `last_on_state` (dernier réglage allumé), `custom`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PowerUp {
+    pub preset: String,
 }
 
 #[derive(Debug, Deserialize)]
