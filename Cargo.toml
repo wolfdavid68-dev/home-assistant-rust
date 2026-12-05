@@ -55,7 +55,7 @@ socket2 = "0.6.5"
 tracing = "0.1.44"
 # Compteur Linky sur un module USB : réglage de la liaison série (termios),
 # avec une interface sûre. Unix seulement.
-nix = { version = "0.31.3", default-features = false, features = ["term", "fs"] }
+nix = { version = "0.32.0", default-features = false, features = ["term", "fs"] }
 # Arrêt propre des tâches de fond (`CancellationToken`).
 tokio-util = { version = "0.7.20", default-features = false }
 # Compression gzip des fichiers du tableau de bord, en Rust pur (miniz_oxide).
