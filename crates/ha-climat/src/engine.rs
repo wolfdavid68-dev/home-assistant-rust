@@ -1401,14 +1401,19 @@ impl Engine {
             }
             self.absorb(out);
         } else {
-            self.extension_service(service, entity.as_deref(), &data)?;
+            self.extension_service(&origin, service, entity.as_deref(), &data)
+                .await?;
         }
         self.refresh();
         Ok(self.revision)
     }
 
-    fn extension_service(
+    /// Un service réclamé par une extension. Un service d'édition
+    /// (`ServiceKind::Edit`) qui change le document monte la révision, comme
+    /// ceux du moteur ; les autres sont enregistrés avec la même révision.
+    async fn extension_service(
         &mut self,
+        origin: &Origin,
         service: &str,
         zone: Option<&str>,
         data: &Attributes,
@@ -1420,6 +1425,10 @@ impl Engine {
         else {
             return Err(ClimatError::UnknownService(service.to_owned()));
         };
+        let edit = self.extensions[index]
+            .services()
+            .iter()
+            .any(|s| s.name == service && s.kind == ServiceKind::Edit);
         let zone = zone
             .map(|z| services::zone_key(&self.document, Some(z)))
             .transpose()?;
@@ -1438,7 +1447,19 @@ impl Engine {
                 self.document = before;
                 return Err(ClimatError::Invalid(error));
             }
-            self.dirty = true;
+            if edit {
+                let by = origin_label(origin);
+                if let Err(error) = self.save(self.revision + 1, &by).await {
+                    self.document = before;
+                    return Err(error);
+                }
+                info!(
+                    "planning du chauffage : climat.{service} par {by} (révision {})",
+                    self.revision
+                );
+            } else {
+                self.dirty = true;
+            }
         }
         for (name, data) in events {
             self.fire_attributes(&name, data);
