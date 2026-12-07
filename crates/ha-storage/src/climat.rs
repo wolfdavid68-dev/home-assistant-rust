@@ -89,10 +89,19 @@ mod tests {
         // Une écriture qui se croyait à la révision 1 est refusée.
         assert!(!store.save_climat("{\"a\":2}", 1, 2, "alice").await.unwrap());
         // Un enregistrement sans changement de révision (forçage).
-        assert!(store.save_climat("{\"a\":3}", 2, 2, "climat").await.unwrap());
+        assert!(
+            store
+                .save_climat("{\"a\":3}", 2, 2, "climat")
+                .await
+                .unwrap()
+        );
         let saved = store.climat().await.unwrap().unwrap();
         assert_eq!(
-            (saved.document.as_str(), saved.revision, saved.updated_by.as_str()),
+            (
+                saved.document.as_str(),
+                saved.revision,
+                saved.updated_by.as_str()
+            ),
             ("{\"a\":3}", 2, "climat")
         );
     }
