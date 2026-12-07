@@ -314,7 +314,10 @@ fn outdoor_sensor(
 /// La plage d'humidité (%) à la température `t` (°C).
 #[must_use]
 pub fn humidity_range_at(settings: &ZoneSettings, t: f64) -> (f64, f64) {
-    let (tmin, tmax) = (settings.temperature_range.min, settings.temperature_range.max);
+    let (tmin, tmax) = (
+        settings.temperature_range.min,
+        settings.temperature_range.max,
+    );
     match settings.comfort_model {
         ComfortModel::Simple => (settings.humidity_range.min, settings.humidity_range.max),
         ComfortModel::TemperatureAware => {
@@ -349,7 +352,10 @@ pub fn humidity_range_at(settings: &ZoneSettings, t: f64) -> (f64, f64) {
 /// La géométrie de la zone de confort : réglages, points du graphique et
 /// plage effective à `t`.
 fn comfort_zone(settings: &ZoneSettings, t: Option<f64>) -> Value {
-    let (tmin, tmax) = (settings.temperature_range.min, settings.temperature_range.max);
+    let (tmin, tmax) = (
+        settings.temperature_range.min,
+        settings.temperature_range.max,
+    );
     let points: Vec<Value> = match settings.comfort_model {
         ComfortModel::Guided => (0..17)
             .map(|i| {
@@ -425,7 +431,12 @@ impl Comparison {
     }
 
     fn semantic(&self) -> Value {
-        json!([self.availability, self.effect, self.potential, self.blocked_by])
+        json!([
+            self.availability,
+            self.effect,
+            self.potential,
+            self.blocked_by
+        ])
     }
 }
 
@@ -504,7 +515,10 @@ fn compare(
         humidity: settings.ventilation.humidity_threshold,
         absolute: settings.ventilation.absolute_humidity_threshold,
     };
-    let (tmin, tmax) = (settings.temperature_range.min, settings.temperature_range.max);
+    let (tmin, tmax) = (
+        settings.temperature_range.min,
+        settings.temperature_range.max,
+    );
 
     // Température.
     let mut temperature = Comparison::new(combined(&[indoor_t, out_t]));
@@ -518,8 +532,8 @@ fn compare(
         } else {
             "similar"
         });
-        let closer =
-            formulas::range_distance(outside, tmin, tmax) < formulas::range_distance(inside, tmin, tmax);
+        let closer = formulas::range_distance(outside, tmin, tmax)
+            < formulas::range_distance(inside, tmin, tmax);
         if inside > tmax && delta <= -th.temperature && closer {
             temperature.potential = Some("cooling");
         } else if inside < tmin && delta >= th.temperature && closer {
@@ -535,7 +549,10 @@ fn compare(
     });
     let mut humidity_known: Option<(f64, f64, f64, f64)> = None;
     if humidity.availability == Availability::Current {
-        let (inside_t, inside_h) = (indoor_t.value().unwrap_or(f64::NAN), indoor_h.value().unwrap_or(f64::NAN));
+        let (inside_t, inside_h) = (
+            indoor_t.value().unwrap_or(f64::NAN),
+            indoor_h.value().unwrap_or(f64::NAN),
+        );
         let ah_out = out_ah.value().unwrap_or(f64::NAN);
         let ah_in = indoor_ah.value().unwrap_or(f64::NAN);
         match formulas::humidity_from_absolute(inside_t, ah_out) {
@@ -546,13 +563,14 @@ fn compare(
                 humidity.absolute_humidity_delta = Some(round2(absolute_delta));
                 humidity.equivalent_indoor_relative_humidity = Some(round2(projected));
                 humidity.equivalent_indoor_relative_humidity_delta = Some(round2(delta));
-                humidity.effect = Some(if delta <= -th.humidity && absolute_delta <= -th.absolute {
-                    "drier"
-                } else if delta >= th.humidity && absolute_delta >= th.absolute {
-                    "more_humid"
-                } else {
-                    "similar"
-                });
+                humidity.effect =
+                    Some(if delta <= -th.humidity && absolute_delta <= -th.absolute {
+                        "drier"
+                    } else if delta >= th.humidity && absolute_delta >= th.absolute {
+                        "more_humid"
+                    } else {
+                        "similar"
+                    });
                 humidity_known = Some((inside_h, projected, delta, absolute_delta));
                 let (hmin, hmax) = humidity_range_at(settings, inside_t);
                 let closer = formulas::range_distance(projected, hmin, hmax)
@@ -591,7 +609,8 @@ fn compare(
     if humidity.potential.is_some()
         && let (Some(inside), Some(outside)) = (indoor_t.value(), out_t.value())
         && (outside - inside).abs() >= th.temperature
-        && formulas::range_distance(outside, tmin, tmax) > formulas::range_distance(inside, tmin, tmax)
+        && formulas::range_distance(outside, tmin, tmax)
+            > formulas::range_distance(inside, tmin, tmax)
     {
         humidity.blocked_by = vec!["temperature"];
     }
@@ -626,7 +645,12 @@ impl VentilationOpportunity {
     }
 
     fn semantic(&self) -> Value {
-        json!([self.state, self.evaluation_scope, self.potential_effects, self.blocked_by])
+        json!([
+            self.state,
+            self.evaluation_scope,
+            self.potential_effects,
+            self.blocked_by
+        ])
     }
 }
 
@@ -771,7 +795,10 @@ fn condition_of(t: Option<Position>, h: Option<Position>) -> &'static str {
     }
 }
 
-#[allow(clippy::too_many_arguments, reason = "états, réglages et délais de lecture")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "états, réglages et délais de lecture"
+)]
 fn derived_metric(
     states: &dyn States,
     settings: &ZoneSettings,
@@ -852,11 +879,7 @@ fn issue_codes(name: &str, metric: &Metric) -> Vec<String> {
     issues
 }
 
-fn range_summary(
-    temperature: &Metric,
-    humidity: &Metric,
-    humidex: Option<&Metric>,
-) -> Value {
+fn range_summary(temperature: &Metric, humidity: &Metric, humidex: Option<&Metric>) -> Value {
     let temperature_position = temperature.position;
     let humidity_position = humidity.position;
     let humidex_availability = humidex.map(|m| m.availability);
@@ -940,7 +963,10 @@ pub fn assess(
         None => Metric::new(Availability::NotMonitored),
     };
 
-    let (tmin, tmax) = (settings.temperature_range.min, settings.temperature_range.max);
+    let (tmin, tmax) = (
+        settings.temperature_range.min,
+        settings.temperature_range.max,
+    );
     let temperature_position = temperature
         .value()
         .map(|t| formulas::position(t, tmin, tmax));
@@ -949,7 +975,9 @@ pub fn assess(
 
     // Humidité : plage au niveau de la température mesurée (au milieu de la
     // plage de température sans mesure).
-    let reference_t = temperature.value().unwrap_or_else(|| f64::midpoint(tmin, tmax));
+    let reference_t = temperature
+        .value()
+        .unwrap_or_else(|| f64::midpoint(tmin, tmax));
     let (hmin, hmax) = humidity_range_at(settings, reference_t);
     let humidity_position = humidity.value().map(|h| formulas::position(h, hmin, hmax));
     humidity.position = humidity_position.map(Position::as_str);
@@ -1061,7 +1089,10 @@ pub fn assess(
             settings,
         );
         let mut issues = Vec::new();
-        for (name, metric) in [("outdoor_temperature", &out_t), ("outdoor_humidity", &out_h)] {
+        for (name, metric) in [
+            ("outdoor_temperature", &out_t),
+            ("outdoor_humidity", &out_h),
+        ] {
             issues.extend(issue_codes(name, metric));
         }
         let usable = [&out_t, &out_h]
@@ -1193,8 +1224,8 @@ fn ventilation(
         return result;
     }
     let outside_t = out.temperature.value.unwrap_or(f64::NAN);
-    let temperature_inside = (settings.temperature_range.min..=settings.temperature_range.max)
-        .contains(&outside_t);
+    let temperature_inside =
+        (settings.temperature_range.min..=settings.temperature_range.max).contains(&outside_t);
     let humidity_inside = if humidity_monitored && outdoor_humidity_configured {
         let (hmin, hmax) = humidity_range_at(settings, outside_t);
         (hmin..=hmax).contains(&out.humidity.value.unwrap_or(f64::NAN))
@@ -1226,7 +1257,11 @@ fn insights(
         list.push(Insight {
             code: format!("co2_{level}"),
             kind: "context",
-            tone: if level == "poor" { "critical" } else { "attention" },
+            tone: if level == "poor" {
+                "critical"
+            } else {
+                "attention"
+            },
             metrics: vec!["co2"],
         });
     }
@@ -1285,7 +1320,10 @@ impl Assessment {
                 o.data_issues,
                 o.temperature.semantic(),
                 o.humidity.semantic(),
-                o.comparison.iter().map(|(k, c)| (k, c.semantic())).collect::<BTreeMap<_, _>>(),
+                o.comparison
+                    .iter()
+                    .map(|(k, c)| (k, c.semantic()))
+                    .collect::<BTreeMap<_, _>>(),
             ])
         });
         let zone = &self.comfort_zone;
@@ -1330,9 +1368,10 @@ mod tests {
     /// par l'appareil) et des sondes.
     fn world(temperature: f64, humidity: f64, sensors: &[(&str, &str, Value)]) -> Core {
         let core = Core::new();
-        let attributes = match json!({"current_temperature": temperature, "current_humidity": humidity}) {
-            Value::Object(map) => map,
-            _ => unreachable!(),
+        let Value::Object(attributes) =
+            json!({"current_temperature": temperature, "current_humidity": humidity})
+        else {
+            unreachable!()
         };
         core.states
             .set(EntityId::new(ZONE).unwrap(), "heat", attributes)
@@ -1418,12 +1457,22 @@ mod tests {
         assert_eq!(a.data_quality, "unavailable");
         // Humidité seule.
         assert_eq!(condition_of(None, Some(Position::Above)), "humid");
-        assert_eq!(condition_of(None, Some(Position::Within)), "humidity_comfortable");
+        assert_eq!(
+            condition_of(None, Some(Position::Within)),
+            "humidity_comfortable"
+        );
     }
 
     #[test]
     fn a_chosen_sensor_wins_over_the_climate_attribute() {
-        let core = world(30.0, 80.0, &[("sensor.salon_t", "21.5", json!({})), ("sensor.salon_h", "45", json!({}))]);
+        let core = world(
+            30.0,
+            80.0,
+            &[
+                ("sensor.salon_t", "21.5", json!({})),
+                ("sensor.salon_h", "45", json!({})),
+            ],
+        );
         let settings = ZoneSettings {
             temperature_entity: Some("sensor.salon_t".into()),
             humidity_entity: Some("sensor.salon_h".into()),
@@ -1433,7 +1482,7 @@ mod tests {
         assert_eq!(a.condition, "comfortable");
         assert_eq!(a.temperature.source, Some("sensor"));
         assert_eq!(a.data_quality, "complete");
-        assert!(a.data_issues.is_empty());
+        assert_eq!(a.data_issues, Vec::<String>::new());
     }
 
     #[test]
@@ -1460,7 +1509,11 @@ mod tests {
         // Sans repli possible, elle reste « périmée ».
         let core = Core::new();
         core.states
-            .set(EntityId::new("sensor.salon_t").unwrap(), "19", ha_core::Attributes::new())
+            .set(
+                EntityId::new("sensor.salon_t").unwrap(),
+                "19",
+                ha_core::Attributes::new(),
+            )
             .unwrap();
         let a = assess(&core.states, later, &[], &settings);
         assert_eq!(a.temperature.availability, Availability::Stale);
@@ -1484,11 +1537,15 @@ mod tests {
 
     #[test]
     fn invalid_readings_are_flagged() {
-        let core = world(22.0, 50.0, &[
-            ("sensor.t", "abc", json!({})),
-            ("sensor.h", "140", json!({})),
-            ("sensor.c", "900", json!({"unit_of_measurement": "ppb"})),
-        ]);
+        let core = world(
+            22.0,
+            50.0,
+            &[
+                ("sensor.t", "abc", json!({})),
+                ("sensor.h", "140", json!({})),
+                ("sensor.c", "900", json!({"unit_of_measurement": "ppb"})),
+            ],
+        );
         let settings = ZoneSettings {
             temperature_entity: Some("sensor.t".into()),
             humidity_entity: Some("sensor.h".into()),
@@ -1525,8 +1582,17 @@ mod tests {
 
     #[test]
     fn co2_thresholds_are_inclusive() {
-        for (ppm, expected) in [("999", "good"), ("1000", "elevated"), ("1499", "elevated"), ("1500", "poor")] {
-            let core = world(22.0, 50.0, &[("sensor.c", ppm, json!({"unit_of_measurement": "ppm"}))]);
+        for (ppm, expected) in [
+            ("999", "good"),
+            ("1000", "elevated"),
+            ("1499", "elevated"),
+            ("1500", "poor"),
+        ] {
+            let core = world(
+                22.0,
+                50.0,
+                &[("sensor.c", ppm, json!({"unit_of_measurement": "ppm"}))],
+            );
             let settings = ZoneSettings {
                 co2_entity: Some("sensor.c".into()),
                 ..on()
@@ -1557,7 +1623,11 @@ mod tests {
         assert_eq!(humidity_range_at(&aware, 20.0), (45.0, 65.0));
         assert_eq!(humidity_range_at(&aware, 24.0), (35.0, 55.0));
         assert_eq!(humidity_range_at(&aware, 22.0), (40.0, 60.0));
-        assert_eq!(humidity_range_at(&aware, 10.0), (45.0, 65.0), "pas d'extrapolation");
+        assert_eq!(
+            humidity_range_at(&aware, 10.0),
+            (45.0, 65.0),
+            "pas d'extrapolation"
+        );
         assert_eq!(humidity_range_at(&aware, 35.0), (35.0, 55.0));
         // Guidé : pression de vapeur constante depuis 22 °C.
         let guided = ZoneSettings {
@@ -1570,8 +1640,14 @@ mod tests {
         let (cold_low, cold_high) = humidity_range_at(&guided, 20.0);
         assert!(cold_low > 40.0 && cold_high > 60.0);
         // Borné à [Tmin, Tmax] (§11.17) : hors plage, la plage de la borne.
-        assert_eq!(humidity_range_at(&guided, 10.0), humidity_range_at(&guided, 20.0));
-        assert_eq!(humidity_range_at(&guided, 40.0), humidity_range_at(&guided, 24.0));
+        assert_eq!(
+            humidity_range_at(&guided, 10.0),
+            humidity_range_at(&guided, 20.0)
+        );
+        assert_eq!(
+            humidity_range_at(&guided, 40.0),
+            humidity_range_at(&guided, 24.0)
+        );
         // Le graphique guidé : 17 points.
         let zone = comfort_zone(&guided, Some(22.0));
         assert_eq!(zone["points"].as_array().unwrap().len(), 17);
@@ -1585,7 +1661,10 @@ mod tests {
             ..on()
         };
         // 62 % : dans la plage à 20 °C (45–65), trop humide à 24 °C (35–55).
-        assert_eq!(run(&world(20.0, 62.0, &[]), &aware).condition, "comfortable");
+        assert_eq!(
+            run(&world(20.0, 62.0, &[]), &aware).condition,
+            "comfortable"
+        );
         assert_eq!(run(&world(24.0, 62.0, &[]), &aware).condition, "humid");
     }
 
@@ -1641,7 +1720,11 @@ mod tests {
         ]
     }
 
-    fn ventilation_for(indoor: (f64, f64), out: (&str, &str), settings: &ZoneSettings) -> Assessment {
+    fn ventilation_for(
+        indoor: (f64, f64),
+        out: (&str, &str),
+        settings: &ZoneSettings,
+    ) -> Assessment {
         let owned = outside(out.0, out.1);
         let sensors: Vec<(&str, &str, Value)> = owned
             .iter()
@@ -1658,9 +1741,17 @@ mod tests {
         assert_eq!(a.ventilation_opportunity.state, "already_comfortable");
         // Chaud dedans, extérieur dans la zone de confort : le confort est possible.
         let a = ventilation_for((27.0, 55.0), ("22", "55"), &settings);
-        assert_eq!(a.ventilation_opportunity.state, "comfort_possible", "{:?}", a.ventilation_opportunity);
+        assert_eq!(
+            a.ventilation_opportunity.state, "comfort_possible",
+            "{:?}",
+            a.ventilation_opportunity
+        );
         assert_eq!(a.ventilation_opportunity.potential_effects, vec!["cooling"]);
-        assert!(a.insights.iter().any(|i| i.code == "ventilation_may_help_cool"));
+        assert!(
+            a.insights
+                .iter()
+                .any(|i| i.code == "ventilation_may_help_cool")
+        );
         // Extérieur plus frais mais encore hors zone : ça peut aider.
         let a = ventilation_for((27.0, 55.0), ("26", "55"), &settings);
         assert_eq!(a.ventilation_opportunity.state, "may_help");
@@ -1672,8 +1763,15 @@ mod tests {
         let a = ventilation_for((27.0, 50.0), ("18", "50"), &settings);
         assert_eq!(a.ventilation_opportunity.state, "trade_off");
         assert_eq!(a.ventilation_opportunity.blocked_by, vec!["humidity"]);
-        assert!(a.insights.iter().any(|i| i.code == "ventilation_has_tradeoff"));
-        assert_eq!(a.outdoor.as_ref().unwrap().comparison["temperature"].effect, Some("cooler"));
+        assert!(
+            a.insights
+                .iter()
+                .any(|i| i.code == "ventilation_has_tradeoff")
+        );
+        assert_eq!(
+            a.outdoor.as_ref().unwrap().comparison["temperature"].effect,
+            Some("cooler")
+        );
     }
 
     #[test]
@@ -1685,7 +1783,11 @@ mod tests {
         assert_eq!(humidity.effect, Some("drier"));
         assert_eq!(humidity.potential, Some("drying"));
         assert_eq!(a.ventilation_opportunity.potential_effects, vec!["drying"]);
-        assert!(a.insights.iter().any(|i| i.code == "ventilation_may_help_reduce_humidity"));
+        assert!(
+            a.insights
+                .iter()
+                .any(|i| i.code == "ventilation_may_help_reduce_humidity")
+        );
     }
 
     #[test]
@@ -1694,10 +1796,16 @@ mod tests {
         // Sondes extérieures absentes.
         let a = run(&world(27.0, 55.0, &[]), &settings);
         assert_eq!(a.ventilation_opportunity.state, "unavailable");
-        assert_eq!(a.ventilation_opportunity.reason, "outdoor_temperature_unavailable");
+        assert_eq!(
+            a.ventilation_opportunity.reason,
+            "outdoor_temperature_unavailable"
+        );
         // Comparaison éteinte.
         let a = run(&world(27.0, 55.0, &[]), &on());
-        assert_eq!(a.ventilation_opportunity.reason, "outdoor_comparison_disabled");
+        assert_eq!(
+            a.ventilation_opportunity.reason,
+            "outdoor_comparison_disabled"
+        );
         // Température seule quand l'humidité extérieure n'est pas suivie.
         let settings = ZoneSettings {
             outdoor: Outdoor {
@@ -1709,21 +1817,38 @@ mod tests {
         };
         let core = world(27.0, 55.0, &[("sensor.dehors_t", "22", json!({}))]);
         let a = run(&core, &settings);
-        assert_eq!(a.ventilation_opportunity.evaluation_scope, Some("temperature_only"));
+        assert_eq!(
+            a.ventilation_opportunity.evaluation_scope,
+            Some("temperature_only")
+        );
         assert_eq!(a.ventilation_opportunity.state, "may_help");
-        assert_eq!(a.ventilation_opportunity.reason, "outdoor_humidity_not_configured");
+        assert_eq!(
+            a.ventilation_opportunity.reason,
+            "outdoor_humidity_not_configured"
+        );
     }
 
     #[test]
     fn the_semantic_key_ignores_numbers_but_not_meaning() {
         let settings = outdoor_settings();
-        let key = |indoor: (f64, f64), out: (&str, &str)| ventilation_for(indoor, out, &settings).semantic_key();
+        let key = |indoor: (f64, f64), out: (&str, &str)| {
+            ventilation_for(indoor, out, &settings).semantic_key()
+        };
         // Des valeurs qui bougent sans changer le sens : même clé.
-        assert_eq!(key((22.0, 50.0), ("10", "50")), key((22.4, 52.0), ("11", "48")));
+        assert_eq!(
+            key((22.0, 50.0), ("10", "50")),
+            key((22.4, 52.0), ("11", "48"))
+        );
         // Passer de confortable à chaud : la clé change.
-        assert_ne!(key((22.0, 50.0), ("10", "50")), key((26.0, 50.0), ("10", "50")));
+        assert_ne!(
+            key((22.0, 50.0), ("10", "50")),
+            key((26.0, 50.0), ("10", "50"))
+        );
         // Même condition, mais l'extérieur change le conseil.
-        assert_ne!(key((27.0, 55.0), ("22", "55")), key((27.0, 55.0), ("26", "55")));
+        assert_ne!(
+            key((27.0, 55.0), ("22", "55")),
+            key((27.0, 55.0), ("26", "55"))
+        );
     }
 
     #[test]
@@ -1740,9 +1865,15 @@ mod tests {
         );
         assert_eq!(a.semantic_key(), b.semantic_key());
         let wider = ZoneSettings {
-            temperature_range: Range { min: 19.0, max: 24.0 },
+            temperature_range: Range {
+                min: 19.0,
+                max: 24.0,
+            },
             ..guided
         };
-        assert_ne!(a.semantic_key(), run(&world(21.0, 50.0, &[]), &wider).semantic_key());
+        assert_ne!(
+            a.semantic_key(),
+            run(&world(21.0, 50.0, &[]), &wider).semantic_key()
+        );
     }
 }

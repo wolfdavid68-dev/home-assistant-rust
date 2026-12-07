@@ -237,7 +237,8 @@ impl Extension for Diagnostics {
         }
         // Une zone retirée n'a plus d'état d'envoi.
         let document = &ctx.document;
-        self.deliveries.retain(|zone, _| document.zones.contains_key(zone));
+        self.deliveries
+            .retain(|zone, _| document.zones.contains_key(zone));
         self.refresh(ctx);
     }
 
@@ -366,5 +367,44 @@ fn applied_entry(now: Timestamp, zone: &str, intent: &Intent, source: &str) -> E
         entity_id: None,
         code: None,
         data: json!({"label": intent.label(), "source": source}),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(n: usize) -> Entry {
+        Entry {
+            at: Timestamp::UNIX_EPOCH,
+            kind: "delivery",
+            category: "delivery",
+            severity: None,
+            zone: None,
+            entity_id: None,
+            code: None,
+            data: json!({"n": n}),
+        }
+    }
+
+    #[test]
+    fn the_history_keeps_the_hundred_latest_most_recent_first() {
+        let mut diagnostics = Diagnostics::default();
+        for n in 0..130 {
+            diagnostics.push(entry(n));
+        }
+        assert_eq!(diagnostics.history.len(), HISTORY_LIMIT);
+        assert_eq!(diagnostics.history.front().unwrap().data["n"], 129);
+        assert_eq!(diagnostics.history.back().unwrap().data["n"], 30);
+    }
+
+    #[test]
+    fn the_startup_grace_is_two_minutes() {
+        let mut diagnostics = Diagnostics::default();
+        let start = Timestamp::UNIX_EPOCH;
+        assert!(!diagnostics.quiet(start), "sans démarrage, rien n'est tu");
+        diagnostics.started = Some(start);
+        assert!(diagnostics.quiet(start.checked_add(SignedDuration::from_secs(119)).unwrap()));
+        assert!(!diagnostics.quiet(start.checked_add(SignedDuration::from_secs(120)).unwrap()));
     }
 }

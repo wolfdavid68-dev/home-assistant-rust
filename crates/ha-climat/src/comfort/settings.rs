@@ -233,14 +233,17 @@ impl ZoneSettings {
     pub fn validate(&self) -> Result<(), String> {
         self.temperature_range
             .check("plage de température", 0.0, 50.0)?;
-        self.humidity_range
-            .check("plage d'humidité", 0.0, 100.0)?;
-        self.temperature_aware
-            .at_temperature_min
-            .check("humidité à la température minimale", 0.0, 100.0)?;
-        self.temperature_aware
-            .at_temperature_max
-            .check("humidité à la température maximale", 0.0, 100.0)?;
+        self.humidity_range.check("plage d'humidité", 0.0, 100.0)?;
+        self.temperature_aware.at_temperature_min.check(
+            "humidité à la température minimale",
+            0.0,
+            100.0,
+        )?;
+        self.temperature_aware.at_temperature_max.check(
+            "humidité à la température maximale",
+            0.0,
+            100.0,
+        )?;
         if !(400.0..=10_000.0).contains(&self.co2_attention)
             || !(400.0..=10_000.0).contains(&self.co2_poor)
         {
@@ -270,7 +273,10 @@ impl ZoneSettings {
         entity("sonde de température", self.temperature_entity.as_ref())?;
         entity("sonde d'humidité", self.humidity_entity.as_ref())?;
         entity("sonde de CO2", self.co2_entity.as_ref())?;
-        entity("température extérieure", self.outdoor.temperature_entity.as_ref())?;
+        entity(
+            "température extérieure",
+            self.outdoor.temperature_entity.as_ref(),
+        )?;
         entity("humidité extérieure", self.outdoor.humidity_entity.as_ref())?;
         for (label, derived) in [
             ("point de rosée", &self.derived.dew_point),
@@ -306,7 +312,10 @@ mod tests {
         let s = ZoneSettings::default();
         s.validate().unwrap();
         assert!(!s.enabled);
-        assert_eq!((s.temperature_range.min, s.temperature_range.max), (20.0, 24.0));
+        assert_eq!(
+            (s.temperature_range.min, s.temperature_range.max),
+            (20.0, 24.0)
+        );
         assert_eq!((s.humidity_range.min, s.humidity_range.max), (40.0, 60.0));
         assert_eq!((s.co2_attention, s.co2_poor), (1000.0, 1500.0));
         assert_eq!(s.stale_after_minutes, 120);
@@ -316,7 +325,10 @@ mod tests {
     fn out_of_bounds_values_are_refused() {
         let broken = [
             ZoneSettings {
-                temperature_range: Range { min: 24.0, max: 20.0 },
+                temperature_range: Range {
+                    min: 24.0,
+                    max: 20.0,
+                },
                 ..ZoneSettings::default()
             },
             ZoneSettings {

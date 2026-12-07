@@ -59,12 +59,7 @@ pub const Comfort: Comfort = Comfort {
 };
 
 fn zone_assessment(ctx: &Ctx<'_>, zone: &str, settings: &ZoneSettings) -> Assessment {
-    assess(
-        ctx.states,
-        ctx.now,
-        &ctx.document.members(zone),
-        settings,
-    )
+    assess(ctx.states, ctx.now, &ctx.document.members(zone), settings)
 }
 
 fn attributes(value: Value) -> Attributes {

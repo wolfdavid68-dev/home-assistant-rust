@@ -293,7 +293,9 @@ fn zone_issues(
                     "control",
                     Some(zone),
                     Some(target),
-                    format!("Le bloc du {weekday} à {start} ne convient pas à « {target} » : {error}."),
+                    format!(
+                        "Le bloc du {weekday} à {start} ne convient pas à « {target} » : {error}."
+                    ),
                 );
                 found.data = json!({"weekday": weekday, "start": start, "reason": error});
                 out.push(found);
@@ -378,5 +380,250 @@ pub fn status(issues: &[Issue]) -> &'static str {
         "ok"
     } else {
         "warning"
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::comfort::ZoneSettings;
+    use crate::model::{Block, BlockConfig, Document, Zone};
+    use crate::time::Hm;
+    use ha_core::{Core, EntityId};
+    use jiff::Timestamp;
+    use jiff::tz::TimeZone;
+
+    fn zone_with_blocks(presets: &[&str]) -> Zone {
+        let mut zone = Zone::default();
+        for (i, preset) in presets.iter().enumerate() {
+            let start = Hm::new(6 + u8::try_from(i).unwrap(), 0).unwrap();
+            zone.schedule
+                .monday
+                .blocks
+                .push(Block::new(start, BlockConfig::preset(preset)));
+        }
+        zone
+    }
+
+    fn device(core: &Core, id: &str, state: &str, attributes: serde_json::Value) {
+        let attributes = match attributes {
+            serde_json::Value::Object(map) => map,
+            _ => ha_core::Attributes::new(),
+        };
+        core.states
+            .set(EntityId::new(id).unwrap(), state, attributes)
+            .unwrap();
+    }
+
+    fn somfy(core: &Core, id: &str) {
+        device(
+            core,
+            id,
+            "heat",
+            json!({"hvac_modes": ["off", "heat"], "preset_modes": ["confort", "eco"],
+                   "min_temp": 7, "max_temp": 30}),
+        );
+    }
+
+    fn found(
+        document: &Document,
+        core: &Core,
+        deliveries: &BTreeMap<String, Status>,
+    ) -> Vec<Issue> {
+        let tz = TimeZone::UTC;
+        let ctx = Ctx {
+            document,
+            now: Timestamp::now(),
+            tz: &tz,
+            states: &core.states,
+        };
+        detect(&ctx, deliveries)
+    }
+
+    fn codes(issues: &[Issue]) -> Vec<&str> {
+        issues.iter().map(|i| i.code.as_str()).collect()
+    }
+
+    #[test]
+    fn a_healthy_zone_has_no_issue() {
+        let core = Core::new();
+        somfy(&core, "climate.rdc");
+        let mut document = Document::default();
+        document
+            .zones
+            .insert("climate.rdc".into(), zone_with_blocks(&["confort", "eco"]));
+        let issues = found(&document, &core, &BTreeMap::new());
+        assert!(issues.is_empty(), "{issues:?}");
+        assert_eq!(status(&issues), "ok");
+    }
+
+    #[test]
+    fn device_problems_have_the_right_severity() {
+        let mut document = Document::default();
+        for zone in [
+            "climate.absent",
+            "climate.hs",
+            "climate.inconnu",
+            "climate.muet",
+        ] {
+            document
+                .zones
+                .insert(zone.into(), zone_with_blocks(&["confort"]));
+        }
+        let core = Core::new();
+        device(&core, "climate.hs", "unavailable", json!({}));
+        device(&core, "climate.inconnu", "unknown", json!({}));
+        // Un appareil qui ne publie ni modes ni bornes.
+        device(&core, "climate.muet", "heat", json!({}));
+        let issues = found(&document, &core, &BTreeMap::new());
+        let of = |zone: &str| -> Vec<(&str, Severity)> {
+            issues
+                .iter()
+                .filter(|i| i.zone.as_deref() == Some(zone))
+                .map(|i| (i.code.as_str(), i.severity))
+                .collect()
+        };
+        assert_eq!(
+            of("climate.absent"),
+            vec![("entity_missing", Severity::Error)]
+        );
+        assert_eq!(
+            of("climate.hs"),
+            vec![("entity_unavailable", Severity::Warning)]
+        );
+        assert_eq!(
+            of("climate.inconnu"),
+            vec![("entity_unknown", Severity::Warning)]
+        );
+        assert_eq!(
+            of("climate.muet"),
+            // Sans modes ni préréglages publiés, le bloc « confort » est refusé aussi.
+            vec![
+                ("block_invalid_for_device", Severity::Warning),
+                ("hvac_modes_not_reported", Severity::Warning)
+            ]
+        );
+        assert_eq!(status(&issues), "error");
+        // Les erreurs d'abord.
+        assert_eq!(issues[0].severity, Severity::Error);
+    }
+
+    #[test]
+    fn a_block_the_device_does_not_understand_is_a_warning() {
+        let core = Core::new();
+        somfy(&core, "climate.rdc");
+        let mut document = Document::default();
+        document.zones.insert(
+            "climate.rdc".into(),
+            zone_with_blocks(&["confort", "vacances"]),
+        );
+        let issues = found(&document, &core, &BTreeMap::new());
+        assert_eq!(codes(&issues), vec!["block_invalid_for_device"]);
+        assert_eq!(issues[0].severity, Severity::Warning);
+        assert_eq!(issues[0].data["weekday"], "monday");
+        assert_eq!(issues[0].data["start"], "07:00");
+        assert_eq!(issues[0].entity_id.as_deref(), Some("climate.rdc"));
+    }
+
+    #[test]
+    fn an_empty_schedule_is_a_warning_but_a_disabled_zone_is_ignored() {
+        let core = Core::new();
+        somfy(&core, "climate.rdc");
+        somfy(&core, "climate.etage");
+        let mut document = Document::default();
+        document.zones.insert("climate.rdc".into(), Zone::default());
+        document.zones.insert(
+            "climate.etage".into(),
+            Zone {
+                enabled: false,
+                ..Zone::default()
+            },
+        );
+        let issues = found(&document, &core, &BTreeMap::new());
+        assert_eq!(codes(&issues), vec!["schedule_empty"]);
+        assert_eq!(issues[0].zone.as_deref(), Some("climate.rdc"));
+    }
+
+    #[test]
+    fn delivery_states_map_to_issues() {
+        let core = Core::new();
+        somfy(&core, "climate.rdc");
+        let mut document = Document::default();
+        document
+            .zones
+            .insert("climate.rdc".into(), zone_with_blocks(&["confort"]));
+        let with = |status| BTreeMap::from([("climate.rdc".to_owned(), status)]);
+        let expect = [
+            (
+                Status::Exhausted,
+                Some(("delivery_exhausted", Severity::Error)),
+            ),
+            (
+                Status::InvalidIntent,
+                Some(("delivery_invalid_intent", Severity::Error)),
+            ),
+            (Status::Failed, Some(("delivery_failed", Severity::Warning))),
+            (
+                Status::Retrying,
+                Some(("delivery_retrying", Severity::Warning)),
+            ),
+            (
+                Status::Unconfirmed,
+                Some(("delivery_unconfirmed", Severity::Warning)),
+            ),
+            (Status::Success, None),
+            (Status::Recovered, None),
+            (Status::Observing, None),
+            (Status::Idle, None),
+        ];
+        for (delivery, want) in expect {
+            let issues = found(&document, &core, &with(delivery));
+            let got = issues.first().map(|i| (i.code.as_str(), i.severity));
+            assert_eq!(got, want, "{delivery:?}");
+        }
+    }
+
+    #[test]
+    fn unusable_comfort_sensors_are_reported_with_their_purpose() {
+        let core = Core::new();
+        somfy(&core, "climate.rdc");
+        device(&core, "sensor.dehors_t", "unavailable", json!({}));
+        let mut zone = zone_with_blocks(&["confort"]);
+        zone.comfort = ZoneSettings {
+            enabled: true,
+            humidity_entity: Some("sensor.absente".into()),
+            co2_entity: Some("sensor.co2_absente".into()),
+            outdoor: crate::comfort::settings::Outdoor {
+                enabled: true,
+                temperature_entity: Some("sensor.dehors_t".into()),
+                humidity_entity: None,
+            },
+            ..ZoneSettings::default()
+        };
+        let mut document = Document::default();
+        document.zones.insert("climate.rdc".into(), zone);
+        let issues = found(&document, &core, &BTreeMap::new());
+        let mut purposes: Vec<(&str, &str)> = issues
+            .iter()
+            .filter(|i| i.code == "associated_sensor_unavailable")
+            .map(|i| {
+                (
+                    i.purpose.as_deref().unwrap(),
+                    i.entity_id.as_deref().unwrap(),
+                )
+            })
+            .collect();
+        purposes.sort_unstable();
+        assert_eq!(
+            purposes,
+            vec![
+                ("comfort_co2", "sensor.co2_absente"),
+                ("comfort_humidity", "sensor.absente"),
+                ("comfort_outdoor_temperature", "sensor.dehors_t"),
+            ]
+        );
+        assert!(issues.iter().all(|i| i.severity == Severity::Warning));
+        assert!(issues.iter().all(|i| i.category == "comfort"));
+        assert_eq!(status(&issues), "warning");
     }
 }
