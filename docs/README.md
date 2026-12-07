@@ -43,6 +43,7 @@ a besoin.
 - [Étape 14 : Alexa en local](alexa.md)
 - [Étape 82 : la sonnette Ring](sonnette.md)
 - [Étape 16 : le thermostat](thermostat.md)
+- [Étape 107 : le planning du chauffage (zones, profils, modes, confort, diagnostic)](climat.md)
 - [Étape 15 : la météo locale](meteo.md)
 - [Étape 33 : la vigilance Météo-France](vigilance.md)
 - [Étapes 32 et 60 : le compteur Linky, le bilan énergétique et la couleur Tempo](energie.md)
