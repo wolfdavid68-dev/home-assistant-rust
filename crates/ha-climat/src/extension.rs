@@ -293,9 +293,9 @@ pub type Extensions = Vec<Box<dyn Extension>>;
 #[must_use]
 pub fn defaults() -> Extensions {
     vec![
-        Box::new(crate::planned_return::PlannedReturn),
-        Box::new(crate::preheat::Preheat),
-        Box::new(crate::room::Room),
+        Box::new(crate::planned_return::PlannedReturn::default()),
+        Box::new(crate::preheat::Preheat::default()),
+        Box::new(crate::room::Room::default()),
         Box::new(crate::comfort::Comfort),
         Box::new(crate::diagnostics::Diagnostics),
     ]
