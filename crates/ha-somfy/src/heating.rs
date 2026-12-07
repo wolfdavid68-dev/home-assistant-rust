@@ -306,6 +306,11 @@ impl Heating {
     ) -> Option<Order> {
         let url = self.by_entity.get(entity_id)?;
         let tracked = self.by_url.get(url)?;
+        // Les services du planning (`climat.*`, voir `ha-climat`) visent la
+        // zone sans être des ordres pour l'appareil : ce n'est pas une erreur.
+        if domain == "climat" {
+            return None;
+        }
         if domain != "climate" {
             warn!("chauffage : service {domain}.{service} impossible sur {entity_id}");
             return None;
