@@ -21,6 +21,9 @@
 //! | GET | `/api/automations/presets` | Les automatisations toutes prêtes (étape 85) et ce qui est coché |
 //! | PUT | `/api/automations/presets/{name}` | En active une (ou la désactive) avec ses réglages |
 //! | PUT | `/api/automations/{id}/layout` | Place des blocs dans le schéma |
+//! | GET | `/api/climat` | Le planning du chauffage : document, état, prochains blocs |
+//! | POST | `/api/climat/action` | Un service `climat.*` (`{service, entity_id?, data, expected_revision?}`) |
+//! | POST | `/api/climat/preview` | Ce que donnerait ce service, sans rien enregistrer |
 //! | GET / PUT | `/api/home/drawing` | Dessin de la maison (style « plan ») : assemblage |
 //! | GET / PUT / DELETE | `/api/home/images/{name}` | Ses images (fond, calques) |
 //! | GET | `/api/push` | Notifications du navigateur : clé et appareils du compte |
@@ -43,6 +46,7 @@ mod auth;
 mod automations;
 mod cerveau;
 mod cerveau_api;
+mod climat;
 mod confirm;
 mod conversation;
 mod drawing;
@@ -158,6 +162,8 @@ pub struct ApiState {
     /// Le cerveau (Claude), pour les phrases qu'Assist ne comprend pas, si
     /// installé (docs/cerveau.md).
     cerveau: OnceLock<cerveau::Cerveau>,
+    /// Le planning du chauffage, s'il tourne (sinon `/api/climat` répond 503).
+    climat: OnceLock<ha_climat::Handle>,
     shutdown: CancellationToken,
 }
 
@@ -189,6 +195,7 @@ impl ApiState {
             wake: wake::Wake::default(),
             relay: OnceLock::new(),
             cerveau: OnceLock::new(),
+            climat: OnceLock::new(),
             shutdown,
         })
     }
@@ -228,6 +235,11 @@ impl ApiState {
         self.cerveau
             .set(cerveau)
             .map_err(|_| "le cerveau est déjà branché".to_owned())
+    }
+
+    /// Branche le planning du chauffage (`/api/climat`).
+    pub fn set_climat(&self, handle: ha_climat::Handle) {
+        let _ = self.climat.set(handle);
     }
 
     /// Demande l'arrêt du serveur : plus de nouvelles connexions, et les
@@ -307,6 +319,9 @@ pub fn router(state: Arc<ApiState>) -> Router {
         )
         .route("/api/services/{domain}/{service}", post(rest::call_service))
         .route("/api/websocket", get(ws::handler))
+        .route("/api/climat", get(climat::overview))
+        .route("/api/climat/action", post(climat::action))
+        .route("/api/climat/preview", post(climat::preview))
         .route("/api/cerveau", get(cerveau_api::overview))
         .route(
             "/api/cerveau/preferences",

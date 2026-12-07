@@ -32,6 +32,8 @@ pub enum ApiError {
     Unavailable(String),
     /// 504 : l'appareil n'a pas répondu à temps.
     DeviceTimeout(String),
+    /// 409 : la donnée a changé entre-temps (révision périmée).
+    Conflict(String),
 }
 
 impl IntoResponse for ApiError {
@@ -58,6 +60,7 @@ impl IntoResponse for ApiError {
             Self::DeviceRefused(message) => (StatusCode::BAD_GATEWAY, message),
             Self::Unavailable(message) => (StatusCode::SERVICE_UNAVAILABLE, message),
             Self::DeviceTimeout(message) => (StatusCode::GATEWAY_TIMEOUT, message),
+            Self::Conflict(message) => (StatusCode::CONFLICT, message),
             Self::TooManyRequests { retry_after } => {
                 let mut response = (
                     StatusCode::TOO_MANY_REQUESTS,

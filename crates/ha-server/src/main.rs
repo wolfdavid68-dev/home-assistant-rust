@@ -770,6 +770,25 @@ async fn run_server() -> Result<(), Box<dyn Error>> {
     };
     let thermostats = (!thermostat_configs.is_empty())
         .then(|| ha_thermostat::Thermostats::start(thermostat_configs, Arc::clone(&core)));
+    // Le planning du chauffage (crate ha-climat) : après la restauration des
+    // états, pour lire les thermostats. Sans zone, il ne fait rien ; une zone
+    // ajoutée reste en observation tant qu'on ne la passe pas en pilotage.
+    let climat = match ha_climat::Climat::start(
+        Arc::clone(&core),
+        store.clone(),
+        ha_climat::Config::new(jiff::tz::TimeZone::system()),
+    )
+    .await
+    {
+        Ok(climat) => {
+            api_state.set_climat(climat.handle());
+            Some(climat)
+        }
+        Err(error) => {
+            warn!("planning du chauffage : {error}");
+            None
+        }
+    };
     let backups = if let Some(settings) = backup_settings {
         Some(backup::Scheduler::start(
             settings,
@@ -932,6 +951,9 @@ async fn run_server() -> Result<(), Box<dyn Error>> {
     }
     if let Some(backups) = backups {
         backups.stop().await;
+    }
+    if let Some(climat) = climat {
+        climat.stop().await;
     }
     if let Some(thermostats) = thermostats {
         thermostats.stop().await;
