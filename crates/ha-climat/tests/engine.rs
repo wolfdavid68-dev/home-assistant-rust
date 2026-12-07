@@ -882,3 +882,79 @@ async fn preview_changes_nothing() {
     assert_eq!(view["timeline"], json!([]));
     climat.stop().await;
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_room_group_sends_to_all_its_members_or_to_the_selected_one() {
+    let core = Arc::new(Core::new());
+    let clock = Clock::virtual_at(local("2026-12-07 06:14"));
+    for zone in ["climate.rdc", "climate.etage"] {
+        somfy_state(&core, zone, "eco", None);
+    }
+    let orders = devices(&core, clock.clone(), Device::Obeys);
+    let store = Storage::memory();
+    let climat = start(&core, &store, clock).await;
+    let handle = climat.handle();
+    call(
+        &handle,
+        "save_room_group",
+        None,
+        json!({"key": "group.maison", "group": {"name": "Maison", "members": ["climate.rdc", "climate.etage"]}}),
+    )
+    .await
+    .unwrap();
+    call(
+        &handle,
+        "add_zone",
+        Some("group.maison"),
+        json!({"observe_only": false}),
+    )
+    .await
+    .unwrap();
+    // Un service visant un membre vise la zone du groupe.
+    call(
+        &handle,
+        "set_daily_schedule",
+        Some("climate.rdc"),
+        json!({"weekdays": ALL_DAYS, "blocks": [
+            preset_block("06:15", "confort"), preset_block("12:00", "eco"), preset_block("21:30", "eco")]}),
+    )
+    .await
+    .unwrap();
+    tokio::time::sleep(Duration::from_mins(2)).await;
+    let mut targets: Vec<String> = orders
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|o| o.entity.clone())
+        .collect();
+    targets.sort();
+    assert_eq!(targets, ["climate.etage", "climate.rdc"]);
+    assert_eq!(
+        core.states
+            .get(&id("sensor.climat_groupe_maison_envoi"))
+            .unwrap()
+            .state(),
+        "réussi"
+    );
+
+    // Envoi au seul membre choisi.
+    call(
+        &handle,
+        "save_room_group",
+        None,
+        json!({"key": "group.maison", "group": {"name": "Maison", "members": ["climate.rdc", "climate.etage"],
+               "delivery_mode": "selected", "delivery_entity_id": "climate.etage"}}),
+    )
+    .await
+    .unwrap();
+    orders.lock().unwrap().clear();
+    tokio::time::sleep(Duration::from_hours(6)).await;
+    let targets: Vec<String> = orders
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|o| o.entity.clone())
+        .collect();
+    assert_eq!(targets, ["climate.etage"]);
+    climat.stop().await;
+}

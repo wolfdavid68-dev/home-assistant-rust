@@ -296,6 +296,9 @@ impl Climat {
         let (requests, requests_rx) = mpsc::channel(QUEUE);
         let (internal, internal_rx) = mpsc::unbounded_channel();
         let events = core.bus.subscribe();
+        // Les entités d'avant le redémarrage : celles d'une zone retirée
+        // entre-temps disparaîtront à la première publication.
+        let published = core.states.owned_by(DOMAIN).into_iter().collect();
         let engine = Engine {
             core,
             store,
@@ -309,7 +312,7 @@ impl Climat {
             own: VecDeque::new(),
             own_set: HashSet::new(),
             internal,
-            published: BTreeSet::new(),
+            published,
             forced: BTreeMap::new(),
             resolutions: Vec::new(),
             dirty: false,
@@ -638,11 +641,16 @@ impl Engine {
         let Some(runtime) = self.zones.get_mut(zone) else {
             return;
         };
-        let before = runtime.report.status;
+        let previous = runtime.report.clone();
         update(&mut runtime.report);
+        // La date ne change que si quelque chose a changé : sinon l'entité
+        // `_envoi` serait republiée à chaque calcul.
+        if runtime.report == previous {
+            return;
+        }
         runtime.report.updated_at = Some(now);
         let status = runtime.report.status;
-        if status != before {
+        if status != previous.status {
             self.observe_extensions(&Observation::Delivery { zone, status });
         }
     }
