@@ -913,6 +913,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "ha-climat"
+version = "0.1.0"
+dependencies = [
+ "ha-core",
+ "ha-storage",
+ "jiff",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "ha-colis"
 version = "0.1.0"
 dependencies = [
