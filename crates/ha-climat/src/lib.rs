@@ -24,14 +24,21 @@ pub mod capabilities;
 pub mod comfort;
 pub mod delivery;
 pub mod diagnostics;
+pub mod engine;
+pub mod entities;
+pub mod error;
 pub mod extension;
+pub mod manual;
 pub mod model;
 pub mod planned_return;
 pub mod preheat;
 pub mod resolve;
 pub mod room;
+pub mod services;
 pub mod time;
 
+pub use engine::{Climat, Config, Handle, Storage};
+pub use error::ClimatError;
 pub use extension::{Extension, ServiceKind};
 pub use model::Document;
 

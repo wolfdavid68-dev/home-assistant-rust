@@ -130,16 +130,14 @@ impl Capabilities {
                     (false, false) => TargetFormat::Unknown,
                 }
             } else {
-                {
-                    let single = attributes.contains_key("temperature");
-                    let range = attributes.contains_key("target_temp_low")
-                        || attributes.contains_key("target_temp_high");
-                    match (single, range) {
-                        (true, true) => TargetFormat::Mixed,
-                        (true, false) => TargetFormat::Single,
-                        (false, true) => TargetFormat::Range,
-                        (false, false) => TargetFormat::Unknown,
-                    }
+                let single = attributes.contains_key("temperature");
+                let range = attributes.contains_key("target_temp_low")
+                    || attributes.contains_key("target_temp_high");
+                match (single, range) {
+                    (true, true) => TargetFormat::Mixed,
+                    (true, false) => TargetFormat::Single,
+                    (false, true) => TargetFormat::Range,
+                    (false, false) => TargetFormat::Unknown,
                 }
             };
         Self {
