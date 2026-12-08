@@ -575,6 +575,48 @@ async fn a_gesture_on_the_device_becomes_a_manual_adjustment_until_the_next_bloc
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_thermostat_back_on_its_own_schedule_is_put_back_whatever_the_policy() {
+    let core = Arc::new(Core::new());
+    let clock = Clock::virtual_at(local("2026-12-07 12:00"));
+    let (climat, orders, events) = piloted_zone(&core, clock, "until_next_block").await;
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    // Le thermostat repasse sur son programme interne.
+    somfy_state(&core, "climate.rdc", "programme", None);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    let names = event_names(&events);
+    assert!(
+        names.contains(&"external_change_reasserted".to_owned()),
+        "{names:?}"
+    );
+    assert_eq!(
+        core.states
+            .get(&id("sensor.climat_rdc_controle"))
+            .unwrap()
+            .state(),
+        "automatique",
+        "ce n'est pas un réglage manuel"
+    );
+    let sent: Vec<String> = orders
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|o| o.data["preset_mode"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(sent, ["confort"]);
+    // Et « programme » n'entre pas dans un planning.
+    let error = call(
+        &climat.handle(),
+        "set_daily_schedule",
+        Some("climate.rdc"),
+        json!({"weekdays": ALL_DAYS, "blocks": [preset_block("06:15", "programme")]}),
+    )
+    .await
+    .unwrap_err();
+    assert!(error.to_string().contains("programme"), "{error}");
+    climat.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn keep_automatic_puts_the_schedule_back() {
     let core = Arc::new(Core::new());
     let clock = Clock::virtual_at(local("2026-12-07 12:00"));
@@ -956,5 +998,94 @@ async fn a_room_group_sends_to_all_its_members_or_to_the_selected_one() {
         .map(|o| o.entity.clone())
         .collect();
     assert_eq!(targets, ["climate.etage"]);
+    climat.stop().await;
+}
+
+/// Une zone passée en observation pendant qu'un envoi attend son contrôle :
+/// plus rien ne part, pas même un renvoi.
+#[tokio::test(start_paused = true)]
+async fn a_zone_put_in_observation_during_a_delivery_gets_no_resend() {
+    let core = Arc::new(Core::new());
+    let clock = Clock::virtual_at(local("2026-12-07 06:14"));
+    somfy_state(&core, "climate.rdc", "eco", None);
+    let orders = devices(&core, clock.clone(), Device::Deaf);
+    let store = Storage::memory();
+    let climat = start(&core, &store, clock).await;
+    let handle = climat.handle();
+    call(
+        &handle,
+        "add_zone",
+        Some("climate.rdc"),
+        json!({"observe_only": false}),
+    )
+    .await
+    .unwrap();
+    call(
+        &handle,
+        "set_daily_schedule",
+        Some("climate.rdc"),
+        json!({"weekdays": ALL_DAYS, "blocks": [preset_block("06:15", "confort"), preset_block("21:30", "eco")]}),
+    )
+    .await
+    .unwrap();
+    // 6 h 15 vient de passer : l'ordre est parti, son contrôle est à venir.
+    tokio::time::sleep(Duration::from_secs(61)).await;
+    assert_eq!(orders.lock().unwrap().len(), 1, "l'ordre de 6 h 15");
+    call(
+        &handle,
+        "set_zone_options",
+        Some("climate.rdc"),
+        json!({"observe_only": true}),
+    )
+    .await
+    .unwrap();
+    tokio::time::sleep(Duration::from_mins(10)).await;
+    let sent = orders.lock().unwrap().clone();
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    climat.stop().await;
+}
+
+/// Au redémarrage, un thermostat resté sur son propre programme est repris
+/// tout de suite, sans attendre le bloc suivant.
+#[tokio::test(start_paused = true)]
+async fn a_thermostat_on_its_own_schedule_at_startup_is_put_back_at_once() {
+    let core = Arc::new(Core::new());
+    let clock = Clock::virtual_at(local("2026-12-07 12:00"));
+    somfy_state(&core, "climate.rdc", "confort", None);
+    let store = Storage::memory();
+    let climat = start(&core, &store, clock).await;
+    let handle = climat.handle();
+    call(
+        &handle,
+        "add_zone",
+        Some("climate.rdc"),
+        json!({"observe_only": false}),
+    )
+    .await
+    .unwrap();
+    call(
+        &handle,
+        "set_daily_schedule",
+        Some("climate.rdc"),
+        json!({"weekdays": ALL_DAYS, "blocks": [preset_block("06:15", "confort"), preset_block("21:30", "eco")]}),
+    )
+    .await
+    .unwrap();
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    climat.stop().await;
+
+    // Pendant l'arrêt, le thermostat repasse sur son programme.
+    somfy_state(&core, "climate.rdc", "programme", None);
+    let clock = Clock::virtual_at(local("2026-12-07 12:30"));
+    let orders = devices(&core, clock.clone(), Device::Obeys);
+    let climat = start(&core, &store, clock).await;
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    let sent: Vec<String> = orders
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|o| o.data["preset_mode"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(sent, ["confort"]);
     climat.stop().await;
 }

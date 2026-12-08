@@ -181,6 +181,27 @@ pub enum Observation<'a> {
     },
     /// L'état d'envoi d'une zone a changé.
     Delivery { zone: &'a str, status: Status },
+    /// La liste des problèmes signalés par les extensions
+    /// ([`Extension::problems`]) a changé : la voici en entier. Le
+    /// diagnostic s'en sert ; les autres l'ignorent.
+    Problems(&'a [Problem]),
+}
+
+/// Un problème qu'une extension signale au diagnostic (sonde de pièce
+/// muette, retour prévu illisible…). Le même (code, zone, entité) ne
+/// s'annonce qu'une fois.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    /// Code stable, en `snake_case` (`room_sensor_unavailable`…).
+    pub code: String,
+    /// `true` : une erreur ; `false` : un avertissement.
+    pub error: bool,
+    /// Catégorie de l'historique (`availability`, `control`…).
+    pub category: &'static str,
+    pub zone: Option<String>,
+    pub entity_id: Option<String>,
+    /// Phrase pour l'écran.
+    pub message: String,
 }
 
 /// Un service `climat.*` réclamé par une extension.
@@ -256,6 +277,13 @@ pub trait Extension: Send {
         None
     }
 
+    /// Les problèmes que l'extension voit en ce moment. Le moteur les
+    /// relit après chaque [`Extension::observe`] et prévient le diagnostic
+    /// quand la liste change ([`Observation::Problems`]).
+    fn problems(&self, _ctx: &Ctx<'_>) -> Vec<Problem> {
+        Vec::new()
+    }
+
     /// Les services `climat.*` que l'extension traite.
     fn services(&self) -> &'static [ServiceSpec] {
         &[]
@@ -293,10 +321,10 @@ pub type Extensions = Vec<Box<dyn Extension>>;
 #[must_use]
 pub fn defaults() -> Extensions {
     vec![
-        Box::new(crate::planned_return::PlannedReturn),
-        Box::new(crate::preheat::Preheat),
-        Box::new(crate::room::Room),
-        Box::new(crate::comfort::Comfort),
-        Box::new(crate::diagnostics::Diagnostics),
+        Box::new(crate::planned_return::PlannedReturn::default()),
+        Box::new(crate::preheat::Preheat::default()),
+        Box::new(crate::room::Room::default()),
+        Box::new(crate::comfort::Comfort::default()),
+        Box::new(crate::diagnostics::Diagnostics::default()),
     ]
 }

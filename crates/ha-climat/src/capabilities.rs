@@ -9,7 +9,7 @@
 use ha_core::State;
 use serde_json::{Value, json};
 
-use crate::model::{Action, Intent};
+use crate::model::{Action, DEVICE_SCHEDULE_PRESETS, Intent};
 
 /// Bornes par défaut quand l'appareil n'en publie pas (ou des bornes
 /// incohérentes).
@@ -143,7 +143,12 @@ impl Capabilities {
         Self {
             available: !is_unavailable(Some(state)),
             hvac_modes: strings(state, "hvac_modes"),
-            preset_modes: strings(state, "preset_modes"),
+            // Sans le préréglage qui rend la main au programme de l'appareil :
+            // le planning ne le propose pas et le refuse.
+            preset_modes: strings(state, "preset_modes")
+                .into_iter()
+                .filter(|preset| !DEVICE_SCHEDULE_PRESETS.contains(&preset.as_str()))
+                .collect(),
             fan_modes: strings(state, "fan_modes"),
             swing_modes: strings(state, "swing_modes"),
             swing_horizontal_modes: strings(state, "swing_horizontal_modes"),
@@ -324,6 +329,9 @@ mod tests {
         let caps = somfy();
         assert_eq!(caps.format, TargetFormat::Single);
         caps.check(&Intent::preset("eco")).unwrap();
+        // « programme » rend la main au thermostat : ni proposé, ni accepté.
+        assert_eq!(caps.preset_modes, vec!["confort", "eco"]);
+        assert!(caps.check(&Intent::preset("programme")).is_err());
         assert!(
             caps.check(&Intent::preset("nuit"))
                 .unwrap_err()

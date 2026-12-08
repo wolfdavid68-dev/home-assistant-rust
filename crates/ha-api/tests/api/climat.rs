@@ -154,3 +154,49 @@ async fn without_the_engine_the_routes_answer_503() {
     let (status, _) = app.request("GET", "/api/climat", Some(&admin), None).await;
     assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
 }
+
+/// Par `POST /api/services`, les droits sont ceux de `/api/climat/action` :
+/// citer un appareil qu'on a le droit de commander n'ouvre pas l'édition.
+#[tokio::test]
+async fn the_bus_does_not_open_the_schedule_to_those_who_may_not_edit_it() {
+    let (app, climat) = with_climat().await;
+    let admin = app.login().await;
+    let family = app.login_as("famille", ha_auth::Role::Family).await;
+    let guest = app.login_as("visiteur", ha_auth::Role::Guest).await;
+    let (_, body) = app.request("GET", "/api/climat", Some(&admin), None).await;
+    let revision = body["revision"].as_i64().unwrap();
+
+    for (who, path, body) in [
+        // Édition par la famille.
+        (
+            &family,
+            "/api/services/climat/set_settings",
+            json!({"entity_id": "switch.climat_planning", "min_temp": 6}),
+        ),
+        // Geste par un invité, sur un appareil qu'il commande.
+        (
+            &guest,
+            "/api/services/climat/pause",
+            json!({"entity_id": "light.salon"}),
+        ),
+        // Les deux entités du planning ne sont pas des interrupteurs d'invité.
+        (
+            &guest,
+            "/api/services/switch/turn_off",
+            json!({"entity_id": "switch.climat_planning"}),
+        ),
+        (
+            &guest,
+            "/api/services/select/select_option",
+            json!({"entity_id": "select.climat_mode", "option": "Jour"}),
+        ),
+    ] {
+        let (status, answer) = app.request("POST", path, Some(who), Some(body)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{path} → {answer}");
+    }
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    let (_, body) = app.request("GET", "/api/climat", Some(&admin), None).await;
+    assert_eq!(body["revision"].as_i64().unwrap(), revision);
+    assert_eq!(body["state"]["global"]["mode"], "auto");
+    climat.stop().await;
+}

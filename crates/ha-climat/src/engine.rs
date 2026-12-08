@@ -29,9 +29,13 @@ use tracing::{debug, info, warn};
 use crate::capabilities::{Capabilities, is_unavailable};
 use crate::delivery::{self, ANSWERING, Call, QUICK, REPLY_TIMEOUT, Report, Status, Timing};
 use crate::error::ClimatError;
-use crate::extension::{self, Ctx, Extensions, Observation, ObserveCtx, ServiceKind, States};
+use crate::extension::{
+    self, Ctx, Extensions, Observation, ObserveCtx, Problem, ServiceKind, States,
+};
 use crate::manual::{Change, Tracker};
-use crate::model::{Document, ExternalAction, GlobalMode, Intent, PauseAction};
+use crate::model::{
+    DEVICE_SCHEDULE_PRESETS, Document, ExternalAction, GlobalMode, Intent, PauseAction,
+};
 use crate::resolve::{self, Occurrence, Resolution, Source};
 use crate::services::{self, MODE_ENTITY, OneShot, Outcome, PLANNING_ENTITY, ServiceCtx};
 use crate::{DOMAIN, EVENT_TYPE, entities};
@@ -314,6 +318,7 @@ impl Climat {
             internal,
             published,
             forced: BTreeMap::new(),
+            problems: Vec::new(),
             resolutions: Vec::new(),
             dirty: false,
         };
@@ -394,6 +399,9 @@ struct Engine {
     published: BTreeSet<EntityId>,
     /// Zones à renvoyer au prochain calcul, et pourquoi.
     forced: BTreeMap<String, String>,
+    /// Les problèmes signalés par les extensions, tels qu'annoncés au
+    /// diagnostic la dernière fois.
+    problems: Vec<Problem>,
     resolutions: Vec<Resolution>,
     /// Le document a changé sans nouvelle révision : à enregistrer.
     dirty: bool,
@@ -487,10 +495,18 @@ impl Engine {
             states: &self.core.states,
         };
         services::expire(&mut self.document, &ctx, &mut out);
+        // L'état des zones d'abord : une restauration due pendant l'arrêt
+        // (fin d'un coup de chaud) part dès maintenant.
+        for zone in self.document.zones.keys() {
+            self.zones.entry(zone.clone()).or_default();
+        }
         self.absorb(out);
         let resolutions = self.resolve_all();
         let apply = self.document.settings.apply_on_startup;
         for resolution in &resolutions {
+            // Un thermostat resté sur son propre programme est repris tout
+            // de suite, sans attendre le bloc suivant.
+            let apply = apply || self.on_device_schedule(&resolution.zone);
             let runtime = self.zones.entry(resolution.zone.clone()).or_default();
             if apply {
                 self.forced
@@ -501,6 +517,19 @@ impl Engine {
             }
         }
         self.refresh();
+    }
+
+    /// Un appareil de la zone est-il sur son propre programme ?
+    fn on_device_schedule(&self, zone: &str) -> bool {
+        self.document.targets(zone).iter().any(|target| {
+            self.states().state(target).is_some_and(|state| {
+                state
+                    .attributes()
+                    .get("preset_mode")
+                    .and_then(Value::as_str)
+                    .is_some_and(|preset| DEVICE_SCHEDULE_PRESETS.contains(&preset))
+            })
+        })
     }
 
     fn tick(&mut self) {
@@ -793,6 +822,18 @@ impl Engine {
 
     /// Publie les appels de l'envoi en cours, un par un.
     fn pump(&mut self, zone: &str) {
+        // Une zone passée en observation (ou retirée) pendant un envoi : ce
+        // qui restait à partir, renvois compris, ne part pas.
+        if self.document.zones.get(zone).is_none_or(|z| z.observe_only) {
+            if let Some(runtime) = self.zones.get_mut(zone)
+                && runtime.job.take().is_some()
+            {
+                runtime.generation += 1;
+                debug!("{zone} (observation) : envoi en cours abandonné");
+                self.set_report(zone, |report| report.status = Status::Cancelled);
+            }
+            return;
+        }
         loop {
             let Some(job) = self.zones.get_mut(zone).and_then(|z| z.job.as_mut()) else {
                 return;
@@ -1222,6 +1263,27 @@ impl Engine {
         let Some(z) = self.document.zones.get(zone).cloned() else {
             return;
         };
+        // Un thermostat repassé sur son propre programme n'est jamais un
+        // réglage manuel à respecter : quelle que soit la politique, le
+        // planning reprend la main avec le bloc courant.
+        let device_schedule = changes.iter().any(|c| {
+            c.field == "preset_mode"
+                && c.current
+                    .as_str()
+                    .is_some_and(|preset| DEVICE_SCHEDULE_PRESETS.contains(&preset))
+        });
+        if device_schedule {
+            info!("{entity} : repassé sur son propre programme");
+            if resolution.intent.is_some() {
+                self.fire(
+                    "external_change_reasserted",
+                    json!({"zone": zone, "entity_id": entity}),
+                );
+                self.forced
+                    .insert(zone.to_owned(), "external_change_reasserted".into());
+            }
+            return;
+        }
         if let Some(intent) = &resolution.intent {
             if intent.options_only() {
                 // Un bloc « options » : seul un préréglage qu'il impose compte.
@@ -1401,14 +1463,19 @@ impl Engine {
             }
             self.absorb(out);
         } else {
-            self.extension_service(service, entity.as_deref(), &data)?;
+            self.extension_service(&origin, service, entity.as_deref(), &data)
+                .await?;
         }
         self.refresh();
         Ok(self.revision)
     }
 
-    fn extension_service(
+    /// Un service réclamé par une extension. Un service d'édition
+    /// (`ServiceKind::Edit`) qui change le document monte la révision, comme
+    /// ceux du moteur ; les autres sont enregistrés avec la même révision.
+    async fn extension_service(
         &mut self,
+        origin: &Origin,
         service: &str,
         zone: Option<&str>,
         data: &Attributes,
@@ -1420,6 +1487,10 @@ impl Engine {
         else {
             return Err(ClimatError::UnknownService(service.to_owned()));
         };
+        let edit = self.extensions[index]
+            .services()
+            .iter()
+            .any(|s| s.name == service && s.kind == ServiceKind::Edit);
         let zone = zone
             .map(|z| services::zone_key(&self.document, Some(z)))
             .transpose()?;
@@ -1438,7 +1509,19 @@ impl Engine {
                 self.document = before;
                 return Err(ClimatError::Invalid(error));
             }
-            self.dirty = true;
+            if edit {
+                let by = origin_label(origin);
+                if let Err(error) = self.save(self.revision + 1, &by).await {
+                    self.document = before;
+                    return Err(error);
+                }
+                info!(
+                    "planning du chauffage : climat.{service} par {by} (révision {})",
+                    self.revision
+                );
+            } else {
+                self.dirty = true;
+            }
         }
         for (name, data) in events {
             self.fire_attributes(&name, data);
@@ -1509,30 +1592,30 @@ impl Engine {
         if self.extensions.is_empty() {
             return;
         }
-        let before = self.document.clone();
         let now = self.now();
         let mut events = Vec::new();
         let mut deliveries = Vec::new();
-        let mut changed = false;
         {
             let states: &dyn States = &self.core.states;
             for extension in &mut self.extensions {
+                // Chaque extension est jugée seule : si elle rend le document
+                // invalide, seuls ses changements, ses événements et ses
+                // demandes d'envoi sont écartés.
+                let before = self.document.clone();
                 let mut ctx = ObserveCtx::new(&mut self.document, now, &self.tz, states);
                 extension.observe(&mut ctx, observation);
                 let (more, zones, dirty) = ctx.finish();
+                if dirty && let Err(error) = self.document.validate() {
+                    warn!(
+                        "planning du chauffage : l'extension {} a rendu le document invalide ({error}), annulé",
+                        extension.name()
+                    );
+                    self.document = before;
+                    continue;
+                }
+                self.dirty |= dirty;
                 events.extend(more);
                 deliveries.extend(zones);
-                changed |= dirty;
-            }
-        }
-        if changed {
-            if let Err(error) = self.document.validate() {
-                warn!(
-                    "planning du chauffage : une extension a rendu le document invalide ({error}), annulé"
-                );
-                self.document = before;
-            } else {
-                self.dirty = true;
             }
         }
         for (name, data) in events {
@@ -1542,6 +1625,27 @@ impl Engine {
             self.forced
                 .entry(zone)
                 .or_insert_with(|| "extension".into());
+        }
+        if matches!(observation, Observation::Problems(_)) {
+            return;
+        }
+        // Ce que les extensions signalent au diagnostic : annoncé quand la
+        // liste change.
+        let problems: Vec<Problem> = {
+            let ctx = Ctx {
+                document: &self.document,
+                now,
+                tz: &self.tz,
+                states: &self.core.states,
+            };
+            self.extensions
+                .iter()
+                .flat_map(|extension| extension.problems(&ctx))
+                .collect()
+        };
+        if problems != self.problems {
+            self.problems.clone_from(&problems);
+            self.observe_extensions(&Observation::Problems(&problems));
         }
     }
 

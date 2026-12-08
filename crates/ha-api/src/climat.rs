@@ -67,7 +67,11 @@ fn climat_error(error: ClimatError) -> ApiError {
 }
 
 /// Le service existe-t-il, et ce compte peut-il l'appeler ?
-fn allowed(handle: &Handle, auth: &Authenticated, service: &str) -> Result<ServiceKind, ApiError> {
+pub(crate) fn allowed(
+    handle: &Handle,
+    auth: &Authenticated,
+    service: &str,
+) -> Result<ServiceKind, ApiError> {
     let kind = handle
         .service_kind(service)
         .ok_or_else(|| ApiError::BadRequest(format!("service climat.{service} inconnu")))?;
@@ -76,6 +80,34 @@ fn allowed(handle: &Handle, auth: &Authenticated, service: &str) -> Result<Servi
         roles::require(&auth.user, Permission::EditAutomations)?;
     }
     Ok(kind)
+}
+
+/// Le même contrôle pour un ordre venu de `POST /api/services`, d'Assist ou
+/// d'un assistant IA : un service `climat.*`, ou un ordre aux deux entités
+/// du planning (`select.climat_mode`, `switch.climat_planning`), demande les
+/// droits de `/api/climat/action`, quel que soit l'appareil cité. Un
+/// assistant IA ne fait que les gestes du quotidien.
+pub(crate) fn guard(
+    state: &ApiState,
+    auth: &Authenticated,
+    domain: &str,
+    service: &str,
+    entity_id: &str,
+    agent: bool,
+) -> Result<(), ApiError> {
+    if domain == ha_climat::DOMAIN {
+        let kind = allowed(handle(state)?, auth, service)?;
+        if agent && kind == ServiceKind::Edit {
+            return Err(ApiError::Forbidden(
+                "un assistant IA ne modifie pas le planning du chauffage".into(),
+            ));
+        }
+    } else if entity_id == ha_climat::services::MODE_ENTITY
+        || entity_id == ha_climat::services::PLANNING_ENTITY
+    {
+        roles::require(&auth.user, Permission::AllDevices)?;
+    }
+    Ok(())
 }
 
 /// `GET /api/climat`.
