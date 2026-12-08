@@ -595,7 +595,9 @@ les compteurs (`error_count`, `warning_count`, `units_*`) et la liste des codes 
 | avertissement | `hvac_modes_not_reported`, `temperature_range_not_reported` | l'appareil ne publie pas ses modes ou ses bornes |
 | avertissement | `block_invalid_for_device` | un bloc du planning n'est pas accepté par l'appareil (jour et heure dans les détails) |
 | avertissement | `delivery_failed`, `delivery_retrying`, `delivery_unconfirmed` | un envoi échoue, est repris, ou n'a jamais été confirmé |
+| erreur | `planned_return_error` | le retour prévu est en erreur (signalé par le retour prévu) |
 | avertissement | `schedule_empty` | le planning effectif d'une zone est vide |
+| avertissement | `room_sensor_unavailable` | la sonde de pièce d'une zone ne donne pas de mesure : la consigne part sans correction |
 | avertissement | `associated_sensor_unavailable` | une sonde du confort est absente, périmée ou invalide (`purpose` : `comfort_temperature`, `comfort_humidity`, `comfort_co2`, `comfort_outdoor_temperature`, `comfort_outdoor_humidity`, `comfort_dew_point`, `comfort_absolute_humidity`, `comfort_humidex`) |
 
 L'état global est `erreur` s'il y a au moins une erreur, `avertissement` s'il n'y a que des

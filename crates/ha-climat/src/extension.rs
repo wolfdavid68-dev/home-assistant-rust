@@ -319,10 +319,6 @@ pub type Extensions = Vec<Box<dyn Extension>>;
 /// Les extensions du hub : retour prévu, préchauffage, sonde de pièce,
 /// confort, diagnostic.
 #[must_use]
-#[allow(
-    clippy::default_constructed_unit_structs,
-    reason = "les ébauches sont des structures vides tant que leur lot n'est pas intégré"
-)]
 pub fn defaults() -> Extensions {
     vec![
         Box::new(crate::planned_return::PlannedReturn::default()),
