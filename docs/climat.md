@@ -465,15 +465,29 @@ signale une journée au travail. Le mode « Jour » porte, pour chaque zone, un 
 
 ```yaml
 - id: chauffage_mode_jour
-  alias: "Chauffage : mode Jour les jours de travail"
+  alias: "Chauffage : mode Jour (Jour/J2 du jour, sauf lundi, sauf samedi Libre)"
   triggers:
   - trigger: time
-    at: "00:05"
+    at: "05:55"
   conditions:
+  - condition: time
+    weekday: [tue, wed, thu, fri, sat, sun]
   - condition: template
     value_template: |-
       {{ ' jour ' in (' ' ~ (state_attr('calendar.famille', 'message') | default('') | lower | replace('-', ' ')) ~ ' ')
          or ' j2 ' in (' ' ~ (state_attr('calendar.famille', 'message') | default('') | lower | replace('-', ' ')) ~ ' ') }}
+  - condition: template
+    value_template: |-
+      {{ (now().year ~ '-' ~ ('0' ~ now().month if now().month < 10 else now().month) ~ '-' ~ ('0' ~ now().day if now().day < 10 else now().day))
+         in (state_attr('calendar.famille', 'start_time') | default('')) }}
+  - condition: not
+    conditions:
+    - condition: and
+      conditions:
+      - condition: time
+        weekday: [sat]
+      - condition: template
+        value_template: "{{ 'libre' in (state_attr('calendar.famille', 'message') | default('') | lower) }}"
   actions:
   - action: select.select_option
     target:
@@ -484,14 +498,30 @@ signale une journée au travail. Le mode « Jour » porte, pour chaque zone, un 
   alias: "Chauffage : mode Défaut les autres jours"
   triggers:
   - trigger: time
-    at: "00:05"
+    at: "05:55"
   conditions:
   - condition: not
     conditions:
-    - condition: template
-      value_template: |-
-        {{ ' jour ' in (' ' ~ (state_attr('calendar.famille', 'message') | default('') | lower | replace('-', ' ')) ~ ' ')
-           or ' j2 ' in (' ' ~ (state_attr('calendar.famille', 'message') | default('') | lower | replace('-', ' ')) ~ ' ') }}
+    - condition: and
+      conditions:
+      - condition: time
+        weekday: [tue, wed, thu, fri, sat, sun]
+      - condition: template
+        value_template: |-
+          {{ ' jour ' in (' ' ~ (state_attr('calendar.famille', 'message') | default('') | lower | replace('-', ' ')) ~ ' ')
+             or ' j2 ' in (' ' ~ (state_attr('calendar.famille', 'message') | default('') | lower | replace('-', ' ')) ~ ' ') }}
+      - condition: template
+        value_template: |-
+          {{ (now().year ~ '-' ~ ('0' ~ now().month if now().month < 10 else now().month) ~ '-' ~ ('0' ~ now().day if now().day < 10 else now().day))
+             in (state_attr('calendar.famille', 'start_time') | default('')) }}
+      - condition: not
+        conditions:
+        - condition: and
+          conditions:
+          - condition: time
+            weekday: [sat]
+          - condition: template
+            value_template: "{{ 'libre' in (state_attr('calendar.famille', 'message') | default('') | lower) }}"
   actions:
   - action: select.select_option
     target:
@@ -500,10 +530,9 @@ signale une journée au travail. Le mode « Jour » porte, pour chaque zone, un 
       option: Défaut
 ```
 
-Pour que le **lundi** reste en confort même un jour « Jour », il suffit que, dans le profil « Jour »,
-le planning du lundi soit celui du confort (6 h 15 / 21 h 30) : la règle est dans le profil, pas dans
-l'automatisation. De même, un samedi « libre » se règle par une condition de plus sur l'automatisation
-(le jour de la semaine et le texte de l'agenda).
+Le mode est choisi à 5 h 55, juste avant le premier bloc du matin. Les règles de la maison sont dans
+les conditions : un « Jour » ne compte que s'il **commence aujourd'hui** (l'agenda annonce le prochain
+rendez-vous plusieurs jours à l'avance), jamais le **lundi**, et pas un samedi marqué « libre ».
 
 ## Le confort et la qualité d'air
 
