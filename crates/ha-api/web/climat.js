@@ -753,7 +753,7 @@ function climatPanneauMaison(vue, maintenant) {
   return climatPanneau(
     climatTitre("La maison", climatPastille(enPause ? "Planning en pause" : "Planning en marche", enPause ? "attente" : "ok")),
     el("div", { class: "grid gap-2" }, el("span", { class: "text-petit font-semibold text-muted uppercase tracking-wide", text: "Mode de la maison" }), choix,
-      modes.length ? null : el("p", { class: "m-0 text-petit text-muted", text: "Un mode (Jour, Vacances…) se crée dans l'onglet « Modes »." })),
+      modes.length ? "" : el("p", { class: "m-0 text-petit text-muted", text: "Un mode (Jour, Vacances…) se crée dans l'onglet « Modes »." })),
     pause,
   );
 }

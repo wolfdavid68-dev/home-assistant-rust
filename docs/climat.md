@@ -651,6 +651,9 @@ chacune. Elle s'ouvre :
   reprise à portée de main), puis « Tout le planning » ;
 - dans le tableau complet, par le bouton de l'en-tête.
 
+Ces entrées sont là dès que le hub connaît un thermostat, **même sans aucune zone** : elles disent
+alors « aucun thermostat suivi » et mènent à la fenêtre, où l'onglet « Pièces » ajoute le premier.
+
 | Onglet | Ce qu'on y fait |
 | --- | --- |
 | Maintenant | le mode de la maison, la pause ; pour chaque zone : la consigne, d'où elle vient, la suite, la frise du jour, l'envoi (ou « serait envoyé » en observation) ; coup de chaud, pause, réglage manuel, reprise |
