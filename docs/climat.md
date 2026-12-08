@@ -444,6 +444,7 @@ Tous sont émis sur `climat_event` avec `{event: <nom>, …}` : `climate_target_
 `external_climate_change_detected`, `zone_control_changed`, `selection_changed`, `profile_changed`,
 `scheduler_mode_changed`, `boost_started`, `boost_ended`, `zone_paused`, `zone_pause_added`,
 `zone_pause_updated`, `zone_pause_removed`, `zone_resumed`, `comfort_assessment_changed`,
+`configuration_changed` (une édition a monté la révision ; les écrans ouverts se relisent),
 `diagnostic_issue_changed`. Utilise-les comme déclencheur d'une automatisation :
 
 ```yaml
@@ -640,12 +641,36 @@ appareils se déclarent), ils sont affichés mais pas annoncés.
 
 ## Les écrans
 
-> Section à compléter avec les captures (planning de la semaine, profils et modes, diagnostic, dans
-> les trois apparences).
+Une seule fenêtre, « Planning du chauffage », sert aux trois apparences et prend les couleurs de
+chacune. Elle s'ouvre :
 
-L'écran du chauffage lit `GET /api/climat` (la même vue que les services : réglages, état de chaque
+- en **v3**, par la rangée « Planning » de la section Chauffage (onglet « Autres ») ;
+- en **v4**, par la rangée de la section Chauffage de l'accueil ; au téléphone, sous les zones de
+  l'onglet Chauffage ;
+- en **Cadran**, par le panneau « Le planning » de la page Chauffage (coup de chaud, pause et
+  reprise à portée de main), puis « Tout le planning » ;
+- dans le tableau complet, par le bouton de l'en-tête.
+
+| Onglet | Ce qu'on y fait |
+| --- | --- |
+| Maintenant | le mode de la maison, la pause ; pour chaque zone : la consigne, d'où elle vient, la suite, la frise du jour, l'envoi (ou « serait envoyé » en observation) ; coup de chaud, pause, réglage manuel, reprise |
+| Semaine | les sept jours d'une zone : ajouter, déplacer (au quart d'heure, à la saisie ou en glissant), supprimer une tranche, copier un jour, lier un jour à un modèle, voir l'aperçu avant d'enregistrer ; le planning par défaut ou celui d'un profil |
+| Modes, Modèles, Pièces | les modes et leurs profils ; les modèles de journée ; pour chaque pièce : observation ou pilotage réel, réglage manuel, préréglages |
+| Diagnostic, Retour prévu, Confort | les problèmes et leur historique, le préchauffage et la sonde de pièce ; l'absence et le retour ; le bilan de confort et de qualité d'air |
+
+![L'onglet Maintenant](images/climat-maintenant.png)
+
+![L'onglet Semaine](images/climat-semaine.png)
+
+![L'onglet Diagnostic](images/climat-diagnostic.png)
+
+Seuls les préréglages que l'appareil accepte sont proposés (jamais « programme »). Si le planning a
+été modifié ailleurs pendant une édition, l'écran le dit au lieu d'écraser : chaque enregistrement
+porte la révision qu'il a lue.
+
+L'écran lit `GET /api/climat` (la même vue que les services : réglages, état de chaque
 zone, semaine résolue, prochains changements, confort et diagnostic) et écrit par
-`POST /api/climat/action` (`{service, entity_id, data, expected_revision}`). Il se rafraîchit
+`POST /api/climat/action` (`{service, entity_id, data, expected_revision}`). Il se relit
 quand `climat_event` arrive.
 
 ## Les écarts avec Velair

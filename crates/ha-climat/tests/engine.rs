@@ -625,6 +625,11 @@ async fn keep_automatic_puts_the_schedule_back() {
     somfy_state(&core, "climate.rdc", "eco", None);
     tokio::time::sleep(Duration::from_secs(5)).await;
     let names = event_names(&events);
+    // Chaque édition (ici la politique) s'annonce aux écrans.
+    assert!(
+        names.contains(&"configuration_changed".to_owned()),
+        "{names:?}"
+    );
     assert!(
         names.contains(&"external_change_reasserted".to_owned()),
         "{names:?}"

@@ -1714,8 +1714,13 @@ impl Engine {
         let text = serde_json::to_string(&self.document)
             .map_err(|e| ClimatError::Storage(e.to_string()))?;
         if self.store.save(&text, self.revision, revision, by).await? {
+            let edited = revision != self.revision;
             self.revision = revision;
             self.dirty = false;
+            if edited {
+                // Les autres écrans relisent le planning.
+                self.fire("configuration_changed", json!({"revision": revision}));
+            }
             Ok(())
         } else {
             Err(ClimatError::Conflict {
