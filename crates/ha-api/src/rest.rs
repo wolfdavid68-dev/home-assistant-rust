@@ -731,6 +731,8 @@ pub(crate) async fn execute(
     data: Attributes,
     agent: bool,
 ) -> Result<Outcome, ApiError> {
+    // Le planning du chauffage a ses propres droits (gestes / édition).
+    crate::climat::guard(state, auth, domain, service, entity_id.as_str(), agent)?;
     if !roles::can_control_with_members(&auth.user, &entity_id, &state.core.states) {
         tracing::warn!(
             "{domain}.{service} sur {entity_id} refusé à {} ({})",
