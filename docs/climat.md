@@ -233,7 +233,169 @@ l'arrêt sont clos, avec leurs événements.
 
 ## Préchauffage, sonde de pièce, retour prévu
 
-> À compléter avec le compte rendu du lot 2 (préchauffage adaptatif, sonde de pièce, retour prévu).
+Trois fonctions optionnelles, **désactivées par défaut** (`enabled: false`), qui se règlent zone par
+zone (préchauffage, sonde) ou pour la maison (retour prévu). Elles vivent dans le même document que
+le planning et se lisent dans `GET /api/climat` (`extensions.preheat`, `extensions.room`,
+`extensions.planned_return`).
+
+### Le préchauffage adaptatif
+
+**Le but** : que la pièce soit *déjà* à la consigne à l'heure du bloc, au lieu de commencer à
+chauffer à ce moment-là. Le moteur envoie le bloc suivant **en avance**, juste ce qu'il faut.
+
+- Seuls les blocs à **consigne en degrés** sont préchauffés, jamais un arrêt. Un bloc **préréglage**
+  (`confort`, `eco`, zones Somfy) l'est aussi si tu donnes la température du préréglage dans
+  `preset_temperatures` (écart avec Velair).
+- L'avance est **apprise**, zone par zone et par direction (chauffer ou refroidir) : à chaque
+  préchauffage réel, le moteur note combien de minutes il a fallu par degré.
+- **Tant qu'il n'y a pas 5 échantillons complets**, il utilise le modèle initial
+  `30 + 25 × écart` minutes (`25` = `fallback_minutes_per_degree`), arrondi aux **5 minutes
+  supérieures** : 3 °C d'écart donnent 105 min. Ensuite, il prend un percentile (`comfort_percentile`,
+  80 par défaut) des échantillons les plus semblables (écart, cible, température extérieure), les
+  plus récents pesant plus. Les échecs récents (« partiels ») donnent un plancher.
+  Le résultat est borné par `min_start_minutes` et `max_lead_minutes`.
+- Le départ est l'heure du bloc moins l'avance, toujours **après le début du bloc précédent**. Le
+  plan est recalculé quand la température bouge d'au moins 0,2 °C, et il est **verrouillé** une
+  fois parti.
+- Une session d'apprentissage s'ouvre quand l'appareil **accepte** l'ordre anticipé. Elle est
+  « complète » dès que la cible est atteinte, « partielle » si elle ne l'est pas à l'heure du bloc,
+  et abandonnée sans rien écrire si un coup de chaud, une pause, un changement de planning ou de
+  source s'en mêle. Les sessions en cours vivent en mémoire (perdues au redémarrage) ; les
+  échantillons appris sont gardés dans le document.
+- Une zone « **dépendante** » (`master_entity_id`) attend que sa zone maîtresse soit partie ; pas de
+  chaîne de maîtres.
+- Pas de plan quand la zone est désactivée, en pause, en coup de chaud, que le planning n'est pas en
+  `auto`, que l'écart est inférieur à `minimum_delta_temperature`, etc. : la vue donne la raison
+  (`reason`).
+
+| Réglage (`zones.<z>.preheat`) | Défaut | Rôle |
+| --- | --- | --- |
+| `enabled` | faux | active le préchauffage de la zone |
+| `master_entity_id` | aucun | zone maîtresse (la zone attend son départ) |
+| `max_lead_minutes` | 1440 | avance maximale (0 à 1440) |
+| `min_start_minutes` | 10 | avance minimale ; en dessous, pas de préchauffage |
+| `minimum_delta_temperature` | 0,3 | écart sous lequel on ne préchauffe pas (0 à 9) |
+| `fallback_minutes_per_degree` | 25 | minutes par degré du modèle initial (1 à 120) |
+| `learning_history_size` | 120 | échantillons gardés (10 à 500) |
+| `similar_sample_count` | 25 | échantillons comparés (5 à 100) |
+| `comfort_percentile` | 80 | prudence de la prédiction (50 à 95) |
+| `adaptive_percentile_enabled` | vrai | d'après les 10 dernières observations : plus de 20 % d'échecs, percentile d'au moins 90 ; moins de 10 %, d'au plus 80 |
+| `partial_expiry_days`, `recency_decay_days` | 30, 30 | âge à partir duquel un échec ou un échantillon compte moins (1 à 365) |
+| `use_outdoor_temperature`, `outdoor_temperature_entity_id` | vrai, `sensor.temperature_exterieure` | tient compte de l'extérieur |
+| `preset_temperatures` | vide | températures des préréglages (5 à 35 °C), ex. `{"confort": 21, "eco": 18}` |
+| `target_range_reference` | aucun | `low` ou `high` : borne préchauffée pour un appareil à plage |
+
+### La sonde de pièce
+
+**Le but** : que ce soit **la pièce** qui atteigne la consigne, et non le capteur de l'appareil
+(souvent posé près du radiateur). La consigne envoyée est corrigée :
+`consigne envoyée = T_appareil + clamp(consigne − T_pièce, ± max_delta)`.
+
+- En mode fixe `heat` ou `cool`, avec une **bande morte** (`deadband`) non nulle, une hystérésis :
+  la correction vise un bord (`consigne ± bande morte`) et ne bascule qu'en atteignant l'autre.
+- **Protection** : en chauffage, si la pièce dépasse la consigne, la valeur envoyée ne la dépasse
+  jamais (symétrique en froid). Arrondi au pas de l'appareil, borné par ses `min_temp` / `max_temp`.
+- La correction n'agit que sur le **bloc courant** : un coup de chaud, une pause, un réglage manuel
+  ou la pause globale passent avant. Une zone pilotée par **préréglages** n'est jamais corrigée
+  (`blocked`, `preset_only`, c'est le cas de `climate.rdc` et `climate.etage`).
+- Un **anti-rebond** (`debounce_seconds`) évite de renvoyer un ordre à chaque dixième de degré.
+- La sonde sert aussi de **température de référence** au préchauffage et au retour prévu dès qu'elle
+  est configurée, même avec la correction désactivée, sans repli sur l'appareil si elle est
+  indisponible.
+
+| Réglage (`zones.<z>.room`) | Défaut | Rôle |
+| --- | --- | --- |
+| `room_temperature_entity_id` | aucune | la sonde (`sensor.*` en °C, pas un `climate.*`) |
+| `enabled` | faux | active la correction (exige une sonde) |
+| `deadband` | 0,3 | bande morte (0 à 9) |
+| `max_delta` | 2 | correction maximale (0,1 à 18) |
+| `debounce_seconds` | 20 | anti-rebond (0 à 300) |
+
+### Absence et retour prévu
+
+**Le but** : quand la maison se vide, passer sur un Mode d'absence, puis préparer le retour pour
+que les pièces soient à la consigne d'arrivée à l'heure prévue.
+
+- **Présence** : `person.*`, `device_tracker.*`, `binary_sensor.*`, `input_boolean.*`, `group.*` ou
+  `zone.home`. Un seul présent suffit ; tous absents = absent ; sinon « inconnu », ce qui bloque la
+  confirmation. Il faut une source au moins pour activer.
+- **Départ automatique** : l'absence doit tenir `absence_delay_minutes` ; le moteur sélectionne alors
+  le **Mode d'absence** (`away_mode_id`) et, si `weekly` donne l'heure du jour, prévoit le retour à
+  cette heure.
+- **Retour ponctuel** : `climat.start_planned_return` (date et heure d'arrivée futures) ; avec
+  `apply_away_now`, l'absence démarre tout de suite, sinon à la confirmation du départ.
+- **Préparation** : chaque zone reçoit en avance la consigne qu'elle aura à l'arrivée, avec l'avance
+  du préchauffage (`adaptive`), ou seulement à l'arrivée (`arrival_only`). À l'arrivée, le **Mode de
+  retour** (`destination_mode_id`) est sélectionné.
+- Un épisode finit en `fulfilled`, `cancelled` ou `skipped`. Choisir à la main un Mode ou un profil,
+  ou changer les réglages, l'annule (sans restauration pour le choix manuel).
+- Au redémarrage, la confirmation d'absence en cours repart de zéro.
+
+Réglages (`planned_return`) : `enabled` (faux), `occupancy_entity_ids`, `away_mode_id`
+et `destination_mode_id` (`default` = le planning par défaut, ou la clé d'un Mode), `absence_delay_minutes`
+(10, de 0 à 1440), `weekly` (`monday` à `sunday` : `"HH:MM"` ou `null`).
+
+### Services, entités et événements de cette section
+
+| Service | Genre | Données |
+| --- | --- | --- |
+| `set_preheat_settings` | édition | les champs `preheat` (fusion partielle) |
+| `reset_preheat_settings` | édition | rien (défauts, `enabled` gardé) |
+| `reset_preheat_learning` | édition | `direction?` (`heat` ou `cool` ; sinon tout) |
+| `enable_room_sensor_assist`, `disable_room_sensor_assist` | édition | `room_temperature_entity_id?` |
+| `set_room_sensor_settings` | édition | les champs `room` (fusion partielle) |
+| `set_planned_return_settings` | édition | les champs `planned_return` ; annule l'épisode en cours |
+| `start_planned_return` | quotidien | `return_date` `AAAA-MM-JJ`, `return_time` `HH:MM`, `apply_away_now?` |
+| `cancel_planned_return` | quotidien | `skip?` (faux : annulé et sélection restaurée si absent ; vrai : ignoré, sans restauration) |
+
+| Entité | Ce qu'elle dit |
+| --- | --- |
+| `sensor.climat_<z>_prechauffage` | l'heure du départ anticipé, `aucun` ou `désactivé` ; attributs : `status`, `reason`, `locked`, `accepted`, le plan, l'apprentissage |
+| `sensor.climat_<z>_piece` | `indisponible`, `non configurée`, `désactivée`, `bloquée`, `inactive`, `maintien`, `correction`, `en attente` ; attributs : sonde, consigne, correction appliquée |
+| `sensor.climat_retour` | `inactif`, `désactivé`, `confirmation de l'absence`, `en attente du départ`, `absents`, `préparation du retour`, `retour fait`, `annulé`, `ignoré`, `erreur` |
+
+Événements (`climat_event`) : `preconditioning_plan_updated`, `preconditioning_plan_cancelled`,
+`preconditioning_observation_started` / `_skipped` / `_interrupted` / `_recorded`,
+`preconditioning_learning_reset`, `room_sensor_assist_state_changed`, `room_sensor_assist_updated`,
+`room_sensor_assist_restored`, `planned_return_changed` (`event_data.transition` : `registered`,
+`confirmation_started`, `departed`, `absence_confirmed`, `preparation_started`, `arrival_changed`,
+`fulfilled`, `cancelled`, `skipped`, `error`). Les ordres anticipés partent avec la source
+`preconditioning`, ceux de la préparation du retour avec `planned_return`.
+
+### Exemple : préchauffer le salon et corriger par une sonde
+
+```yaml
+- action: climat.set_room_sensor_settings
+  target:
+    entity_id: climate.salon
+  data:
+    room_temperature_entity_id: sensor.salon_temperature
+    deadband: 0.3
+- action: climat.enable_room_sensor_assist
+  target:
+    entity_id: climate.salon
+- action: climat.set_preheat_settings
+  target:
+    entity_id: climate.salon
+  data:
+    enabled: true
+    max_lead_minutes: 180
+```
+
+Et pour prévenir quand un retour est préparé :
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: climat_event
+    event_data:
+      event: planned_return_changed
+      transition: preparation_started
+```
+
+Les premiers jours, le préchauffage utilise le modèle initial (105 min pour 3 °C d'écart) puis
+s'affine : suis `sensor.climat_salon_prechauffage` et son attribut `learning` pour voir les
+échantillons s'accumuler.
 
 ## Les services, les entités et les événements
 
