@@ -495,10 +495,18 @@ impl Engine {
             states: &self.core.states,
         };
         services::expire(&mut self.document, &ctx, &mut out);
+        // L'état des zones d'abord : une restauration due pendant l'arrêt
+        // (fin d'un coup de chaud) part dès maintenant.
+        for zone in self.document.zones.keys() {
+            self.zones.entry(zone.clone()).or_default();
+        }
         self.absorb(out);
         let resolutions = self.resolve_all();
         let apply = self.document.settings.apply_on_startup;
         for resolution in &resolutions {
+            // Un thermostat resté sur son propre programme est repris tout
+            // de suite, sans attendre le bloc suivant.
+            let apply = apply || self.on_device_schedule(&resolution.zone);
             let runtime = self.zones.entry(resolution.zone.clone()).or_default();
             if apply {
                 self.forced
@@ -509,6 +517,19 @@ impl Engine {
             }
         }
         self.refresh();
+    }
+
+    /// Un appareil de la zone est-il sur son propre programme ?
+    fn on_device_schedule(&self, zone: &str) -> bool {
+        self.document.targets(zone).iter().any(|target| {
+            self.states().state(target).is_some_and(|state| {
+                state
+                    .attributes()
+                    .get("preset_mode")
+                    .and_then(Value::as_str)
+                    .is_some_and(|preset| DEVICE_SCHEDULE_PRESETS.contains(&preset))
+            })
+        })
     }
 
     fn tick(&mut self) {
@@ -801,6 +822,18 @@ impl Engine {
 
     /// Publie les appels de l'envoi en cours, un par un.
     fn pump(&mut self, zone: &str) {
+        // Une zone passée en observation (ou retirée) pendant un envoi : ce
+        // qui restait à partir, renvois compris, ne part pas.
+        if self.document.zones.get(zone).is_none_or(|z| z.observe_only) {
+            if let Some(runtime) = self.zones.get_mut(zone)
+                && runtime.job.take().is_some()
+            {
+                runtime.generation += 1;
+                debug!("{zone} (observation) : envoi en cours abandonné");
+                self.set_report(zone, |report| report.status = Status::Cancelled);
+            }
+            return;
+        }
         loop {
             let Some(job) = self.zones.get_mut(zone).and_then(|z| z.job.as_mut()) else {
                 return;
@@ -1230,6 +1263,27 @@ impl Engine {
         let Some(z) = self.document.zones.get(zone).cloned() else {
             return;
         };
+        // Un thermostat repassé sur son propre programme n'est jamais un
+        // réglage manuel à respecter : quelle que soit la politique, le
+        // planning reprend la main avec le bloc courant.
+        let device_schedule = changes.iter().any(|c| {
+            c.field == "preset_mode"
+                && c.current
+                    .as_str()
+                    .is_some_and(|preset| DEVICE_SCHEDULE_PRESETS.contains(&preset))
+        });
+        if device_schedule {
+            info!("{entity} : repassé sur son propre programme");
+            if resolution.intent.is_some() {
+                self.fire(
+                    "external_change_reasserted",
+                    json!({"zone": zone, "entity_id": entity}),
+                );
+                self.forced
+                    .insert(zone.to_owned(), "external_change_reasserted".into());
+            }
+            return;
+        }
         if let Some(intent) = &resolution.intent {
             if intent.options_only() {
                 // Un bloc « options » : seul un préréglage qu'il impose compte.
@@ -1260,26 +1314,6 @@ impl Engine {
             json!({"zone": zone, "entity_id": entity, "changed_fields": fields,
                    "previous": previous, "current": current, "policy": policy}),
         );
-        // Un thermostat repassé sur son propre programme n'est jamais un
-        // réglage manuel à respecter : quelle que soit la politique, le
-        // planning reprend la main avec le bloc courant.
-        let device_schedule = changes.iter().any(|c| {
-            c.field == "preset_mode"
-                && c.current
-                    .as_str()
-                    .is_some_and(|preset| DEVICE_SCHEDULE_PRESETS.contains(&preset))
-        });
-        if device_schedule {
-            if resolution.intent.is_some() {
-                self.fire(
-                    "external_change_reasserted",
-                    json!({"zone": zone, "entity_id": entity}),
-                );
-                self.forced
-                    .insert(zone.to_owned(), "external_change_reasserted".into());
-            }
-            return;
-        }
         let independent_pause = z.pauses.iter().any(|p| !p.is_manual());
         if independent_pause {
             if z.pause_action() == Some(PauseAction::TurnOff) {
@@ -1558,30 +1592,30 @@ impl Engine {
         if self.extensions.is_empty() {
             return;
         }
-        let before = self.document.clone();
         let now = self.now();
         let mut events = Vec::new();
         let mut deliveries = Vec::new();
-        let mut changed = false;
         {
             let states: &dyn States = &self.core.states;
             for extension in &mut self.extensions {
+                // Chaque extension est jugée seule : si elle rend le document
+                // invalide, seuls ses changements, ses événements et ses
+                // demandes d'envoi sont écartés.
+                let before = self.document.clone();
                 let mut ctx = ObserveCtx::new(&mut self.document, now, &self.tz, states);
                 extension.observe(&mut ctx, observation);
                 let (more, zones, dirty) = ctx.finish();
+                if dirty && let Err(error) = self.document.validate() {
+                    warn!(
+                        "planning du chauffage : l'extension {} a rendu le document invalide ({error}), annulé",
+                        extension.name()
+                    );
+                    self.document = before;
+                    continue;
+                }
+                self.dirty |= dirty;
                 events.extend(more);
                 deliveries.extend(zones);
-                changed |= dirty;
-            }
-        }
-        if changed {
-            if let Err(error) = self.document.validate() {
-                warn!(
-                    "planning du chauffage : une extension a rendu le document invalide ({error}), annulé"
-                );
-                self.document = before;
-            } else {
-                self.dirty = true;
             }
         }
         for (name, data) in events {

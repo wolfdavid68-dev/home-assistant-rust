@@ -976,6 +976,11 @@ impl Extension for PlannedReturn {
         {
             return None;
         }
+        // Une zone désactivée (ou reprise en main) après le début de sa
+        // préparation n'est plus préparée.
+        if suspended(ctx.document, zone).is_some() {
+            return None;
+        }
         let return_at = episode.return_at.filter(|r| ctx.now < *r)?;
         arrival_intent(
             ctx,

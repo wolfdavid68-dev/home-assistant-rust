@@ -28,7 +28,7 @@ use jiff::Timestamp;
 use serde_json::{Value, json};
 
 use crate::capabilities::{Capabilities, is_unavailable};
-use crate::model::{Action, Intent};
+use crate::model::{Action, DEVICE_SCHEDULE_PRESETS, Intent};
 
 /// Les délais d'un envoi : contrôles successifs (un renvoi après chacun
 /// sauf le dernier).
@@ -115,6 +115,15 @@ pub fn plan_entity(
     caps: &Capabilities,
     state: Option<&State>,
 ) -> Result<Vec<Call>, String> {
+    // Même pour un appareil inconnu ou indisponible, dont on ne sait pas
+    // les préréglages.
+    if let Some(preset) = &intent.preset_mode
+        && DEVICE_SCHEDULE_PRESETS.contains(&preset.as_str())
+    {
+        return Err(format!(
+            "le préréglage « {preset} » n'est jamais envoyé par le planning"
+        ));
+    }
     caps.check(intent)?;
     let mut calls = Vec::new();
     let off = state.is_some_and(|s| s.state() == "off");
@@ -301,9 +310,18 @@ pub fn snapshot(state: &State) -> Option<Intent> {
             .map(str::to_owned)
     };
     let number = |name: &str| attribute(state, name).and_then(Value::as_f64);
+    let preset = text("preset_mode").filter(|p| p != "none");
+    // Un appareil sur son propre programme : rien à remettre, le planning
+    // ne renvoie jamais ce préréglage.
+    if preset
+        .as_deref()
+        .is_some_and(|p| DEVICE_SCHEDULE_PRESETS.contains(&p))
+    {
+        return None;
+    }
     let mut intent = Intent::off();
     intent.hvac_mode = Some(state.state().to_owned());
-    intent.preset_mode = text("preset_mode").filter(|p| p != "none");
+    intent.preset_mode = preset;
     intent.fan_mode = text("fan_mode");
     intent.swing_mode = text("swing_mode");
     intent.swing_horizontal_mode = text("swing_horizontal_mode");
