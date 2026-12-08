@@ -31,7 +31,7 @@ const CLIMAT_DISPOSITIONS = {
   all: { nom: "Tous les jours pareils", groupes: [CLIMAT_JOURS.slice()] },
 };
 // Les préréglages connus, en mots ; un autre garde son nom, avec une majuscule.
-const CLIMAT_PREREGLAGE = { confort: "Confort", comfort: "Confort", eco: "Éco", "éco": "Éco", hors_gel: "Hors gel", frost_protection: "Hors gel", absent: "Absent", away: "Absent", programme: "Programme", boost: "Boost", sleep: "Nuit", home: "Maison", none: "Aucun", activity: "Activité" };
+const CLIMAT_PREREGLAGE = { confort: "Confort", comfort: "Confort", eco: "Éco", "éco": "Éco", hors_gel: "Hors gel", frost_protection: "Hors gel", absent: "Absent", away: "Absent", boost: "Boost", sleep: "Nuit", home: "Maison", none: "Aucun", activity: "Activité" };
 const CLIMAT_MODE_CVC = { heat: "Chauffe", cool: "Froid", heat_cool: "Chaud et froid", auto: "Auto", dry: "Déshumidification", fan_only: "Ventilation", off: "Arrêt" };
 // D'où vient la consigne d'une zone (`state.zones.<z>.source`).
 const CLIMAT_SOURCE = {
@@ -125,7 +125,7 @@ function climatTeinte(intent, presets = []) {
   if (action === "set_hvac_mode") return "mode";
   const p = typeof intent.preset_mode === "string" ? intent.preset_mode.toLowerCase() : "";
   if (["confort", "comfort", "boost", "home", "activity"].includes(p)) return "chaud";
-  if (["eco", "éco", "sleep", "programme"].includes(p)) return "eco";
+  if (["eco", "éco", "sleep"].includes(p)) return "eco";
   if (["hors_gel", "frost_protection", "absent", "away"].includes(p)) return "gel";
   const t = climatFini(intent.temperature) ? intent.temperature : climatFini(intent.target_temp_low) ? intent.target_temp_low : null;
   if (t === null) return "mode";

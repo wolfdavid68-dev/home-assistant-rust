@@ -4625,6 +4625,9 @@
   .\[border-radius\:50\%\] {
     border-radius: 50%;
   }
+  .rounded {
+    border-radius: 0.25rem;
+  }
   .rounded-2xl {
     border-radius: var(--radius-2xl);
   }

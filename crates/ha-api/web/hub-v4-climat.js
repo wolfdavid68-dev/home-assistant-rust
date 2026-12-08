@@ -101,3 +101,36 @@ function hubClimatEntree(v4) {
   bouton.addEventListener("click", () => climatOuvrir());
   return bouton;
 }
+
+/** house-tableau.js (v3, disposition « tableau ») : sous les cadrans de la
+ *  section Chauffage, une rangée qui résume le planning et ouvre sa fenêtre.
+ *  Le nœud se tient à jour seul (abonné aux lectures du planning) : la
+ *  section ne se redessine que quand les thermostats changent. */
+function tableauClimatEntree() {
+  if (typeof climat !== "object" || !climat || typeof climatCharger !== "function") return null;
+  const titre = el("b", { class: "block text-corps font-semibold text-text" });
+  const texte = el("small", { class: "block text-petit text-muted truncate" });
+  const bouton = el("button", {
+    type: "button",
+    class: "tableau-climat-entree ghost min-h-11 w-full min-w-0 max-w-full overflow-hidden mt-1.5 flex items-center justify-between gap-2 text-left",
+    title: "Ouvrir le planning du chauffage",
+  }, el("span", { class: "min-w-0 flex-1 overflow-hidden" }, titre, texte), el("span", { class: "flex-none", "aria-hidden": "true", text: "›" }));
+  const maj = () => {
+    const r = hubClimatResume(climat.vue, new Date());
+    bouton.hidden = !r;
+    if (!r) return;
+    titre.textContent = r.titre;
+    texte.textContent = r.texte;
+    bouton.setAttribute("aria-label", `${r.mots} Ouvrir le planning.`);
+  };
+  bouton.addEventListener("click", () => climatOuvrir());
+  // Abonné tant que la rangée est dans la page (une rangée remplacée se retire).
+  let posee = false;
+  const suivre = () => {
+    if (bouton.isConnected) { posee = true; maj(); } else if (posee) climat.abonnes.delete(suivre);
+  };
+  climat.abonnes.add(suivre);
+  if (climat.lu === 0 && !climat.enCours) climatCharger();
+  maj();
+  return bouton;
+}
