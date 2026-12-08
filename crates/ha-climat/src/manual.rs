@@ -104,6 +104,10 @@ impl Tracker {
     /// Le moteur publie cet appel : on note ce qu'il attend.
     pub fn sent(&mut self, call: &Call, now: Instant) {
         self.sending = true;
+        // L'ordre du moteur prend la suite d'un ordre étranger : son écho est
+        // de nouveau reconnu (sinon une reprise du planning, juste après un
+        // geste à la main, repasserait pour un geste).
+        self.foreign_until = None;
         let far = now + EXPECTED_TIMEOUT;
         let mut expect = |field: &'static str, wanted: Wanted| {
             self.expected.retain(|e| e.field != field);
@@ -286,6 +290,36 @@ mod tests {
         let after = state("heat", "eco", 18.0);
         let later = now + Duration::from_secs(30);
         assert_eq!(tracker.classify(&before, &after, later, Some(0.5)), []);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn our_echo_is_recognised_again_right_after_a_foreign_order() {
+        let mut tracker = Tracker::default();
+        let now = Instant::now();
+        // Quelqu'un passe en confort, puis demande aussitôt la reprise du
+        // planning : le moteur renvoie éco.
+        tracker.foreign_order(now);
+        let eco = state("heat", "eco", 16.0);
+        let confort = state("heat", "confort", 19.0);
+        let soon = now + Duration::from_secs(1);
+        assert_eq!(
+            fields(&tracker.classify(&eco, &confort, soon, Some(0.5))),
+            ["temperature", "preset_mode"]
+        );
+        let resumed = now + Duration::from_secs(20);
+        tracker.sent(
+            &call("set_preset_mode", json!({"preset_mode": "eco"})),
+            resumed,
+        );
+        tracker.sequence_done(resumed);
+        let answer_at = resumed + Duration::from_secs(5);
+        assert_eq!(tracker.classify(&confort, &eco, answer_at, Some(0.5)), []);
+        // Plus tard, un nouveau geste est de nouveau un geste.
+        let later = resumed + Duration::from_mins(3);
+        assert_eq!(
+            fields(&tracker.classify(&eco, &confort, later, Some(0.5))),
+            ["temperature", "preset_mode"]
+        );
     }
 
     #[tokio::test(start_paused = true)]

@@ -664,7 +664,13 @@ chacune. Elle s'ouvre :
 
 ![L'onglet Diagnostic](images/climat-diagnostic.png)
 
-Seuls les préréglages que l'appareil accepte sont proposés (jamais « programme »). Si le planning a
+Seuls les préréglages que l'appareil accepte sont proposés (jamais « programme »). Sur la carte d'un
+thermostat de Cadran, le bouton « Programme » ne commande plus le programme interne de l'appareil : il
+veut dire « suivre le planning ». Il n'apparaît que pour une zone que le planning pilote pour de vrai
+(pas en observation), il est allumé tant que rien ne force la zone, et l'appuyer lève le coup de chaud,
+la pause ou le réglage manuel pour remettre le bloc courant. Pour qu'un appui sur « Confort » ou « Éco »
+tienne jusqu'au bloc suivant, la zone doit avoir la politique `until_next_block`
+(`climat.set_external_change_policy`) ; avec `keep_automatic`, le planning le reprend aussitôt. Si le planning a
 été modifié ailleurs pendant une édition, l'écran le dit au lieu d'écraser : chaque enregistrement
 porte la révision qu'il a lue.
 

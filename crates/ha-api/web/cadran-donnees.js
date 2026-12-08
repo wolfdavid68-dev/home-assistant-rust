@@ -439,9 +439,27 @@ const cadranPur = (() => {
     return [...alertes, ...out.filter((o) => o.ton !== "alerte")].slice(0, 5);
   }
 
+  /**
+   * Les modes d'une zone de chauffage, tels que la carte les propose : { mode, modes }.
+   * Le préréglage « programme » de l'appareil (son programme interne) n'est jamais proposé. À sa
+   * place, « programme » veut dire « suivre le planning du hub » : il n'apparaît que si le planning
+   * pilote la zone pour de vrai (`zonePlanning` : son état dans `GET /api/climat`, ni en observation
+   * ni désactivée), et il est le mode en cours tant que rien ne force la zone (coup de chaud,
+   * pause, réglage manuel).
+   */
+  function modesChauffage(prereglages, actuel, zonePlanning = null) {
+    const reels = (Array.isArray(prereglages) ? prereglages : []).filter((m) => typeof m === "string" && m !== "programme");
+    const pilote = Boolean(zonePlanning && zonePlanning.enabled !== false && zonePlanning.observe_only === false);
+    const f = pilote ? zonePlanning.forcing : null;
+    const force = Boolean(f && (f.boost || f.manual || (Array.isArray(f.pauses) && f.pauses.length)));
+    const reel = typeof actuel === "string" && actuel !== "programme" ? actuel : null;
+    return { mode: pilote && !force ? "programme" : reel, modes: pilote ? [...reels, "programme"] : reels, pilote };
+  }
+
   return {
     plier, heureDecimale, idPiece, genre, prenom, libelles, soleil, tempsDe, jours, rdvDuJour, plusTard,
     heureTexte, lireAutomatisation, segmentsChauffage, lampe, volet, noteMachine, motMachine, pileFaible, service,
+    modesChauffage,
   };
 })();
 
@@ -580,6 +598,9 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
     return out;
   }
 
+  /** L'état d'une zone dans le planning du chauffage (climat.js), s'il est lu. */
+  const zonePlanning = (id) => (typeof climat === "object" && climat ? climat.vue?.state?.zones?.[id] ?? null : null);
+
   function zoneDe(s, nomZone) {
     const a = s.attributes;
     const bornes = existe("heatLimits") ? heatLimits(s) : { step: 0.5, min: 5, max: 30 };
@@ -589,8 +610,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
       nom: nomZone,
       fait: fini(a.current_temperature) ? a.current_temperature : null,
       consigne: fini(consigne) ? consigne : null,
-      mode: typeof a.preset_mode === "string" ? a.preset_mode : null,
-      modes: Array.isArray(a.preset_modes) ? a.preset_modes.filter((m) => typeof m === "string") : [],
+      ...(({ mode, modes }) => ({ mode, modes }))(cadranPur.modesChauffage(a.preset_modes, a.preset_mode, zonePlanning(s.entity_id))),
       pas: bornes.step,
       min: bornes.min,
       max: bornes.max,
@@ -856,6 +876,13 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
     mode(zone, mode) {
       const s = etat(zone);
       if (!s || domaine(s) !== "climate" || !commandable(s) || typeof mode !== "string") return;
+      // « Programme » d'une zone du planning : reprendre le planning (le bloc courant), jamais le
+      // programme interne de l'appareil.
+      const z = zonePlanning(zone);
+      if (mode === "programme" && z) {
+        if (cadranPur.modesChauffage([], null, z).pilote && typeof cadranOrdres.climatReprise === "function") cadranOrdres.climatReprise(zone);
+        return;
+      }
       envoyer([["climate", "set_preset_mode", { entity_id: zone, preset_mode: mode }]]);
     },
     musique(id, ordre, valeur) {
