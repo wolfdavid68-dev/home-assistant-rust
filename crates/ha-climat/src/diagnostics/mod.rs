@@ -88,19 +88,6 @@ pub struct Diagnostics {
     started: Option<Timestamp>,
 }
 
-/// Pour `extension::defaults()` : `Box::new(diagnostics::Diagnostics)` (même
-/// nom que le type ; `Diagnostics::default()` marche aussi).
-#[allow(
-    non_upper_case_globals,
-    reason = "même nom que le type, pour `Box::new(diagnostics::Diagnostics)` de extension.rs"
-)]
-pub const Diagnostics: Diagnostics = Diagnostics {
-    deliveries: BTreeMap::new(),
-    known: BTreeMap::new(),
-    history: VecDeque::new(),
-    started: None,
-};
-
 fn attributes(value: Value) -> Attributes {
     match value {
         Value::Object(map) => map,

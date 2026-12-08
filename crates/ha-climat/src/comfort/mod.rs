@@ -47,17 +47,6 @@ pub struct Comfort {
     last: BTreeMap<String, (Value, Value)>,
 }
 
-/// Pour `extension::defaults()`, qui écrit `Box::new(comfort::Comfort)` : la
-/// valeur de départ de l'extension (même nom que le type, l'espace de noms
-/// des valeurs est libre). On peut aussi écrire `Comfort::default()`.
-#[allow(
-    non_upper_case_globals,
-    reason = "même nom que le type, pour `Box::new(comfort::Comfort)` de extension.rs"
-)]
-pub const Comfort: Comfort = Comfort {
-    last: BTreeMap::new(),
-};
-
 fn zone_assessment(ctx: &Ctx<'_>, zone: &str, settings: &ZoneSettings) -> Assessment {
     assess(ctx.states, ctx.now, &ctx.document.members(zone), settings)
 }
