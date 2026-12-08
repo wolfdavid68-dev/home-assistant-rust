@@ -29,7 +29,9 @@ use tracing::{debug, info, warn};
 use crate::capabilities::{Capabilities, is_unavailable};
 use crate::delivery::{self, ANSWERING, Call, QUICK, REPLY_TIMEOUT, Report, Status, Timing};
 use crate::error::ClimatError;
-use crate::extension::{self, Ctx, Extensions, Observation, ObserveCtx, ServiceKind, States};
+use crate::extension::{
+    self, Ctx, Extensions, Observation, ObserveCtx, Problem, ServiceKind, States,
+};
 use crate::manual::{Change, Tracker};
 use crate::model::{
     DEVICE_SCHEDULE_PRESETS, Document, ExternalAction, GlobalMode, Intent, PauseAction,
@@ -316,6 +318,7 @@ impl Climat {
             internal,
             published,
             forced: BTreeMap::new(),
+            problems: Vec::new(),
             resolutions: Vec::new(),
             dirty: false,
         };
@@ -396,6 +399,9 @@ struct Engine {
     published: BTreeSet<EntityId>,
     /// Zones à renvoyer au prochain calcul, et pourquoi.
     forced: BTreeMap<String, String>,
+    /// Les problèmes signalés par les extensions, tels qu'annoncés au
+    /// diagnostic la dernière fois.
+    problems: Vec<Problem>,
     resolutions: Vec<Resolution>,
     /// Le document a changé sans nouvelle révision : à enregistrer.
     dirty: bool,
@@ -1585,6 +1591,27 @@ impl Engine {
             self.forced
                 .entry(zone)
                 .or_insert_with(|| "extension".into());
+        }
+        if matches!(observation, Observation::Problems(_)) {
+            return;
+        }
+        // Ce que les extensions signalent au diagnostic : annoncé quand la
+        // liste change.
+        let problems: Vec<Problem> = {
+            let ctx = Ctx {
+                document: &self.document,
+                now,
+                tz: &self.tz,
+                states: &self.core.states,
+            };
+            self.extensions
+                .iter()
+                .flat_map(|extension| extension.problems(&ctx))
+                .collect()
+        };
+        if problems != self.problems {
+            self.problems.clone_from(&problems);
+            self.observe_extensions(&Observation::Problems(&problems));
         }
     }
 

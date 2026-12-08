@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use crate::capabilities::Capabilities;
 use crate::comfort::assess::{self, Availability, Metric};
 use crate::delivery::Status;
-use crate::extension::Ctx;
+use crate::extension::{Ctx, Problem};
 use crate::model::Action;
 use crate::resolve::{self, Plan};
 
@@ -359,6 +359,11 @@ pub fn detect(ctx: &Ctx<'_>, deliveries: &BTreeMap<String, Status>) -> Vec<Issue
             zone_issues(ctx, zone, deliveries, &mut found);
         }
     }
+    sort(&mut found);
+    found
+}
+
+fn sort(found: &mut Vec<Issue>) {
     found.sort_by(|a, b| {
         b.severity
             .cmp(&a.severity)
@@ -368,6 +373,27 @@ pub fn detect(ctx: &Ctx<'_>, deliveries: &BTreeMap<String, Status>) -> Vec<Issue
             .then_with(|| a.purpose.cmp(&b.purpose))
     });
     found.dedup_by(|a, b| a.key() == b.key());
+}
+
+/// Ajoute les problèmes signalés par les autres extensions, dans le même
+/// ordre (du plus grave au plus léger) et sans doublon.
+#[must_use]
+pub fn with_reported(mut found: Vec<Issue>, reported: &[Problem]) -> Vec<Issue> {
+    found.extend(reported.iter().map(|p| Issue {
+        code: p.code.clone(),
+        severity: if p.error {
+            Severity::Error
+        } else {
+            Severity::Warning
+        },
+        category: p.category,
+        zone: p.zone.clone(),
+        entity_id: p.entity_id.clone(),
+        purpose: None,
+        message: p.message.clone(),
+        data: Value::Null,
+    }));
+    sort(&mut found);
     found
 }
 

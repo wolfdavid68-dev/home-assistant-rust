@@ -24,7 +24,7 @@ use serde_json::{Map, Value, json};
 use crate::capabilities::Capabilities;
 use crate::delivery::Status;
 use crate::extension::{
-    Ctx, EntityState, Extension, Observation, ObserveCtx, ServiceKind, ServiceSpec,
+    Ctx, EntityState, Extension, Observation, ObserveCtx, Problem, ServiceKind, ServiceSpec,
 };
 use crate::model::Intent;
 use crate::time::iso;
@@ -86,6 +86,8 @@ pub struct Diagnostics {
     /// Le plus récent en premier.
     history: VecDeque<Entry>,
     started: Option<Timestamp>,
+    /// Ce que les autres extensions signalent ([`Observation::Problems`]).
+    reported: Vec<Problem>,
 }
 
 fn attributes(value: Value) -> Attributes {
@@ -96,6 +98,11 @@ fn attributes(value: Value) -> Attributes {
 }
 
 impl Diagnostics {
+    /// Les problèmes du moteur et ceux que les extensions signalent.
+    fn detect(&self, ctx: &Ctx<'_>) -> Vec<Issue> {
+        issues::with_reported(detect(ctx, &self.deliveries), &self.reported)
+    }
+
     fn push(&mut self, entry: Entry) {
         self.history.push_front(entry);
         self.history.truncate(HISTORY_LIMIT);
@@ -110,7 +117,7 @@ impl Diagnostics {
     /// Compare les problèmes d'aujourd'hui à ceux qu'on connaissait.
     fn refresh(&mut self, ctx: &mut ObserveCtx<'_>) {
         let now = ctx.now;
-        let current = detect(&ctx.read(), &self.deliveries);
+        let current = self.detect(&ctx.read());
         let quiet = self.quiet(now);
         let mut events = Vec::new();
         let mut entries = Vec::new();
@@ -220,6 +227,7 @@ impl Extension for Diagnostics {
                 intent,
                 source,
             } => self.push(applied_entry(ctx.now, zone, intent, source)),
+            Observation::Problems(reported) => self.reported = reported.to_vec(),
             Observation::Tick | Observation::StateChanged { .. } => {}
         }
         // Une zone retirée n'a plus d'état d'envoi.
@@ -249,7 +257,7 @@ impl Extension for Diagnostics {
     }
 
     fn entities(&self, ctx: &Ctx<'_>) -> Vec<EntityState> {
-        let found = detect(ctx, &self.deliveries);
+        let found = self.detect(ctx);
         let status = issues::status(&found);
         let count = |severity| found.iter().filter(|i| i.severity == severity).count();
         let (errors, warnings) = (count(Severity::Error), count(Severity::Warning));
@@ -287,7 +295,7 @@ impl Extension for Diagnostics {
     }
 
     fn view(&self, ctx: &Ctx<'_>) -> Value {
-        let found = detect(ctx, &self.deliveries);
+        let found = self.detect(ctx);
         let status = issues::status(&found);
         let mut zones = Map::new();
         for (zone, z) in &ctx.document.zones {
