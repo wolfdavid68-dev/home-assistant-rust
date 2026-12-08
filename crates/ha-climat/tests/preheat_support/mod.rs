@@ -90,7 +90,7 @@ pub fn somfy(core: &Core, entity: &str, preset: &str, current: f64) {
             "heat",
             attributes(json!({
                 "friendly_name": entity,
-                "temperature": if preset == "eco" { 18.0 } else { 21.0 },
+                "temperature": if preset == "eco" { 16.0 } else { 19.0 },
                 "current_temperature": current,
                 "preset_mode": preset,
                 "hvac_modes": ["off", "heat"],
@@ -171,7 +171,7 @@ pub fn devices(core: &Arc<Core>, clock: Clock) -> Arc<Mutex<Vec<Order>>> {
                     attrs.insert("preset_mode".into(), json!(preset));
                     attrs.insert(
                         "temperature".into(),
-                        json!(if preset == "eco" { 18.0 } else { 21.0 }),
+                        json!(if preset == "eco" { 16.0 } else { 19.0 }),
                     );
                 }
                 _ => continue,

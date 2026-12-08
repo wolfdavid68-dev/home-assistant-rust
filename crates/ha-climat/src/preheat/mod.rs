@@ -81,7 +81,7 @@ pub enum RangeReference {
 ///  "recency_decay_days": 30, "min_start_minutes": 10,
 ///  "fallback_minutes_per_degree": 25.0, "use_outdoor_temperature": true,
 ///  "outdoor_temperature_entity_id": "sensor.temperature_exterieure",
-///  "preset_temperatures": {"confort": 21.0, "eco": 18.0},
+///  "preset_temperatures": {"confort": 19.0, "eco": 16.0},
 ///  "target_range_reference": null}
 /// ```
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -112,7 +112,7 @@ pub struct ZoneSettings {
     pub use_outdoor_temperature: bool,
     /// Le capteur de température extérieure du hub.
     pub outdoor_temperature_entity_id: Option<String>,
-    /// Écart : température visée par un préréglage (`confort` → 21), pour
+    /// Écart : température visée par un préréglage (`confort` → 19), pour
     /// préchauffer une zone pilotée par préréglages.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub preset_temperatures: BTreeMap<String, f64>,
@@ -1412,15 +1412,15 @@ mod tests {
         let mut settings = ZoneSettings::default();
         let intent = Intent::preset("confort");
         assert_eq!(
-            target_of(&intent, &settings, Some("heat"), 18.0),
+            target_of(&intent, &settings, Some("heat"), 16.0),
             Err("target_not_resolved")
         );
-        settings.preset_temperatures.insert("confort".into(), 21.0);
-        let aim = target_of(&intent, &settings, Some("heat"), 18.0).unwrap();
+        settings.preset_temperatures.insert("confort".into(), 19.0);
+        let aim = target_of(&intent, &settings, Some("heat"), 16.0).unwrap();
         assert_eq!(aim.direction, Direction::Heat);
-        assert!((aim.target - 21.0).abs() < 1e-9);
+        assert!((aim.target - 19.0).abs() < 1e-9);
         assert_eq!(
-            target_of(&intent, &settings, Some("heat"), 20.8),
+            target_of(&intent, &settings, Some("heat"), 18.8),
             Err("delta_too_small")
         );
     }

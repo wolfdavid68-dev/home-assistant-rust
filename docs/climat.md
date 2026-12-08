@@ -285,7 +285,7 @@ chauffer à ce moment-là. Le moteur envoie le bloc suivant **en avance**, juste
 | `adaptive_percentile_enabled` | vrai | d'après les 10 dernières observations : plus de 20 % d'échecs, percentile d'au moins 90 ; moins de 10 %, d'au plus 80 |
 | `partial_expiry_days`, `recency_decay_days` | 30, 30 | âge à partir duquel un échec ou un échantillon compte moins (1 à 365) |
 | `use_outdoor_temperature`, `outdoor_temperature_entity_id` | vrai, `sensor.temperature_exterieure` | tient compte de l'extérieur |
-| `preset_temperatures` | vide | températures des préréglages (5 à 35 °C), ex. `{"confort": 21, "eco": 18}` |
+| `preset_temperatures` | vide | températures des préréglages (5 à 35 °C), ex. `{"confort": 19, "eco": 16}` |
 | `target_range_reference` | aucun | `low` ou `high` : borne préchauffée pour un appareil à plage |
 
 ### La sonde de pièce

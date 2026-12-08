@@ -281,7 +281,7 @@ mod tests {
         let now = Instant::now();
         tracker.sent(&call("set_preset_mode", json!({"preset_mode": "eco"})), now);
         tracker.sequence_done(now);
-        let before = state("heat", "confort", 21.0);
+        let before = state("heat", "confort", 19.0);
         // Somfy change le préréglage, et la consigne affichée avec.
         let after = state("heat", "eco", 18.0);
         let later = now + Duration::from_secs(30);
@@ -293,7 +293,7 @@ mod tests {
         let mut tracker = Tracker::default();
         let now = Instant::now();
         let before = state("heat", "eco", 18.0);
-        let after = state("heat", "confort", 21.0);
+        let after = state("heat", "confort", 19.0);
         let changes = tracker.classify(&before, &after, now, Some(0.5));
         assert_eq!(fields(&changes), ["temperature", "preset_mode"]);
         // Après une fenêtre expirée, même un champ commandé est externe.

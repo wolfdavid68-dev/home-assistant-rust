@@ -47,7 +47,7 @@ fn id(text: &str) -> EntityId {
 fn somfy_state(core: &Core, entity: &str, preset: &str, owner: Option<&'static str>) {
     let attrs = attributes(json!({
         "friendly_name": entity,
-        "temperature": if preset == "eco" { 18.0 } else { 21.0 },
+        "temperature": if preset == "eco" { 16.0 } else { 19.0 },
         "preset_mode": preset,
         "hvac_modes": ["off", "heat"],
         "preset_modes": ["confort", "eco", "programme"],

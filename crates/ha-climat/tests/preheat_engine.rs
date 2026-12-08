@@ -166,12 +166,12 @@ async fn a_target_not_reached_in_time_gives_a_partial_sample() {
 }
 
 /// Zone Somfy à préréglages : préchauffée grâce à `preset_temperatures`
-/// (confort = 21 °C). Pièce à 19 : écart 2 → 80 min → confort à 4 h 55.
+/// (confort = 19 °C). Pièce à 17 : écart 2 → 80 min → confort à 4 h 55.
 #[tokio::test(start_paused = true)]
 async fn a_preset_zone_is_preheated_with_the_temperature_of_its_preset() {
     let core = Arc::new(Core::new());
     let clock = Clock::virtual_at(local("2026-12-08 00:00"));
-    somfy(&core, "climate.rdc", "eco", 19.0);
+    somfy(&core, "climate.rdc", "eco", 17.0);
     let orders = devices(&core, clock.clone());
     let climat = start(&core, clock.clone()).await;
     let handle = climat.handle();
@@ -203,7 +203,7 @@ async fn a_preset_zone_is_preheated_with_the_temperature_of_its_preset() {
         &handle,
         "set_preheat_settings",
         Some("climate.rdc"),
-        json!({"preset_temperatures": {"confort": 21.0, "eco": 18.0}}),
+        json!({"preset_temperatures": {"confort": 19.0, "eco": 16.0}}),
     )
     .await
     .unwrap();
