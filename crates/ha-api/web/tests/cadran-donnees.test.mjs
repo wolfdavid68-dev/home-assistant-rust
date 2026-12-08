@@ -329,3 +329,21 @@ describe("le ton des fenêtres (Réglages, journal, tableau complet)", () => {
     }
   });
 });
+
+describe("les modes d'une zone de chauffage", () => {
+  const somfy = ["confort", "eco", "programme"];
+  const pilotee = (forcing = {}) => ({ enabled: true, observe_only: false, forcing: { boost: null, manual: false, pauses: [], ...forcing } });
+  test("le programme interne de l'appareil n'est jamais proposé", () => {
+    assert.deepEqual(plain(P.modesChauffage(somfy, "programme", null)), { mode: null, modes: ["confort", "eco"], pilote: false });
+    const observation = { ...pilotee(), observe_only: true };
+    assert.deepEqual(plain(P.modesChauffage(somfy, "eco", observation)), { mode: "eco", modes: ["confort", "eco"], pilote: false });
+  });
+  test("« programme » = suivre le planning, pour une zone pilotée", () => {
+    assert.deepEqual(plain(P.modesChauffage(somfy, "confort", pilotee())), { mode: "programme", modes: ["confort", "eco", "programme"], pilote: true });
+  });
+  test("une zone forcée montre le préréglage de l'appareil", () => {
+    assert.equal(P.modesChauffage(somfy, "eco", pilotee({ manual: true })).mode, "eco");
+    assert.equal(P.modesChauffage(somfy, "confort", pilotee({ boost: { until: "x" } })).mode, "confort");
+    assert.equal(P.modesChauffage(somfy, "eco", pilotee({ pauses: [{ pause_id: "p" }] })).mode, "eco");
+  });
+});

@@ -203,6 +203,8 @@ const live = {
           break;
         case "event":
           if (message.event.event_type === "state_changed") onStateChanged(message.event.data);
+          // Le planning du chauffage (climat.js) relit sa vue.
+          else if (typeof climatEvenement === "function") climatEvenement(message.event);
           refreshLogbookSoon();
           break;
       }
@@ -274,6 +276,8 @@ function onStateChanged({ entity_id, old_state, new_state }) {
   if (typeof parcelChanged === "function") parcelChanged(entity_id, old_state, new_state);
   // Le lecteur de musique (musique.js, étape 92) : la page suit l'enceinte.
   if (typeof musicChanged === "function") musicChanged(entity_id, old_state, new_state);
+  // Le planning du chauffage (climat.js) : ses entités, ses thermostats.
+  if (typeof climatEtatChange === "function") climatEtatChange(entity_id);
   scheduleHome();
   // La tuile est dans les sections, et peut-être aussi dans la fenêtre d'une
   // pièce (house.js) : on remplace chacune.

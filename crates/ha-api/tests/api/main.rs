@@ -16,6 +16,7 @@ mod assist;
 mod auth;
 mod automations;
 mod cerveau;
+mod climat;
 mod dashboard;
 mod mcp;
 mod push;

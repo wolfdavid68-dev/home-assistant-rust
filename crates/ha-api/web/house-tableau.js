@@ -480,7 +480,9 @@ function renderHeating(heating = heatingShown()) {
     box.replaceChildren();
     return;
   }
-  swap(box, heatingHead(), el("div", { class: "heat-dials grid [grid-auto-flow:column] [grid-auto-columns:minmax(0,_1fr)] gap-1.5" }, ...heating.map(heatingDial)));
+  swap(box, heatingHead(), el("div", { class: "heat-dials grid [grid-auto-flow:column] [grid-auto-columns:minmax(0,_1fr)] gap-1.5" }, ...heating.map(heatingDial)),
+    // Le planning du chauffage (hub-v4-climat.js) : son résumé, qui ouvre sa fenêtre.
+    ...(typeof tableauClimatEntree === "function" ? [tableauClimatEntree()].filter(Boolean) : []));
 }
 
 /** Les volets (pas les portes de garage ni les portails, ni ceux déjà en
@@ -946,7 +948,9 @@ function renderRoom() {
   groups.push({ title: "Autres", items: states.filter((s) => !used.has(s.entity_id)) });
   const shown = groups.filter((group) => group.items.length > 0);
   $("#room-body").replaceChildren(...(shown.length > 0
-    ? shown.map(({ title, items }) => el("section", { class: "room-group [:not(:where(.o101900))&_h3]:mt-0 [:not(:where(.o101900))&_h3]:mx-0 [:not(:where(.o101900))&_h3]:mb-2 [:not(:where(.o101901))&_h3]:text-legende [:not(:where(.o101902))&_h3]:font-semibold [&_h3]:uppercase [&_h3]:[letter-spacing:0.08em] [:not(:where(.o101905))&_h3]:text-muted [break-inside:avoid] mb-4 [@media(min-width:1000px)]:[.room-view_&]:[break-inside:auto] [@media(min-width:1000px)]:[.room-view_&_h3]:[break-after:avoid] [[data-theme|=plan]_&_h3]:[font-family:var(--font-mono)] [[data-theme|=plan]_&_h3]:[color:var(--ink)]" }, el("h3", { text: title }), el("div", { class: "grid" }, ...items.map(renderTile))))
+    ? shown.map(({ title, items }) => el("section", { class: "room-group [:not(:where(.o101900))&_h3]:mt-0 [:not(:where(.o101900))&_h3]:mx-0 [:not(:where(.o101900))&_h3]:mb-2 [:not(:where(.o101901))&_h3]:text-legende [:not(:where(.o101902))&_h3]:font-semibold [&_h3]:uppercase [&_h3]:[letter-spacing:0.08em] [:not(:where(.o101905))&_h3]:text-muted [break-inside:avoid] mb-4 [@media(min-width:1000px)]:[.room-view_&]:[break-inside:auto] [@media(min-width:1000px)]:[.room-view_&_h3]:[break-after:avoid] [[data-theme|=plan]_&_h3]:[font-family:var(--font-mono)] [[data-theme|=plan]_&_h3]:[color:var(--ink)]" }, el("h3", { text: title }), el("div", { class: "grid" }, ...items.map(renderTile),
+        // Le planning du chauffage (hub-v4-climat.js) : sa rangée sous les thermostats.
+        ...(title === "Chauffage" && typeof tableauClimatEntree === "function" ? [tableauClimatEntree()].filter(Boolean) : []))))
     : [etatVide(ICONS.home, "Aucun appareil dans cette pièce.")]));
   // Les groupes vont en colonnes : l'état vide les prend toutes.
   $("#room-body").querySelector(".etat-vide")?.classList.add("[column-span:all]");

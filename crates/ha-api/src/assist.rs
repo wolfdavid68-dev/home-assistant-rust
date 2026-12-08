@@ -415,7 +415,8 @@ pub(crate) fn explain(error: ApiError) -> String {
         | ApiError::Forbidden(message)
         | ApiError::DeviceRefused(message)
         | ApiError::Unavailable(message)
-        | ApiError::DeviceTimeout(message) => message,
+        | ApiError::DeviceTimeout(message)
+        | ApiError::Conflict(message) => message,
         ApiError::ConfirmationRequired => "redonne ton mot de passe".into(),
         ApiError::NotFound => "appareil introuvable".into(),
         ApiError::Unauthorized | ApiError::InvalidCredentials => "reconnecte-toi".into(),

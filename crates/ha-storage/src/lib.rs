@@ -14,6 +14,7 @@ mod audit;
 mod automations;
 pub mod backup;
 mod cerveau;
+mod climat;
 mod drawing;
 mod error;
 mod iglou;
@@ -32,6 +33,7 @@ pub use agenda::{CalendarEvent, DueChange, EventExtra, NewCalendarEvent, TodoIte
 pub use audit::{AuditCheck, AuditEntry, AuditRecord, MAX_AUDIT_LIMIT, clean_field};
 pub use automations::{AutomationVersion, MAX_VERSIONS, StoredAutomation};
 pub use cerveau::CerveauPreferences;
+pub use climat::StoredClimat;
 pub use drawing::{HomeImage, HomeImageInfo};
 pub use error::StorageError;
 pub use iglou::IglouAccount;

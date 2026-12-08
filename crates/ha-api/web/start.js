@@ -203,6 +203,8 @@ function showDashboard() {
   live.open();
   loadAccount().catch(() => {});
   loadAreas().catch(() => {});
+  // Le planning du chauffage (climat.js) : le bouton de l'en-tête.
+  if (typeof climatPreparerEntrees === "function") climatPreparerEntrees();
   // Le micro (étape 84) : voix.js est chargé après ce fichier.
   if (typeof loadVoice === "function") loadVoice().catch(() => {});
   // Ouvert depuis une notification : la cloche directement.

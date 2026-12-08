@@ -17,6 +17,8 @@ ha-areas = { path = "../ha-areas" }
 ha-assist = { path = "../ha-assist" }
 ha-auth = { path = "../ha-auth" }
 ha-automation = { path = "../ha-automation" }
+# Le planning du chauffage (/api/climat).
+ha-climat = { path = "../ha-climat" }
 ha-energy = { path = "../ha-energy" }
 ha-core = { path = "../ha-core" }
 ha-notices = { path = "../ha-notices" }

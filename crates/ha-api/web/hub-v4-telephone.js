@@ -424,7 +424,10 @@ function hubV4TelPanelBuild(ui) {
     };
   });
 
-  ui.panel.append(ui.heatList, ui.covers, ui.lights);
+  // Le planning du chauffage (hub-v4-climat.js) : sa rangée sous les zones.
+  const planning = typeof tableauClimatEntree === "function" ? tableauClimatEntree() : null;
+  ui.climat = el("div", { class: "flex flex-col" }, ...(planning ? [planning] : []));
+  ui.panel.append(ui.heatList, ui.climat, ui.covers, ui.lights);
 }
 
 /** Les réglages de la lentille choisie (rien pour Vivant, Musique, Sécurité). */
@@ -435,6 +438,7 @@ function hubV4TelRenderPanel() {
   const shown = HUB_V4_TEL_PANELS.includes(lens);
   ui.panel.hidden = !shown;
   ui.heatList.hidden = lens !== "chauffage";
+  ui.climat.hidden = lens !== "chauffage";
   ui.covers.hidden = lens !== "volets";
   ui.lights.hidden = lens !== "lumieres";
   setAttr(ui.panel, "aria-label", shown ? `Réglages : ${HUB_V3_LENSES.find((l) => l.id === lens)?.label}` : "");

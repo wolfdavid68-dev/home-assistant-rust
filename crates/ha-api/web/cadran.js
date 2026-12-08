@@ -156,7 +156,7 @@ const cadranMoteur = (() => {
   //   curseurs: { genre: { regler(c, v), ordre(genre, v), glisse(ev, c), vertical } }  pour [data-c="genre"] ou "genre:…"
   //   clavier(ev)                        vrai = pris
   //   motHeure([a, b, genre])            l'heure du prochain passage du chauffage dans la phrase : un nœud, ou null (le texte)
-  //   entrees(ou) → nœud | null ; lien(ou, x) → attributs | null (voir plus bas)
+  //   entrees(ou) → nœud | null ; lien(ou, x) → attributs | null (voir plus bas) ; ou = "chauffage" : sur la page Chauffage
   //   evenements(avant), apresRendu(), maj(), monter(), demonter()
   const EXT = [];
   const chez = (quoi, id) => { for (const e of EXT) { if (e[quoi] && typeof e[quoi][id] === "function") return e[quoi][id]; } return null; };
@@ -861,6 +861,7 @@ const cadranMoteur = (() => {
         ${D.zones.map((z) => h`<section class="panneau">${zone(z)}</section>`)}
         ${D.pac && (semaine || !D.zones.length) ? h`<section class="panneau">${synoptique()}</section>` : null}
         ${D.zones.length || D.pac ? null : h`<section class="panneau"><p class="mot">Le hub ne connaît pas encore de chauffage.</p></section>`}
+        ${entrees("chauffage")}
       </div>
       ${!semaine && D.pac && D.zones.length ? h`<div class="col"><section class="panneau">${synoptique()}</section></div>` : null}
       ${semaine ? h`<div class="col"><section class="panneau">

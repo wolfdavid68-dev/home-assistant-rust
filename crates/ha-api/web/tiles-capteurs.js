@@ -232,6 +232,32 @@ function tickCountdowns() {
 
 const PRESET_LABELS = { confort: "Confort", eco: "Éco", absent: "Absent", hors_gel: "Hors-gel", nuit: "Nuit", programme: "Programme", boost: "Boost" };
 
+/** Les modes d'une tuile de chauffage ({ mode, modes, pilote }) : ceux du planning pour une de
+ *  ses zones (climat.js), sinon les préréglages de l'appareil. La tuile suit les lectures du
+ *  planning : elle se redessine quand ses modes changent. */
+const climateModesShown = new Map();
+let climateModesFollowed = false;
+function climateModes(state) {
+  const a = state.attributes;
+  if (typeof climatModesCarte !== "function") {
+    return { mode: a.preset_mode, modes: (Array.isArray(a.preset_modes) ? a.preset_modes : []).filter((p) => typeof p === "string"), pilote: false };
+  }
+  const key = (m) => `${m.mode}|${m.modes.join(",")}`;
+  if (!climateModesFollowed) {
+    climateModesFollowed = true;
+    climatSuivreCarte(() => {
+      for (const [id, shown] of climateModesShown) {
+        const s = entities.get(id);
+        if (!s) climateModesShown.delete(id);
+        else if (key(climatModesCarte(id, s.attributes.preset_modes, s.attributes.preset_mode)) !== shown) updateTiles(id);
+      }
+    });
+  }
+  const modes = climatModesCarte(state.entity_id, a.preset_modes, a.preset_mode);
+  climateModesShown.set(state.entity_id, key(modes));
+  return modes;
+}
+
 function climateTile(state) {
   const a = state.attributes;
   const heating = a.hvac_action === "heating";
@@ -259,12 +285,17 @@ function climateTile(state) {
   };
   const power = el("button", { type: "button", class: "action-button [justify-self:start] min-h-[40px] py-2 px-4 rounded-full [border:0] bg-card-2 font-semibold [&:active]:[transform:scale(0.97)]", text: on ? "Éteindre" : "Allumer" });
   power.addEventListener("click", () => command("set_hvac_mode", { hvac_mode: on ? "off" : "heat" }));
-  const presets = (Array.isArray(a.preset_modes) ? a.preset_modes : [])
-    .filter((preset) => typeof preset === "string")
+  // Une zone du planning : « Programme » = suivre le planning, jamais le programme de l'appareil.
+  const carte = climateModes(state);
+  const presets = carte.modes
     .map((preset) => {
       const label = lookup(PRESET_LABELS, preset) ?? preset.replaceAll("_", " ");
-      const button = el("button", { type: "button", class: "period [:not(:where(.o014400)).presets_&]:[border:0] [:not(:where(.o014401)).presets_&]:[background:transparent] [.presets_&]:text-petit [.presets_&]:min-h-[36px] [.presets_&]:py-1 [.presets_&]:px-0.5 [.presets_&]:min-w-0 [.presets_&]:overflow-hidden [.presets_&]:text-ellipsis [.presets_&]:whitespace-nowrap [:not(:where(.o014500)).presets_&[aria-pressed=true]]:bg-card [:not(:where(.o014501)).presets_&[aria-pressed=true]]:text-text [.presets_&[aria-pressed=true]]:[box-shadow:0_1px_3px_rgb(0_0_0_/_0.12)] min-h-[36px] py-1.5 px-3.5 rounded-full [border:1px_solid_var(--line)] bg-card text-text [:not(:where(.o022400))&[aria-pressed=true]]:bg-text [&[aria-pressed=true]]:text-bg [:not(:where(.o022402))&[aria-pressed=true]]:border-text", text: label, "aria-pressed": String(a.preset_mode === preset) });
-      button.addEventListener("click", () => command("set_preset_mode", { preset_mode: preset }));
+      const button = el("button", { type: "button", class: "period [:not(:where(.o014400)).presets_&]:[border:0] [:not(:where(.o014401)).presets_&]:[background:transparent] [.presets_&]:text-petit [.presets_&]:min-h-[36px] [.presets_&]:py-1 [.presets_&]:px-0.5 [.presets_&]:min-w-0 [.presets_&]:overflow-hidden [.presets_&]:text-ellipsis [.presets_&]:whitespace-nowrap [:not(:where(.o014500)).presets_&[aria-pressed=true]]:bg-card [:not(:where(.o014501)).presets_&[aria-pressed=true]]:text-text [.presets_&[aria-pressed=true]]:[box-shadow:0_1px_3px_rgb(0_0_0_/_0.12)] min-h-[36px] py-1.5 px-3.5 rounded-full [border:1px_solid_var(--line)] bg-card text-text [:not(:where(.o022400))&[aria-pressed=true]]:bg-text [&[aria-pressed=true]]:text-bg [:not(:where(.o022402))&[aria-pressed=true]]:border-text", text: label, "aria-pressed": String(carte.mode === preset) });
+      button.addEventListener("click", () => {
+        if (preset !== "programme" || !carte.pilote) return command("set_preset_mode", { preset_mode: preset });
+        markPending(state.entity_id);
+        climatSuivrePlanning(state.entity_id).then((r) => { if (!r.ok) flash(r.erreur); });
+      });
       return button;
     });
   const min = finite(a.min_temp) ? a.min_temp : 5;

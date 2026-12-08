@@ -1814,5 +1814,79 @@
   :root[data-accueil="cadran"] dialog :is(.theme-tile, .style-tile):not(:active):hover { --ombre-touche: var(--ombre-levee); transform: translateY(-1px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-accueil="cadran"] dialog :is(.ghost, .theme-tile, .style-tile,, .fenetre-fermer, .primary, .set-link) { transition: none; }
+  :root[data-accueil="cadran"] dialog :is(.ghost, .theme-tile, .style-tile, .fenetre-fermer, .primary, .set-link) { transition: none; }
+}
+
+/* =====================================================================
+   Le planning du chauffage (cadran-climat.js, climat.js)
+   Sur la page Chauffage : le mode de la maison, la pause du planning, puis chaque zone (sa consigne
+   en pastille teintée, d'où elle vient, la suite, l'envoi) et ses gestes. Sur l'accueil : une entrée
+   discrète quand une zone est forcée ou le planning en pause. La fenêtre « Planning du chauffage »
+   (dialog#climat) reçoit la matière de Cadran : onglets et choix dans un puits, l'encre pour le choisi.
+   ===================================================================== */
+#cadran .climat-planning { display: grid; gap: 14px; }
+#cadran .climat-planning .sec-t { flex-wrap: wrap; }
+#cadran .climat-planning .sec-t h2 { font-size: 22px; }
+#cadran .climat-message { padding: 10px 14px; border-radius: var(--r-champ); background: var(--puits); box-shadow: var(--relief-puits); font-weight: 600; color: var(--encre); }
+#cadran .climat-message.alerte { background: var(--alerte-doux); color: var(--encre); box-shadow: inset 0 0 0 1px var(--alerte); }
+#cadran .climat-maison { display: grid; gap: 10px; }
+#cadran .climat-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+#cadran .climat-ligne .mot { display: inline-flex; align-items: center; gap: 8px; }
+#cadran .climat-etiquette { color: var(--encre-2); font-size: 15px; }
+#cadran .climat-mode { font-family: var(--titre); font-size: 18px; }
+#cadran .climat-modes { flex-wrap: wrap; border-radius: 22px; }
+#cadran .climat-zones { list-style: none; padding: 0; display: grid; gap: 10px; }
+#cadran .climat-z { display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--r-tuile); background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
+#cadran .climat-z.forcee { box-shadow: var(--relief-puits), inset 3px 0 0 var(--chauffe); }
+#cadran .climat-z-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+#cadran .climat-z-t h3 { font-size: 19px; min-width: 0; overflow-wrap: anywhere; }
+#cadran .climat-consigne { flex: none; max-width: 60%; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: var(--surface-2); color: var(--encre); box-shadow: inset 0 0 0 1px var(--trait); }
+#cadran .climat-consigne[data-teinte="chaud"] { background: var(--chauffe); color: var(--cd-clair, oklch(0.99 0 0)) var(--cd-sombre, oklch(0.2 0.03 40)); box-shadow: none; }
+#cadran .climat-consigne[data-teinte="doux"] { background: var(--chauffe-doux); color: var(--chauffe-encre); box-shadow: none; }
+#cadran .climat-consigne[data-teinte="eco"] { background: var(--air-doux); color: var(--air-encre); box-shadow: none; }
+#cadran .climat-consigne[data-teinte="mode"] { background: var(--lampe-doux); color: var(--lampe-encre); box-shadow: none; }
+#cadran .climat-consigne[data-teinte="arret"] { color: var(--encre-2); }
+#cadran .climat-origine { color: var(--encre); font-size: 15px; }
+#cadran .climat-origine b { font-weight: 700; }
+#cadran .climat-envoi { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+#cadran .climat-envoi.alerte { color: var(--alerte); font-weight: 600; }
+#cadran .climat-gestes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+#cadran .climat-gestes .btn { padding: 0 14px; font-size: 14.5px; }
+#cadran .climat-entree { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 8px 0 0 -6px; padding: 0 14px 0 8px; border-radius: 999px; font-size: 15px; color: var(--chauffe-encre); font-weight: 600; text-align: left; transition: background-color 0.18s; }
+#cadran .avec-inc .climat-entree, #cadran .en-scene .climat-entree { display: none; }
+@media (hover: hover) {
+  #cadran .climat-entree:hover { background-color: var(--puits); }
+}
+@media (max-width: 520px) {
+  #cadran .climat-z { padding: 12px; }
+  #cadran .climat-gestes .btn { flex: 1 1 auto; }
+  #cadran .climat-modes { display: flex; width: 100%; }
+  #cadran .climat-modes button { flex: 1 1 auto; }
+}
+
+/* la fenêtre du planning */
+:root[data-accueil="cadran"] dialog.climat-fenetre { background-color: var(--card); }
+:root[data-accueil="cadran"] dialog .climat-onglets { margin: 0 20px 12px; padding: 4px; width: fit-content; max-width: calc(100% - 40px); border-radius: 999px;
+  background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
+:root[data-accueil="cadran"] dialog .climat-onglet { font-weight: 600; color: var(--text-2); transition: background-color 0.18s, color 0.18s, transform 0.22s var(--rebond); }
+:root[data-accueil="cadran"] dialog .climat-onglet:active { transform: scale(0.95); transition-duration: 0.06s; }
+:root[data-accueil="cadran"] dialog .climat-onglet[aria-current="page"] { background: var(--accent) var(--encre-lustre); color: var(--accent-ink); box-shadow: var(--relief-encre); }
+:root[data-accueil="cadran"] dialog .climat-choix { border-color: transparent; background: var(--cap) var(--cap-satin); box-shadow: var(--relief-touche); color: var(--text); font-weight: 600; touch-action: manipulation;
+  transition: transform 0.24s var(--rebond), box-shadow 0.2s, background-color 0.15s, color 0.15s; }
+:root[data-accueil="cadran"] dialog .climat-choix:not(:disabled):active { transform: translateY(1px) scale(0.975); transition-duration: 0.06s; box-shadow: var(--relief-enfonce); }
+:root[data-accueil="cadran"] dialog .climat-choix[aria-pressed="true"] { border-color: transparent; background: var(--accent) var(--encre-lustre); color: var(--accent-ink); box-shadow: var(--relief-encre); }
+:root[data-accueil="cadran"] dialog .climat-choix:disabled { opacity: 0.5; background: none; box-shadow: inset 0 0 0 1px var(--cap-bord); }
+:root[data-accueil="cadran"] dialog .climat-panneau { border-color: transparent; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 90px); box-shadow: var(--relief-puits); }
+:root[data-accueil="cadran"] dialog .climat-message { box-shadow: inset 0 0 0 1px var(--cap-bord); }
+:root[data-accueil="cadran"] dialog .climat-frise { box-shadow: var(--relief-puits); }
+@media (hover: hover) {
+  :root[data-accueil="cadran"] dialog .climat-onglet:not([aria-current="page"]):hover { background: var(--cap); }
+  :root[data-accueil="cadran"] dialog .climat-choix:not(:disabled, :active, [aria-pressed="true"]):hover { --ombre-touche: var(--ombre-levee); background-color: var(--cap-survol); transform: translateY(-1px); }
+}
+@media (max-width: 639px) {
+  :root[data-accueil="cadran"] dialog .climat-onglets { margin-inline: 16px; max-width: calc(100% - 32px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-accueil="cadran"] dialog :is(.climat-onglet, .climat-choix) { transition: none; }
 }

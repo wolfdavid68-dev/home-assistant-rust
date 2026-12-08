@@ -15,6 +15,7 @@ ha-alexa = { path = "../ha-alexa" }
 ha-api = { path = "../ha-api" }
 ha-areas = { path = "../ha-areas" }
 ha-automation = { path = "../ha-automation" }
+ha-climat = { path = "../ha-climat" }
 ha-auth = { path = "../ha-auth" }
 ha-core = { path = "../ha-core" }
 ha-freebox = { path = "../ha-freebox" }

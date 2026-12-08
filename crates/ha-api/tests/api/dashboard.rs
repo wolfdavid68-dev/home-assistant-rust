@@ -245,6 +245,23 @@ fn dashboard_never_uses_inner_html() {
             "cadran-veille.js",
             include_str!("../../web/cadran-veille.js"),
         ),
+        ("climat.js", include_str!("../../web/climat.js")),
+        (
+            "climat-semaine.js",
+            include_str!("../../web/climat-semaine.js"),
+        ),
+        (
+            "climat-reglages.js",
+            include_str!("../../web/climat-reglages.js"),
+        ),
+        (
+            "hub-v4-climat.js",
+            include_str!("../../web/hub-v4-climat.js"),
+        ),
+        (
+            "cadran-climat.js",
+            include_str!("../../web/cadran-climat.js"),
+        ),
         ("ecoute.js", include_str!("../../web/ecoute.js")),
         ("sw.js", include_str!("../../web/sw.js")),
     ];
