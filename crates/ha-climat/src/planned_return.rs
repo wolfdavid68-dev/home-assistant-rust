@@ -655,9 +655,6 @@ impl PlannedReturn {
                 _ => extra["error"] = json!("restoration_unavailable"),
             }
         }
-        for zone in &episode.preparing_entities {
-            ctx.deliver(zone);
-        }
         let now = ctx.now;
         let e = &mut ctx.document.planned_return_episode;
         e.state = Some(state);
@@ -837,8 +834,9 @@ impl PlannedReturn {
                 .planned_return_episode
                 .preparing_entities
                 .push(zone.clone());
+            // Pas de renvoi forcé : la résolution change (rang 3), le
+            // moteur envoie avec la source `planned_return`.
             ctx.changed();
-            ctx.deliver(&zone);
             changed_event(
                 ctx,
                 "preparation_started",
@@ -909,9 +907,6 @@ impl PlannedReturn {
         let episode = ctx.document.planned_return_episode.clone();
         if episode.active() {
             // Ajustement de l'heure.
-            for zone in &episode.preparing_entities {
-                ctx.deliver(zone);
-            }
             let e = &mut ctx.document.planned_return_episode;
             e.return_at = Some(return_at);
             e.origin = Some(EpisodeOrigin::Manual);
