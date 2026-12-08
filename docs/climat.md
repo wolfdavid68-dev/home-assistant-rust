@@ -78,7 +78,10 @@ qu'aucun bloc d'aujourd'hui ne commence). Quatre sortes de blocs :
 | `turn_off` | arrêt | `{"start": "09:00", "action": "turn_off"}` |
 
 Les têtes **Somfy** (`climate.rdc`, `climate.etage`) se pilotent par **préréglage** (`confort`,
-`eco`, `programme`…), pas par degrés : leurs blocs sont des `set_climate_options`. Le moteur sait ce
+`eco`…), pas par degrés : leurs blocs sont des `set_climate_options`. Le préréglage `programme`,
+qui rend la main au programme interne du thermostat, n'est jamais utilisé : il n'est pas proposé,
+un bloc qui le demande est refusé, et un thermostat qui y repasse de lui-même est remis sur le bloc
+courant, quelle que soit la politique des changements faits sur l'appareil. Le moteur sait ce
 que chaque appareil accepte (ses modes, ses préréglages, ses bornes, son pas) et refuse, à
 l'enregistrement, un bloc qu'il ne comprendrait pas. Les consignes restent dans les bornes de la maison (5 à 35 °C par défaut, `climat.set_settings`).
 
@@ -471,9 +474,9 @@ quand `climat_event` arrive.
 | Édition | mot de passe | droit « édition des automatisations » (administrateurs) |
 
 Non repris : l'exécution externe, la demande et la fourniture partagées, les °F et la migration
-d'unité, les traductions, l'installation par HACS, la carte Lovelace, et la « garde » qui remettait
-un thermostat sur le préréglage « confort » quand il passait en « programme » (avec la politique
-`keep_automatic`, un passage en « programme » remet simplement le bloc courant).
+d'unité, les traductions, l'installation par HACS, la carte Lovelace. La « garde » qui remet
+un thermostat sur « confort » quand il passe en « programme » reste une automatisation à part : le
+moteur, lui, remet le bloc courant (et n'envoie rien pour une zone en observation ou en pause).
 
 ## Remplacer des automatisations de chauffage, pas à pas
 

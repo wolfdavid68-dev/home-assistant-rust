@@ -46,6 +46,12 @@ pub const MAX_DURATION_MINUTES: u32 = 10_080;
 /// Les modes de chauffage qu'un bloc peut demander (`off` passe par
 /// `turn_off`).
 pub const HVAC_MODES: [&str; 6] = ["heat", "cool", "heat_cool", "auto", "dry", "fan_only"];
+
+/// Les préréglages qui rendent la main au programme interne de l'appareil
+/// (« programme » sur les thermostats Somfy). Le planning ne s'en sert
+/// jamais : il est refusé dans un bloc comme dans un service, et n'est pas
+/// proposé parmi les capacités d'une zone.
+pub const DEVICE_SCHEDULE_PRESETS: [&str; 1] = ["programme"];
 /// Noms réservés aux choix du sélecteur de mode.
 pub const RESERVED_MODE_NAMES: [&str; 8] = [
     "default",
@@ -232,6 +238,13 @@ impl BlockConfig {
             {
                 return Err(format!("« {name} » invalide"));
             }
+        }
+        if let Some(preset) = &self.preset_mode
+            && DEVICE_SCHEDULE_PRESETS.contains(&preset.as_str())
+        {
+            return Err(format!(
+                "le préréglage « {preset} » rend la main au programme de l'appareil : le planning ne s'en sert pas"
+            ));
         }
         if let Some(mode) = &self.hvac_mode
             && !HVAC_MODES.contains(&mode.as_str())
@@ -1749,6 +1762,15 @@ mod tests {
     fn with_zone(schedule: &Value) -> Result<Document, String> {
         let text = json!({"zones": {"climate.salon": {"schedule": schedule}}}).to_string();
         Document::from_json(&text)
+    }
+
+    #[test]
+    fn a_block_never_hands_over_to_the_device_schedule() {
+        assert!(BlockConfig::preset("confort").validate(false).is_ok());
+        let error = BlockConfig::preset("programme")
+            .validate(false)
+            .unwrap_err();
+        assert!(error.contains("programme"), "{error}");
     }
 
     #[test]

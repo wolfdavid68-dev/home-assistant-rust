@@ -575,6 +575,48 @@ async fn a_gesture_on_the_device_becomes_a_manual_adjustment_until_the_next_bloc
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_thermostat_back_on_its_own_schedule_is_put_back_whatever_the_policy() {
+    let core = Arc::new(Core::new());
+    let clock = Clock::virtual_at(local("2026-12-07 12:00"));
+    let (climat, orders, events) = piloted_zone(&core, clock, "until_next_block").await;
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    // Le thermostat repasse sur son programme interne.
+    somfy_state(&core, "climate.rdc", "programme", None);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    let names = event_names(&events);
+    assert!(
+        names.contains(&"external_change_reasserted".to_owned()),
+        "{names:?}"
+    );
+    assert_eq!(
+        core.states
+            .get(&id("sensor.climat_rdc_controle"))
+            .unwrap()
+            .state(),
+        "automatique",
+        "ce n'est pas un réglage manuel"
+    );
+    let sent: Vec<String> = orders
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|o| o.data["preset_mode"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(sent, ["confort"]);
+    // Et « programme » n'entre pas dans un planning.
+    let error = call(
+        &climat.handle(),
+        "set_daily_schedule",
+        Some("climate.rdc"),
+        json!({"weekdays": ALL_DAYS, "blocks": [preset_block("06:15", "programme")]}),
+    )
+    .await
+    .unwrap_err();
+    assert!(error.to_string().contains("programme"), "{error}");
+    climat.stop().await;
+}
+
+#[tokio::test(start_paused = true)]
 async fn keep_automatic_puts_the_schedule_back() {
     let core = Arc::new(Core::new());
     let clock = Clock::virtual_at(local("2026-12-07 12:00"));

@@ -31,7 +31,9 @@ use crate::delivery::{self, ANSWERING, Call, QUICK, REPLY_TIMEOUT, Report, Statu
 use crate::error::ClimatError;
 use crate::extension::{self, Ctx, Extensions, Observation, ObserveCtx, ServiceKind, States};
 use crate::manual::{Change, Tracker};
-use crate::model::{Document, ExternalAction, GlobalMode, Intent, PauseAction};
+use crate::model::{
+    DEVICE_SCHEDULE_PRESETS, Document, ExternalAction, GlobalMode, Intent, PauseAction,
+};
 use crate::resolve::{self, Occurrence, Resolution, Source};
 use crate::services::{self, MODE_ENTITY, OneShot, Outcome, PLANNING_ENTITY, ServiceCtx};
 use crate::{DOMAIN, EVENT_TYPE, entities};
@@ -1252,6 +1254,26 @@ impl Engine {
             json!({"zone": zone, "entity_id": entity, "changed_fields": fields,
                    "previous": previous, "current": current, "policy": policy}),
         );
+        // Un thermostat repassé sur son propre programme n'est jamais un
+        // réglage manuel à respecter : quelle que soit la politique, le
+        // planning reprend la main avec le bloc courant.
+        let device_schedule = changes.iter().any(|c| {
+            c.field == "preset_mode"
+                && c.current
+                    .as_str()
+                    .is_some_and(|preset| DEVICE_SCHEDULE_PRESETS.contains(&preset))
+        });
+        if device_schedule {
+            if resolution.intent.is_some() {
+                self.fire(
+                    "external_change_reasserted",
+                    json!({"zone": zone, "entity_id": entity}),
+                );
+                self.forced
+                    .insert(zone.to_owned(), "external_change_reasserted".into());
+            }
+            return;
+        }
         let independent_pause = z.pauses.iter().any(|p| !p.is_manual());
         if independent_pause {
             if z.pause_action() == Some(PauseAction::TurnOff) {
