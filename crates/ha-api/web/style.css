@@ -8888,6 +8888,9 @@
   .\[\&\>button\]\:\[justify-self\:start\] > button {
     justify-self: start;
   }
+  .data-\[large\]\:\[\&\>button\]\:flex-1[data-large] > button {
+    flex: 1;
+  }
   .\[\&\>div\]\:min-w-0 > div {
     min-width: 0px;
   }

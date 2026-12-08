@@ -105,3 +105,36 @@ describe("la rangée de l'accueil", () => {
     assert.equal(seul("hubClimatEntree(true)"), null);
   });
 });
+
+describe("les modes d'une carte thermostat (v3, v4)", () => {
+  const somfy = ["confort", "eco", "programme"];
+  const zone = (forcing = {}, plus = {}) => ({ enabled: true, observe_only: false, forcing: { boost: null, manual: false, pauses: [], ...forcing }, ...plus });
+  const carte = (vue, statut, id, actuel) => {
+    run(`climat.vue = ${JSON.stringify(vue)}; climat.statut = ${statut};`);
+    const r = plain(run(`climatModesCarte(${JSON.stringify(id)}, ${JSON.stringify(somfy)}, ${JSON.stringify(actuel)})`));
+    run("climat.vue = null; climat.statut = 0;");
+    return r;
+  };
+  const vue = (z) => ({ document: { zones: { "climate.rdc": {} } }, state: { zones: { "climate.rdc": z } } });
+  test("vue jamais lue : « programme » masqué, rien d'autre ne change", () => {
+    assert.deepEqual(carte(null, 0, "climate.rdc", "programme"), { mode: null, modes: ["confort", "eco"], pilote: false });
+  });
+  test("hors du planning (ballon d'eau chaude, planning arrêté) : les préréglages de l'appareil", () => {
+    assert.deepEqual(carte(vue(zone()), 200, "climate.eau_chaude", "programme"), { mode: "programme", modes: somfy, pilote: false });
+    assert.deepEqual(carte(null, 503, "climate.rdc", "eco"), { mode: "eco", modes: somfy, pilote: false });
+  });
+  test("zone en observation ou désactivée : jamais « programme »", () => {
+    assert.deepEqual(carte(vue(zone({}, { observe_only: true })), 200, "climate.rdc", "eco"), { mode: "eco", modes: ["confort", "eco"], pilote: false });
+    assert.deepEqual(carte(vue(zone({}, { enabled: false })), 200, "climate.rdc", "programme"), { mode: null, modes: ["confort", "eco"], pilote: false });
+  });
+  test("zone pilotée : « programme » = suivre le planning, en cours tant que rien ne force", () => {
+    assert.deepEqual(carte(vue(zone()), 200, "climate.rdc", "confort"), { mode: "programme", modes: ["confort", "eco", "programme"], pilote: true });
+    assert.equal(carte(vue(zone({ manual: true })), 200, "climate.rdc", "eco").mode, "eco");
+    assert.equal(carte(vue(zone({ boost: { until: "x" } })), 200, "climate.rdc", "confort").mode, "confort");
+    assert.equal(carte(vue(zone({ pauses: [{ pause_id: "p" }] })), 200, "climate.rdc", "eco").mode, "eco");
+  });
+  test("« Programme » sur une zone non pilotée : refusé, aucun service", async () => {
+    const r = await run(`climatSuivrePlanning("climate.rdc")`);
+    assert.equal(r.ok, false);
+  });
+});

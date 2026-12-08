@@ -341,7 +341,12 @@ function hubV4PageHead(crumb, title, line) {
  */
 function hubV4HeatTile(entityId, title) {
   const tile = hubV4Tile(ICONS.flame, "heat", title);
-  const modes = [["confort", "Confort"], ["eco", "Éco"]].map(([preset, text]) => {
+  // « Programme » : suivre le planning du hub (climat.js), seulement pour une zone qu'il pilote ;
+  // jamais le programme interne de l'appareil.
+  const shown = (attrs) => (typeof climatModesCarte === "function"
+    ? climatModesCarte(entityId, attrs.preset_modes, attrs.preset_mode)
+    : { mode: attrs.preset_mode, modes: (Array.isArray(attrs.preset_modes) ? attrs.preset_modes : []).filter((p) => p !== "programme"), pilote: false });
+  const modes = [["confort", "Confort"], ["eco", "Éco"], ["programme", "Programme"]].map(([preset, text]) => {
     const node = el("button", {
       type: "button", "aria-pressed": "false", text,
       class: `${HUB_HIT_Y6} min-h-8 px-2.5 rounded-[9px] border-0 bg-transparent text-petit font-medium text-inherit cursor-pointer `
@@ -352,11 +357,20 @@ function hubV4HeatTile(entityId, title) {
     node.addEventListener("click", () => {
       const state = entities.get(entityId);
       if (!state || !hubV4Ready(state)) return;
+      if (preset === "programme") {
+        if (!shown(state.attributes).pilote) return;
+        node.classList.add("pending");
+        climatSuivrePlanning(entityId).then((r) => {
+          node.classList.remove("pending");
+          if (!r.ok) hubV3Failed(node);
+        });
+        return;
+      }
       hubV3Send(node, "climate", "set_preset_mode", { entity_id: entityId, preset_mode: preset });
     });
     return node;
   });
-  const modeRow = el("div", { class: "flex gap-0.5 p-0.5 rounded-[11px] bg-voile/8", role: "group", "aria-label": "Mode" }, ...modes);
+  const modeRow = el("div", { class: "flex gap-0.5 p-0.5 rounded-[11px] bg-voile/8 data-[large]:[&>button]:flex-1", role: "group", "aria-label": "Mode" }, ...modes);
   const nudge = (direction) => {
     const node = el("button", {
       type: "button",
@@ -498,17 +512,30 @@ function hubV4HeatTile(entityId, title) {
     setAttr(ring, "aria-disabled", String(!ready || value === null));
     minus.disabled = !ready || value === null || value - step < min - 1e-9;
     plus.disabled = !ready || value === null || value + step > max + 1e-9;
-    const presets = Array.isArray(attrs.preset_modes) ? attrs.preset_modes : [];
-    modeRow.hidden = !modes.some((node) => presets.includes(node.dataset.preset));
+    const carte = shown(attrs);
+    modeRow.hidden = !modes.some((node) => carte.modes.includes(node.dataset.preset));
+    // Trois modes ne tiennent pas à côté du titre : la rangée passe sous l'en-tête, sur la largeur.
+    const large = modes.filter((node) => carte.modes.includes(node.dataset.preset)).length > 2;
+    if (large !== (modeRow.parentElement !== tile.head)) {
+      if (large) tile.head.after(modeRow); else tile.head.append(modeRow);
+      modeRow.toggleAttribute("data-large", large);
+    }
     for (const node of modes) {
-      node.hidden = !presets.includes(node.dataset.preset);
+      node.hidden = !carte.modes.includes(node.dataset.preset);
       node.disabled = !ready;
-      setAttr(node, "aria-pressed", String(attrs.preset_mode === node.dataset.preset));
+      setAttr(node, "aria-pressed", String(carte.mode === node.dataset.preset));
     }
     setText(mode, heatMode(state));
     mode.hidden = !modeRow.hidden && attrs.derogation !== true;
     return true;
   };
+  // La carte suit les lectures du planning tant qu'elle est dans la page.
+  if (typeof climatSuivreCarte === "function") {
+    let posee = false;
+    const quitter = climatSuivreCarte(() => {
+      if (tile.node.isConnected) { posee = true; refresh(); } else if (posee) quitter();
+    });
+  }
   return { node: tile.node, refresh };
 }
 

@@ -411,6 +411,56 @@ function climatEtatChange(entityId) {
   else if (climat.vue?.document?.zones?.[entityId] && climat.ui?.dialog.open) climatRelireBientot(1500);
 }
 
+/**
+ * Les modes d'une zone du planning, tels qu'une carte thermostat les propose : { mode, modes, pilote }.
+ * Le préréglage « programme » de l'appareil (son programme interne) n'est jamais proposé. À sa
+ * place, « programme » veut dire « suivre le planning du hub » : il n'apparaît que si le planning
+ * pilote la zone pour de vrai (`zoneEtat` : son état dans `GET /api/climat`, ni en observation ni
+ * désactivée), et il est le mode en cours tant que rien ne force la zone. La même règle que la
+ * carte de Cadran (cadranPur.modesChauffage).
+ */
+function climatModesZone(prereglages, actuel, zoneEtat = null) {
+  const reels = (Array.isArray(prereglages) ? prereglages : []).filter((m) => typeof m === "string" && m !== "programme");
+  const pilote = Boolean(zoneEtat && zoneEtat.enabled !== false && zoneEtat.observe_only === false);
+  const reel = typeof actuel === "string" && actuel !== "programme" ? actuel : null;
+  return { mode: pilote && !climatForcee(zoneEtat) ? "programme" : reel, modes: pilote ? [...reels, "programme"] : reels, pilote };
+}
+
+/**
+ * Les modes d'une carte thermostat de v3 / v4, d'après la dernière vue lue. Une entité hors du
+ * planning (le ballon d'eau chaude) garde ses préréglages tels quels, « programme » compris :
+ * c'est le sien. Tant que la vue n'a jamais été lue, on ne sait pas : « programme » est masqué.
+ */
+function climatModesCarte(entityId, prereglages, actuel) {
+  const z = climat.vue?.state?.zones?.[entityId] ?? null;
+  const geree = Boolean(z || climat.vue?.document?.zones?.[entityId]);
+  if (!geree && climat.statut !== 0) {
+    return { mode: typeof actuel === "string" ? actuel : null, modes: (Array.isArray(prereglages) ? prereglages : []).filter((m) => typeof m === "string"), pilote: false };
+  }
+  return climatModesZone(prereglages, actuel, z);
+}
+
+/** Une carte thermostat suit les lectures du planning : `f` après chaque lecture, et une première
+ *  lecture si aucune n'a eu lieu. Renvoie de quoi se désabonner. */
+function climatSuivreCarte(f) {
+  climat.abonnes.add(f);
+  if (climat.statut === 0 && !climat.enCours) climatCharger();
+  return () => climat.abonnes.delete(f);
+}
+
+/** Le bouton « Programme » d'une carte : la zone reprend son planning (rien n'est envoyé à
+ *  l'appareil d'ici, le moteur remet le bloc courant). { ok, erreur }. */
+async function climatSuivrePlanning(entityId) {
+  const z = climat.vue?.state?.zones?.[entityId] ?? null;
+  if (!climatModesZone([], null, z).pilote) return { ok: false, erreur: "Le planning ne pilote pas cette zone." };
+  for (const [service, data] of climatServicesReprise(z)) {
+    const r = await climatAction(service, entityId, data);
+    if (!r.ok) { await climatCharger(); return { ok: false, erreur: r.erreur }; }
+  }
+  await climatCharger();
+  return { ok: true, erreur: "" };
+}
+
 /** Un service `climat.*` : { ok, statut, revision, erreur }. `revision` :
  *  la révision attendue (409 si elle a changé). */
 async function climatAction(service, entityId = null, data = {}, revision = undefined) {
