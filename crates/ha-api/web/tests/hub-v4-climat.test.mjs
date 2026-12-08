@@ -42,10 +42,13 @@ function vue(change = () => {}) {
 }
 
 describe("le résumé du planning sur l'accueil", () => {
-  test("rien sans vue, sans état ou sans zone", () => {
+  test("rien sans vue ou sans état ; sans zone, une invitation", () => {
     assert.equal(resume(null, MAINTENANT), null);
     assert.equal(resume({}, MAINTENANT), null);
-    assert.equal(resume(vue((v) => { v.document.zones = {}; v.state.zones = {}; }), MAINTENANT), null);
+    // sans zone, l'entrée reste : c'est par elle qu'on ajoute la première
+    const vide = resume(vue((v) => { v.document.zones = {}; v.state.zones = {}; }), MAINTENANT);
+    assert.equal(vide.titre, "Planning");
+    assert.match(vide.texte, /aucun thermostat suivi/);
   });
 
   test("le mode, puis le prochain changement (avec la zone, s'il ne vaut pas pour toutes)", () => {

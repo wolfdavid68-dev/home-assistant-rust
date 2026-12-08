@@ -47,8 +47,7 @@ const cadranClimat = (() => {
    *  consigne de l'appareil (pour le coup de chaud), `message` : le dernier geste. */
   function bloc(vue, maintenant = new Date(), consigneDe = () => null, message = null) {
     if (!vue || typeof vue !== "object" || !vue.document || !vue.state) return null;
-    const ids = climatZonesDe(vue);
-    if (!ids.length) return null;
+    const ids = climatZonesDe(vue); // sans zone, le panneau reste : il mène à la fenêtre où l'on ajoute la première
     const g = vue.state.global ?? {};
     const presets = vue.document.block_presets ?? [];
     const fuseau = vue.time_zone;
@@ -114,7 +113,6 @@ const cadranClimat = (() => {
       observation: z.observation === true, forcee: z.forcee === true, boost: z.boost === true, enPause: z.enPause === true,
       coup: coup(z.coup), coupMots: txt(z.coupMots), pause: z.pause === true,
     }));
-    if (!zones.length) return null;
     const modes = (Array.isArray(m.modes) ? m.modes : []).map(txt).filter(Boolean);
     return {
       maison: { mode: txt(m.mode), modes: modes.length ? modes : ["Normal"], pause: m.pause === true, jusqua: txt(m.jusqua) },
@@ -140,6 +138,12 @@ const cadranClimat = (() => {
     const { h, ic } = o;
     const m = c.maison;
     const gestes = c.peut;
+    if (!c.zones.length) {
+      return h`<section class="panneau climat-planning" aria-labelledby="cd-climat-t">
+      <div class="sec-t"><h2 id="cd-climat-t">Le planning</h2><button class="btn" id="cd-climat-tout" data-climat="tout">Tout le planning${ic("chevron-right")}</button></div>
+      <p class="mot">Aucun thermostat n'est encore suivi par le planning. Ouvre « Tout le planning » pour en ajouter un.</p>
+    </section>`;
+    }
     const zone = (z) => h`<li class="${`climat-z${z.forcee ? " forcee" : ""}`}">
       <div class="climat-z-t"><h3>${z.nom}</h3><span class="climat-consigne" data-teinte="${z.teinte}">${z.consigne}</span></div>
       <p class="climat-origine">${majuscule(z.origine)}${z.ensuite ? h`<span class="mot"> · ensuite <b>${z.ensuite}</b></span>` : null}</p>
