@@ -556,8 +556,10 @@ function hubV3RenderHeating() {
     else chip.push(el("span", { class: "hub-v3-heat-chip", text: `PAC · ${pump.state}` }));
   }
   const head = el("div", { class: "hub-v3-heat-head" }, svgIcon(ICONS.flame), el("h3", { text: "Chauffage" }), ...chip);
+  // Le planning du chauffage (hub-v4-climat.js) : son état et l'entrée vers la fenêtre.
+  const planning = typeof hubClimatEntree === "function" ? hubClimatEntree(hubV4On()) : null;
   if (hubV4On()) {
-    swap(ui.heating, head, ...states.map(hubV3HeatRowV4));
+    swap(ui.heating, head, ...states.map(hubV3HeatRowV4), ...(planning ? [planning] : []));
     return;
   }
   const rows = states.map((state) => {
@@ -576,7 +578,7 @@ function hubV3RenderHeating() {
     row.addEventListener("click", () => openRoom(area.name));
     return row;
   });
-  swap(ui.heating, head, ...rows);
+  swap(ui.heating, head, ...rows, ...(planning ? [planning] : []));
 }
 
 /** Une rangée du chauffage en v4 : nom, « il fait 21,2° · Confort », la consigne

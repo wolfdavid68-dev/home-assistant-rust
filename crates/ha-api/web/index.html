@@ -47,6 +47,9 @@
   <script src="/voix.js" defer></script>
   <script src="/pretes.js" defer></script>
   <script src="/musique.js" defer></script>
+  <script src="/climat.js" defer></script>
+  <script src="/climat-semaine.js" defer></script>
+  <script src="/climat-reglages.js" defer></script>
   <script src="/hub-v3.js" defer></script>
   <script src="/hub-v4.js" defer></script>
   <script src="/hub-v4-pieces.js" defer></script>
@@ -54,6 +57,7 @@
   <script src="/hub-v4-incrustations.js" defer></script>
   <script src="/hub-v4-sonnette.js" defer></script>
   <script src="/hub-v4-telephone.js" defer></script>
+  <script src="/hub-v4-climat.js" defer></script>
   <script src="/cadran-icones.js" defer></script>
   <script src="/cadran.js" defer></script>
   <script src="/cadran-prevoir.js" defer></script>
@@ -62,6 +66,7 @@
   <script src="/cadran-horaires.js" defer></script>
   <script src="/cadran-incrustations.js" defer></script>
   <script src="/cadran-veille.js" defer></script>
+  <script src="/cadran-climat.js" defer></script>
 </head>
 <body>
   <!-- La ligne d'état (étape 101, app.js) : la maison ne répond plus. -->
@@ -114,6 +119,8 @@
           <button class="ghost min-h-11" type="button" data-cadran-retour hidden>Cadran</button>
           <button id="open-automations" class="ghost min-h-11" type="button">Automatisations</button>
           <button id="open-energy" class="ghost min-h-11" type="button">Énergie</button>
+          <!-- Le planning du chauffage (climat.js) : montré quand il tourne. -->
+          <button id="open-climat" class="ghost min-h-11" type="button" hidden>Chauffage</button>
           <!-- Le même retour sur téléphone, où les boutons à texte de l'en-tête sont repliés. -->
           <button class="bell relative size-11 rounded-full [border:1px_solid_var(--line)] bg-card text-text inline-grid [place-items:center] p-0 [&[hidden]]:hidden [:not(:where(.o038800))&_svg]:w-[20px] [:not(:where(.o038801))&_svg]:h-[20px] [&_svg]:[fill:none] [&_svg]:[stroke:currentColor] [:not(:where(.o038804))&_svg]:[stroke-width:2] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round] min-[760px]:hidden" type="button" data-cadran-retour aria-label="Retour à l'accueil Cadran" title="Cadran" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>

@@ -95,7 +95,7 @@ macro_rules! asset {
 
 /// Tous les fichiers servis. Le JavaScript est découpé par thème ; l'ordre
 /// de chargement est donné par `index.html` (voir l'en-tête de `app.js`).
-static ASSETS: [Asset; 64] = [
+static ASSETS: [Asset; 69] = [
     asset!("/", "index.html", "text/html; charset=utf-8", REVALIDATE),
     asset!("/utils.js", "utils.js", JS, REVALIDATE),
     asset!("/fenetres.js", "fenetres.js", JS, REVALIDATE),
@@ -124,6 +124,10 @@ static ASSETS: [Asset; 64] = [
     asset!("/voix.js", "voix.js", JS, REVALIDATE),
     asset!("/pretes.js", "pretes.js", JS, REVALIDATE),
     asset!("/musique.js", "musique.js", JS, REVALIDATE),
+    // Le planning du chauffage (étape 107) : la fenêtre, l'éditeur de la semaine, les réglages.
+    asset!("/climat.js", "climat.js", JS, REVALIDATE),
+    asset!("/climat-semaine.js", "climat-semaine.js", JS, REVALIDATE),
+    asset!("/climat-reglages.js", "climat-reglages.js", JS, REVALIDATE),
     // L'accueil v3 (essai), choisi appareil par appareil dans Compte.
     asset!("/hub-v3.js", "hub-v3.js", JS, REVALIDATE),
     // L'accueil v4 (essai) : les écrans de la maquette, par-dessus la v3.
@@ -137,6 +141,7 @@ static ASSETS: [Asset; 64] = [
         REVALIDATE
     ),
     asset!("/hub-v4-sonnette.js", "hub-v4-sonnette.js", JS, REVALIDATE),
+    asset!("/hub-v4-climat.js", "hub-v4-climat.js", JS, REVALIDATE),
     asset!(
         "/hub-v4-telephone.js",
         "hub-v4-telephone.js",
@@ -158,6 +163,7 @@ static ASSETS: [Asset; 64] = [
         REVALIDATE
     ),
     asset!("/cadran-veille.js", "cadran-veille.js", JS, REVALIDATE),
+    asset!("/cadran-climat.js", "cadran-climat.js", JS, REVALIDATE),
     // Le micro (étape 84) : chargé par voix.js dans le fil audio.
     asset!("/ecoute.js", "ecoute.js", JS, REVALIDATE),
     asset!(
