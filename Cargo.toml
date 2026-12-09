@@ -40,7 +40,7 @@ reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no
 rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 # Automatisations : YAML en Rust pur (sans `unsafe-libyaml`, abandonnée) et
 # dates/heures locales avec fuseau horaire.
-jiff = "0.2.38"
+jiff = "1.1.0"
 # Lecture et vérification des adresses web (déjà utilisée par reqwest).
 url = "2.5.8"
 serde-saphyr = "2.0.0"
