@@ -123,6 +123,9 @@ async fn a_zone_reports_its_comfort_and_announces_only_changes_of_meaning() {
     );
     assert_eq!(state_of(&core, "sensor.climat_salon_air"), "not_monitored");
 
+    // Le capteur existe avant le réglage : la zone est évaluée dès le
+    // service, sans attendre le prochain réveil.
+    sensor(&core, "sensor.salon_co2", "700");
     call(
         &handle,
         "set_comfort",
@@ -131,7 +134,6 @@ async fn a_zone_reports_its_comfort_and_announces_only_changes_of_meaning() {
     )
     .await
     .unwrap();
-    sensor(&core, "sensor.salon_co2", "700");
     settle().await;
     assert_eq!(
         state_of(&core, "sensor.climat_salon_confort"),
