@@ -321,6 +321,7 @@ impl Climat {
             problems: Vec::new(),
             resolutions: Vec::new(),
             dirty: false,
+            next_tick: Instant::now() + MAX_SLEEP,
         };
         let task = Background::spawn("le planning du chauffage", move |token| {
             engine.run(requests_rx, internal_rx, events, token)
@@ -405,6 +406,11 @@ struct Engine {
     resolutions: Vec<Resolution>,
     /// Le document a changé sans nouvelle révision : à enregistrer.
     dirty: bool,
+    /// Le prochain réveil périodique. Une échéance fixe : la recalculer à
+    /// chaque tour (« dans une minute ») la repousserait à chaque événement
+    /// du hub, et sur un hub où des capteurs changent sans arrêt elle
+    /// n'arriverait jamais.
+    next_tick: Instant,
 }
 
 fn origin_label(origin: &Origin) -> String {
@@ -534,6 +540,9 @@ impl Engine {
 
     fn tick(&mut self) {
         let now = Instant::now();
+        if now >= self.next_tick {
+            self.next_tick = now + MAX_SLEEP;
+        }
         let due: Vec<String> = self
             .zones
             .iter()
@@ -557,7 +566,7 @@ impl Engine {
     fn wake_at(&self) -> Instant {
         let now = Instant::now();
         let wall = self.now();
-        let mut wake = now + MAX_SLEEP;
+        let mut wake = self.next_tick;
         for runtime in self.zones.values() {
             if let Some(at) = runtime.job.as_ref().and_then(|j| j.check_at) {
                 wake = wake.min(at);
@@ -1466,6 +1475,10 @@ impl Engine {
             self.extension_service(&origin, service, entity.as_deref(), &data)
                 .await?;
         }
+        // Les extensions revoient le document tout de suite : un réglage
+        // changé (sonde de pièce, préchauffage, planning…) ne laisse pas un
+        // plan périmé jusqu'au prochain réveil.
+        self.observe_extensions(&Observation::Tick);
         self.refresh();
         Ok(self.revision)
     }

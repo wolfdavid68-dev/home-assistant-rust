@@ -343,3 +343,140 @@ async fn in_observation_the_plan_is_shown_but_nothing_is_sent() {
     );
     climat.stop().await;
 }
+
+/// Une sonde de pièce mal choisie (la météo de dehors) donne une avance
+/// énorme ; une fois la sonde retirée, le plan se refait avec la sonde du
+/// thermostat, sans attendre un autre changement ni le prochain réveil.
+#[tokio::test(start_paused = true)]
+async fn a_plan_follows_the_change_of_room_sensor() {
+    let core = Arc::new(Core::new());
+    let clock = Clock::virtual_at(local("2026-12-09 22:00"));
+    somfy(&core, "climate.rdc", "eco", 19.6);
+    sensor(&core, "sensor.meteo_temperature", 4.3);
+    sensor(&core, "sensor.temperature_exterieure", 3.9);
+    let orders = devices(&core, clock.clone());
+    let climat = start(&core, clock.clone()).await;
+    let handle = climat.handle();
+    // En observation, comme une zone qu'on vient d'ajouter.
+    call(&handle, "add_zone", Some("climate.rdc"), json!({}))
+        .await
+        .unwrap();
+    call(
+        &handle,
+        "set_daily_schedule",
+        Some("climate.rdc"),
+        json!({"weekdays": ALL_DAYS, "blocks": [
+            preset_block("06:15", "confort"),
+            preset_block("21:30", "eco")
+        ]}),
+    )
+    .await
+    .unwrap();
+    call(
+        &handle,
+        "enable_room_sensor_assist",
+        Some("climate.rdc"),
+        json!({"room_temperature_entity_id": "sensor.meteo_temperature"}),
+    )
+    .await
+    .unwrap();
+    call(
+        &handle,
+        "set_preheat_settings",
+        Some("climate.rdc"),
+        json!({"enabled": true, "preset_temperatures": {"confort": 19.0, "eco": 16.0},
+            "outdoor_temperature_entity_id": "sensor.temperature_exterieure"}),
+    )
+    .await
+    .unwrap();
+    until(&clock, "2026-12-09 22:10").await;
+    let preheat = view(&handle, "preheat").await;
+    let zone = &preheat["zones"]["climate.rdc"];
+    assert_eq!(zone["status"], "planned", "{zone}");
+    assert_eq!(zone["plan"]["lead_minutes"], 400, "{zone}");
+    assert_eq!(
+        zone["plan"]["temperature_source_entity_id"],
+        "sensor.meteo_temperature"
+    );
+
+    call(
+        &handle,
+        "disable_room_sensor_assist",
+        Some("climate.rdc"),
+        json!({"room_temperature_entity_id": null}),
+    )
+    .await
+    .unwrap();
+    // Tout de suite : le plan ne garde pas l'ancienne sonde jusqu'au
+    // prochain réveil.
+    let preheat = view(&handle, "preheat").await;
+    let zone = &preheat["zones"]["climate.rdc"];
+    // 19,6 °C au thermostat pour 19 visés : plus rien à préchauffer.
+    assert_eq!(zone["status"], "idle", "{zone}");
+    assert_eq!(zone["reason"], "delta_too_small", "{zone}");
+    let sent = orders_of(&orders, "climate.rdc");
+    assert!(sent.is_empty(), "{sent:?}");
+    climat.stop().await;
+}
+
+/// Sur un vrai hub, d'autres capteurs changent sans arrêt : le réveil
+/// périodique du moteur ne doit pas être repoussé à chaque fois, sinon un
+/// plan écarté par l'anti-rebond ne serait jamais refait.
+#[tokio::test(start_paused = true)]
+async fn a_busy_hub_does_not_starve_the_periodic_replan() {
+    let core = Arc::new(Core::new());
+    let clock = Clock::virtual_at(local("2026-12-08 00:00"));
+    thermostat(&core, "climate.salon", 17.0, 17.0);
+    let _orders = devices(&core, clock.clone());
+    let climat = start(&core, clock.clone()).await;
+    let handle = climat.handle();
+    piloted(
+        &handle,
+        "climate.salon",
+        json!([
+            temperature_block("07:00", 20.0),
+            temperature_block("22:00", 17.0)
+        ]),
+    )
+    .await;
+    call(
+        &handle,
+        "set_preheat_settings",
+        Some("climate.salon"),
+        json!({"enabled": true}),
+    )
+    .await
+    .unwrap();
+    // Un capteur sans rapport change toutes les 20 s, pendant tout l'essai.
+    let busy = |seconds: u64| {
+        let core = core.clone();
+        async move {
+            for step in 0..u32::try_from(seconds / 20).unwrap() {
+                tokio::time::sleep(std::time::Duration::from_secs(20)).await;
+                sensor(&core, "sensor.compteur", f64::from(step));
+                for _ in 0..20 {
+                    tokio::task::yield_now().await;
+                }
+            }
+        }
+    };
+    busy(120).await;
+    let preheat = view(&handle, "preheat").await;
+    assert_eq!(
+        preheat["zones"]["climate.salon"]["plan"]["lead_minutes"], 105,
+        "{preheat}"
+    );
+    // La pièce perd 1 °C, puis 10 s plus tard encore un peu : le second
+    // changement tombe dans l'anti-rebond du plan tout juste refait.
+    measure(&core, "climate.salon", 16.5);
+    busy(20).await;
+    measure(&core, "climate.salon", 16.0);
+    busy(180).await;
+    let preheat = view(&handle, "preheat").await;
+    // 30 + 25 × 4 = 130 min.
+    assert_eq!(
+        preheat["zones"]["climate.salon"]["plan"]["lead_minutes"], 130,
+        "{preheat}"
+    );
+    climat.stop().await;
+}
