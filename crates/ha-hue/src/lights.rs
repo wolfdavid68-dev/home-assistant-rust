@@ -370,7 +370,10 @@ mod tests {
         data.remove("brightness_pct");
         data.insert("brightness".into(), json!(3));
         let body = power_on_body(&entity, &data).unwrap();
-        assert_eq!(body["powerup"]["dimming"]["dimming"]["brightness"], json!(1.18));
+        assert_eq!(
+            body["powerup"]["dimming"]["dimming"]["brightness"],
+            json!(1.18)
+        );
         data.insert("brightness".into(), json!(0));
         assert_eq!(power_on_body(&entity, &data), None);
         data.insert("preset".into(), json!("tout"));
