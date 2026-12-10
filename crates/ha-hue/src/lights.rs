@@ -16,7 +16,7 @@ const MAX_LIGHTS: usize = 500;
 const MAX_NAME_LEN: usize = 100;
 /// Réglages de remise sous tension qu'on peut demander au pont (service
 /// `light.set_power_on`, champ `preset`).
-const POWER_ON_PRESETS: [&str; 3] = ["safety", "powerfail", "last_on_state"];
+const POWER_ON_PRESETS: [&str; 4] = ["safety", "powerfail", "last_on_state", "custom"];
 
 /// Une mise à jour partielle reçue dans le flux d'événements.
 #[derive(Debug, Deserialize)]
@@ -246,7 +246,8 @@ impl Lights {
 
 /// `light.set_power_on` avec `{"preset": "last_on_state"}` : l'ampoule
 /// rallumée par l'interrupteur mural reprend son dernier réglage au lieu de
-/// la pleine lumière.
+/// la pleine lumière. Avec `{"preset": "custom", "brightness_pct": 80}` (ou
+/// `brightness` de 1 à 255), elle se rallume allumée à cette luminosité.
 fn power_on_body(entity_id: &EntityId, data: &Attributes) -> Option<Value> {
     let preset = data.get("preset").and_then(Value::as_str);
     let Some(preset) = preset.filter(|p| POWER_ON_PRESETS.contains(p)) else {
@@ -258,19 +259,56 @@ fn power_on_body(entity_id: &EntityId, data: &Attributes) -> Option<Value> {
         );
         return None;
     };
-    Some(json!({"powerup": {"preset": preset}}))
+    if preset != "custom" {
+        return Some(json!({"powerup": {"preset": preset}}));
+    }
+    let Some(percent) = custom_percent(data) else {
+        warn!(
+            "réglage « custom » pour {entity_id} sans luminosité valide \
+             (brightness_pct de 1 à 100 ou brightness de 1 à 255)"
+        );
+        return None;
+    };
+    Some(json!({"powerup": {
+        "preset": "custom",
+        "on": {"mode": "on", "on": {"on": true}},
+        "dimming": {"mode": "dimming", "dimming": {"brightness": percent}},
+    }}))
 }
 
-/// L'attribut `power_on` : le réglage de remise sous tension lu sur le pont.
+/// La luminosité d'allumage demandée, en pourcentage Hue (1 à 100).
+fn custom_percent(data: &Attributes) -> Option<f64> {
+    let percent = data
+        .get("brightness_pct")
+        .and_then(Value::as_f64)
+        .or_else(|| {
+            let raw = data.get("brightness").and_then(Value::as_u64)?;
+            Some(brightness_to_percent(raw.min(255)))
+        })?;
+    (1.0..=100.0).contains(&percent).then_some(percent)
+}
+
+/// L'attribut `power_on` : le réglage de remise sous tension lu sur le pont ;
+/// pour `custom`, `power_on_brightness` donne la luminosité (0 à 255).
 fn set_power_on(attributes: &mut Attributes, powerup: Option<&PowerUp>) {
     let known = ["safety", "powerfail", "last_on_state", "custom"];
-    let preset = powerup
-        .map(|p| p.preset.as_str())
-        .filter(|preset| known.contains(preset));
-    if let Some(preset) = preset {
-        attributes.insert("power_on".into(), json!(preset));
+    let powerup = powerup.filter(|p| known.contains(&p.preset.as_str()));
+    if let Some(powerup) = powerup {
+        attributes.insert("power_on".into(), json!(powerup.preset));
     } else {
         attributes.remove("power_on");
+    }
+    let custom = powerup
+        .filter(|p| p.preset == "custom")
+        .and_then(|p| p.dimming)
+        .and_then(|d| d.dimming);
+    if let Some(dimming) = custom {
+        attributes.insert(
+            "power_on_brightness".into(),
+            json!(percent_to_255(dimming.brightness)),
+        );
+    } else {
+        attributes.remove("power_on_brightness");
     }
 }
 
@@ -320,7 +358,44 @@ mod tests {
         );
         data.insert("preset".into(), json!("custom"));
         assert_eq!(power_on_body(&entity, &data), None);
+        data.insert("brightness_pct".into(), json!(80));
+        assert_eq!(
+            power_on_body(&entity, &data),
+            Some(json!({"powerup": {
+                "preset": "custom",
+                "on": {"mode": "on", "on": {"on": true}},
+                "dimming": {"mode": "dimming", "dimming": {"brightness": 80.0}},
+            }}))
+        );
+        data.remove("brightness_pct");
+        data.insert("brightness".into(), json!(3));
+        let body = power_on_body(&entity, &data).unwrap();
+        assert_eq!(
+            body["powerup"]["dimming"]["dimming"]["brightness"],
+            json!(1.18)
+        );
+        data.insert("brightness".into(), json!(0));
+        assert_eq!(power_on_body(&entity, &data), None);
+        data.insert("preset".into(), json!("tout"));
+        assert_eq!(power_on_body(&entity, &data), None);
         assert_eq!(power_on_body(&entity, &Attributes::new()), None);
+    }
+
+    #[test]
+    fn power_on_attribute() {
+        let powerup: PowerUp = serde_json::from_value(json!({
+            "preset": "custom",
+            "dimming": {"mode": "dimming", "dimming": {"brightness": 80.0}},
+        }))
+        .unwrap();
+        let mut attributes = Attributes::new();
+        set_power_on(&mut attributes, Some(&powerup));
+        assert_eq!(attributes["power_on"], json!("custom"));
+        assert_eq!(attributes["power_on_brightness"], json!(204));
+        let powerup: PowerUp = serde_json::from_value(json!({"preset": "last_on_state"})).unwrap();
+        set_power_on(&mut attributes, Some(&powerup));
+        assert_eq!(attributes["power_on"], json!("last_on_state"));
+        assert!(!attributes.contains_key("power_on_brightness"));
     }
 
     #[test]
