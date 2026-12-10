@@ -160,6 +160,24 @@ data:
 Le réglage est enregistré dans l'ampoule (une seule fois suffit). Le réglage actuel se lit dans
 l'attribut `power_on` de la lampe. Les ampoules trop anciennes refusent l'ordre.
 
+### Luminosité choisie au retour du courant
+
+Avec `preset: custom`, l'ampoule se rallume **tout de suite** à la luminosité donnée, sans
+attendre que le serveur la corrige :
+
+```yaml
+action: light.set_power_on
+target:
+  entity_id: light.couloir_1
+data:
+  preset: custom
+  brightness_pct: 80   # ou brightness: 1 à 255
+```
+
+Une automatisation peut changer ce réglage selon l'heure (1 % la nuit, 80 % le jour) : la lampe
+rallumée à l'interrupteur s'allume alors directement comme il faut. La luminosité choisie se lit
+dans l'attribut `power_on_brightness` (0 à 255).
+
 ## Pas encore pris en charge
 
 Couleurs et température de blanc, pièces et zones (`grouped_light`), scènes, capteurs de

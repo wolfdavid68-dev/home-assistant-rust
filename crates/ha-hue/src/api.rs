@@ -53,10 +53,20 @@ pub struct Dimming {
 
 /// Réglage de l'ampoule à la remise sous tension : `safety` (pleine
 /// lumière, réglage d'usine), `powerfail` (état d'avant une coupure de
-/// courant), `last_on_state` (dernier réglage allumé), `custom`.
+/// courant), `last_on_state` (dernier réglage allumé), `custom` (luminosité
+/// choisie, dans `dimming`).
 #[derive(Debug, Clone, Deserialize)]
 pub struct PowerUp {
     pub preset: String,
+    #[serde(default)]
+    pub dimming: Option<PowerUpDimming>,
+}
+
+/// La luminosité d'allumage d'un réglage `custom`.
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct PowerUpDimming {
+    #[serde(default)]
+    pub dimming: Option<Dimming>,
 }
 
 #[derive(Debug, Deserialize)]
