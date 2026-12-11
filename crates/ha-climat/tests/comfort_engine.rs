@@ -142,7 +142,7 @@ async fn a_zone_reports_its_comfort_and_announces_only_changes_of_meaning() {
     assert_eq!(state_of(&core, "sensor.climat_salon_air"), "good");
     assert_eq!(
         state_of(&core, "sensor.climat_salon_aeration"),
-        "unavailable"
+        "not_monitored"
     );
     // La première évaluation n'annonce rien.
     assert!(

@@ -129,6 +129,18 @@ fn event_payload(zone: &str, a: &Assessment, previous_summary: &Value) -> Attrib
     }))
 }
 
+/// L'état publié par `sensor.climat_<z>_aeration`. « unavailable » est réservé
+/// aux appareils qui ne répondent plus (il déclenche l'alerte « ne répond
+/// plus ») : un réglage éteint devient `not_monitored`, une donnée manquante
+/// `unknown`. Le détail reste dans l'attribut `reason`.
+fn entity_ventilation_state(v: &assess::VentilationOpportunity) -> &'static str {
+    match (v.state, v.reason) {
+        ("unavailable", "outdoor_comparison_disabled" | "monitoring_off") => "not_monitored",
+        ("unavailable", _) => "unknown",
+        (state, _) => state,
+    }
+}
+
 fn sensor(id: &str, state: &str, attributes: Value) -> Option<EntityState> {
     Some(EntityState {
         entity_id: EntityId::new(id).ok()?,
@@ -226,6 +238,7 @@ impl Extension for Comfort {
             let name = zone_name(ctx.document, zone);
             let a = zone_assessment(ctx, zone, &z.comfort);
             let outdoor = a.outdoor.as_ref();
+            let aeration = entity_ventilation_state(&a.ventilation_opportunity);
             list.extend(sensor(
                 &format!("sensor.climat_{slug}_confort"),
                 a.condition,
@@ -248,12 +261,12 @@ impl Extension for Comfort {
             ));
             list.extend(sensor(
                 &format!("sensor.climat_{slug}_aeration"),
-                a.ventilation_opportunity.state,
+                aeration,
                 json!({
                     "friendly_name": format!("{name} : aération"),
                     "icon": "mdi:window-open-variant",
                     "zone": zone,
-                    "label": assess::ventilation_label(a.ventilation_opportunity.state),
+                    "label": assess::ventilation_label(aeration),
                     "evaluation_scope": a.ventilation_opportunity.evaluation_scope,
                     "reason": a.ventilation_opportunity.reason,
                     "potential_effects": a.ventilation_opportunity.potential_effects,

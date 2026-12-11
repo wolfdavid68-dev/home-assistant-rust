@@ -716,7 +716,8 @@ pub fn condition_label(condition: &str) -> &'static str {
 #[must_use]
 pub fn ventilation_label(state: &str) -> &'static str {
     match state {
-        "unavailable" => "indisponible",
+        "unavailable" | "unknown" => "indisponible",
+        "not_monitored" => "non surveillé",
         "no_opportunity" => "aucune occasion",
         "may_help" => "aérer peut aider",
         "comfort_possible" => "aérer rendrait le confort",
