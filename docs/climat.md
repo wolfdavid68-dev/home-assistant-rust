@@ -469,6 +469,8 @@ signale une journée au travail. Le mode « Jour » porte, pour chaque zone, un 
   alias: "Chauffage : mode Jour (Jour/J2 du jour, sauf lundi, sauf samedi Libre)"
   triggers:
   - trigger: time
+    at: "00:05"
+  - trigger: time
     at: "05:55"
   conditions:
   - condition: time
@@ -498,6 +500,8 @@ signale une journée au travail. Le mode « Jour » porte, pour chaque zone, un 
 - id: chauffage_mode_defaut
   alias: "Chauffage : mode Défaut les autres jours"
   triggers:
+  - trigger: time
+    at: "00:05"
   - trigger: time
     at: "05:55"
   conditions:
@@ -531,7 +535,10 @@ signale une journée au travail. Le mode « Jour » porte, pour chaque zone, un 
       option: Défaut
 ```
 
-Le mode est choisi à 5 h 55, juste avant le premier bloc du matin. Les règles de la maison sont dans
+Le mode est choisi dès 0 h 05, puis revu à 5 h 55, juste avant le premier bloc du matin. Le
+préchauffage ne vise que le prochain bloc du planning en vigueur : si le mode n'était choisi qu'à
+5 h 55, un départ anticipé pourrait partir dans la nuit pour un confort de 6 h 15 qui n'aura pas lieu.
+Le passage de 5 h 55 rattrape un rendez-vous ajouté ou retiré pendant la nuit. Les règles de la maison sont dans
 les conditions : un « Jour » ne compte que s'il **commence aujourd'hui** (l'agenda annonce le prochain
 rendez-vous plusieurs jours à l'avance), jamais le **lundi**, et pas un samedi marqué « libre ».
 
