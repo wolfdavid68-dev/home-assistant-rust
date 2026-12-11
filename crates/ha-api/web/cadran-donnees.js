@@ -372,9 +372,9 @@ const cadranPur = (() => {
     return { id, nom, niveau: fini(pourcent) ? Math.max(0, Math.min(100, Math.round(pourcent))) : 0, variable: variable === true };
   }
 
-  /** Un volet : sa position (0 fermé, 100 ouvert, null inconnue) et s'il se met à mi-hauteur. */
-  function volet(id, position, reglable) {
-    return { id, pos: fini(position) ? Math.max(0, Math.min(100, Math.round(position))) : null, reglable: reglable === true };
+  /** Un volet : sa position (0 fermé, 100 ouvert, null inconnue), s'il se met à mi-hauteur, et son nom court. */
+  function volet(id, position, reglable, nom = "") {
+    return { id, pos: fini(position) ? Math.max(0, Math.min(100, Math.round(position))) : null, reglable: reglable === true, nom: String(nom ?? "") };
   }
 
   /** Ce que dit une machine sous le nom de la pièce : « lave-linge en marche · fin vers 11:20 ». */
@@ -588,7 +588,8 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
             existe("hubV4Dimmable") ? hubV4Dimmable(s) : false)),
           volets: volets.map((s) => P.volet(s.entity_id,
             existe("coverOpenPercent") ? coverOpenPercent(s) : null,
-            existe("hubV4CanPosition") ? hubV4CanPosition(s) : false)),
+            existe("hubV4CanPosition") ? hubV4CanPosition(s) : false,
+            court(nom(s)))),
           temp: fini(info?.temperature) ? Math.round(info.temperature * 10) / 10 : null,
           note,
         };
@@ -828,6 +829,11 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
   }
 
   const cadranOrdres = {
+    /** La fenêtre d'un volet (volet.js), la même qu'en v3 et en v4. */
+    fenetreVolet(id) {
+      // Cadran redessine son écran : le focus revient à la touche de ce volet, refaite.
+      if (existe("ouvrirVolet")) ouvrirVolet(id, () => document.querySelector(`#cadran [data-fenetre-volet="${CSS.escape(id)}"]`));
+    },
     /** `simple` : allumer sans imposer de niveau (la lampe reprend le sien). */
     lampes(ids, niveau, libelle = "", simple = false) {
       const ordres = [];

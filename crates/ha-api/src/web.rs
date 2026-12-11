@@ -95,7 +95,7 @@ macro_rules! asset {
 
 /// Tous les fichiers servis. Le JavaScript est découpé par thème ; l'ordre
 /// de chargement est donné par `index.html` (voir l'en-tête de `app.js`).
-static ASSETS: [Asset; 69] = [
+static ASSETS: [Asset; 70] = [
     asset!("/", "index.html", "text/html; charset=utf-8", REVALIDATE),
     asset!("/utils.js", "utils.js", JS, REVALIDATE),
     asset!("/fenetres.js", "fenetres.js", JS, REVALIDATE),
@@ -106,6 +106,7 @@ static ASSETS: [Asset; 69] = [
     asset!("/tiles-capteurs.js", "tiles-capteurs.js", JS, REVALIDATE),
     asset!("/tiles-outils.js", "tiles-outils.js", JS, REVALIDATE),
     asset!("/dialogs.js", "dialogs.js", JS, REVALIDATE),
+    asset!("/volet.js", "volet.js", JS, REVALIDATE),
     asset!("/editor.js", "editor.js", JS, REVALIDATE),
     asset!("/account.js", "account.js", JS, REVALIDATE),
     asset!("/settings.js", "settings.js", JS, REVALIDATE),

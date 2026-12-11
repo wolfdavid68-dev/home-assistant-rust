@@ -730,6 +730,10 @@
 #cadran .sec-volet .telecommande { flex-direction: row; }
 #cadran .sec-volet .telecommande .btn { min-width: 0; padding: 0 13px 0 12px; gap: 8px; }
 #cadran .sec-volet .telecommande .btn::after { margin-left: 2px; }
+/* la fenêtre de chaque volet (volet.js) : une touche par volet, sous la télécommande */
+#cadran .volets-fins { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+#cadran .volets-fins .btn { min-height: 44px; padding: 0 16px 0 13px; gap: 8px; border-radius: 22px; font-weight: 600; }
+#cadran .volets-fins .btn svg.ic { width: 20px; height: 20px; }
 /* ---------------------------------------------------------------------
    Les objets : ce qui marche bouge. La pompe et son hélice, les tuyaux où la chaleur avance, le ballon, le radiateur, la platine.
    --------------------------------------------------------------------- */
@@ -1816,6 +1820,15 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-accueil="cadran"] dialog :is(.ghost, .theme-tile, .style-tile, .fenetre-fermer, .primary, .set-link) { transition: none; }
 }
+
+/* La fenêtre d'un volet (volet.js) : le dessin dans un puits, la vitre au bleu du jour, la position choisie en encre. */
+:root[data-accueil="cadran"] #volet .volet-dessin { background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 60%); box-shadow: var(--relief-puits); padding: 8px; }
+:root[data-accueil="cadran"] #volet .volet-cadre { fill: var(--cap); stroke: var(--cap-bord); }
+:root[data-accueil="cadran"] #volet .volet-vitre { fill: color-mix(in oklab, var(--fort) 20%, transparent); }
+:root[data-accueil="cadran"] #volet .volet-valeur { font-family: var(--font-display); }
+:root[data-accueil="cadran"] #volet .volet-demande { background: var(--puits); box-shadow: var(--relief-puits); color: var(--text); }
+:root[data-accueil="cadran"] #volet .ghost[aria-pressed="true"] { background: var(--accent) var(--encre-lustre); color: var(--accent-ink); box-shadow: var(--relief-encre); }
+:root[data-accueil="cadran"] #volet .ghost.border-dashed { background: none; box-shadow: inset 0 0 0 1.5px var(--cap-bord); }
 
 /* =====================================================================
    Le planning du chauffage (cadran-climat.js, climat.js)

@@ -437,10 +437,10 @@ function hubV4Room(name) {
         + `text-left text-petit ${HUB_V4_MUTE} cursor-pointer disabled:cursor-default enabled:hover:bg-voile/6 `
         + HUB_V4_FOCUS,
     }, label, word);
-    // Un seul volet : sa ligne ouvre sa fenêtre (position, mi-hauteur).
+    // Un seul volet : sa ligne ouvre la fenêtre du volet (volet.js).
     head.addEventListener("click", () => {
       const states = covers();
-      if (states.length === 1) hubV4Cover(states[0].entity_id, hubV4RoomSpot(name));
+      if (states.length === 1) hubV4Cover(states[0].entity_id);
     });
     body.push(head);
     // Plusieurs volets d'un coup : « Annuler » les remet comme avant.
@@ -582,7 +582,7 @@ function hubV4Device(entityId, node) {
   const state = entities.get(entityId);
   if (!state || !hubV4Ready(state)) return false;
   if (domainOf(state) === "light" && hubV4Dimmable(state)) return hubV4Lamp(entityId, hubV4Rect(node));
-  if (domainOf(state) === "cover") return hubV4Cover(entityId, hubV4Rect(node));
+  if (domainOf(state) === "cover") return hubV4Cover(entityId);
   return false;
 }
 
@@ -769,109 +769,14 @@ function hubV4Lamp(entityId, spot = null) {
 
 // ---------------------------------------------------------------- Un volet
 
-/** La part fermée d'un volet, de 0 (ouvert) à 100 (fermé). */
-function hubV4ClosedPart(state) {
-  const position = Number(state.attributes.current_position);
-  if (state.attributes.current_position != null && Number.isFinite(position)) {
-    return 100 - Math.max(0, Math.min(100, position));
-  }
-  if (state.state === "closed") return 100;
-  if (state.state === "open") return 0;
-  return 50;
-}
-
-/** Ce qu'affiche la fenêtre : « 40 % » et « ouvert », ou « Fermé ». */
-function hubV4CoverLabel(state) {
-  const part = hubV4ClosedPart(state);
-  if (part === 100) return { big: "Fermé", small: "" };
-  if (part === 0) return { big: "Ouvert", small: "" };
-  if (state.attributes.current_position == null) return { big: "", small: "" };
-  return { big: `${100 - part} %`, small: "ouvert" };
-}
-
-/** Un volet : la fenêtre qui se ferme, monter, arrêter, descendre. */
-function hubV4Cover(entityId, spot = null) {
-  if (!hubV4On() || !hub.on || hub.away) return false;
-  const get = () => entities.get(entityId);
-  const first = get();
-  if (!first || domainOf(first) !== "cover") return false;
-  const room = hubV4AreaOf(entityId);
-  const send = (service, data = {}, node = null) => {
-    const now = get();
-    if (!now || !hubV4Ready(now)) return false;
-    return hubV3Send(node, "cover", service, { entity_id: entityId, ...data });
-  };
-
-  const big = el("b", { class: "font-chiffres text-titre-l font-extralight leading-none" });
-  const small = el("span", { class: "text-legende text-v-ink2" });
-  // La fenêtre : le dehors (teinté par le thème, nuit ou jour), les lames du volet par-dessus.
-  const pane = el("div", {
-    class: "relative w-[118px] h-[168px] shrink-0 rounded-champ overflow-hidden ring-4 ring-inset ring-voile/10 "
-      + "bg-linear-to-b from-v-violet/30 via-v-violet/20 to-v-pink/25",
-    "aria-hidden": "true",
-  },
-  el("span", {
-    class: "absolute inset-x-0 top-0 h-(--c) bg-v-violet/45 "
-      + "bg-[repeating-linear-gradient(180deg,transparent_0_9px,color-mix(in_srgb,var(--v3-scrim)_45%,transparent)_9px_11px)] "
-      + "shadow-[0_2px_6px_rgb(0_0_0/0.3)] transition-[height] duration-700 motion-reduce:transition-none",
-  }),
-  el("span", { class: "absolute inset-x-0 bottom-3 flex flex-col items-center gap-1" }, big, small));
-  const moves = HUB_V4_MOVES
-    .map(([text, icon, service]) => {
-      const node = el("button", {
-        type: "button", class: `${HUB_V4_BTN} justify-start h-[52px] data-strong:bg-voile/16`,
-      }, svgIcon(HUB_V4_MOVE_ICONS[icon]), el("span", { text }));
-      if (service === "stop_cover") node.dataset.strong = "";
-      node.addEventListener("click", () => send(service, {}, node));
-      return node;
-    });
-  const positioned = hubV4CanPosition(first);
-  const items = [["Ouvert", (event) => send("open_cover", {}, event.currentTarget)]];
-  if (positioned) items.push(["Mi-hauteur", (event) => send("set_cover_position", { position: 50 }, event.currentTarget)]);
-  items.push(["Fermé", (event) => send("close_cover", {}, event.currentTarget)]);
-  const choices = hubV4Choices("Position", "sky", items);
-
-  const sub = el("span", { class: `text-petit ${HUB_V4_MUTE} truncate` });
-  hubV4Overlay({
-    icon: ICONS.blinds,
-    tone: "sky",
-    title: nameOf(first),
-    sub,
-    body: [
-      el("div", { class: "flex gap-3" }, pane, el("div", { class: "grid flex-1 content-start gap-2" }, ...moves)),
-      choices.box,
-    ],
-    more: hubV4RoomLink(room),
-    spot,
-    refresh: () => {
-      const now = get();
-      if (!now) {
-        hubV4Close();
-        return;
-      }
-      const word = hubV4CoverWord([now]);
-      setText(sub, room ? `${room} · ${word.toLowerCase()}` : word);
-      const part = hubV4ClosedPart(now);
-      pane.style.setProperty("--c", `${part}%`);
-      const label = hubV4CoverLabel(now);
-      setText(big, label.big);
-      setText(small, label.small);
-      small.hidden = label.small === "";
-      const ready = hubV4Ready(now);
-      for (const node of [...moves, ...choices.nodes]) node.disabled = !ready;
-      const moving = now.state === "opening" || now.state === "closing";
-      const wanted = positioned ? [0, 50, 100] : [0, 100];
-      wanted.forEach((target, i) => {
-        setAttr(choices.nodes[i], "aria-pressed", String(!moving && Math.abs(part - target) <= 5));
-      });
-      for (const node of moves) {
-        if (node.dataset.state !== now.state) {
-          node.dataset.state = now.state;
-          node.classList.remove("pending");
-        }
-      }
-    },
-  });
+/** Un volet touché sur le dessin, ou seul dans sa pièce : la fenêtre du volet,
+ *  la même dans les trois apparences (volet.js, étape 108). Elle prend ici les
+ *  couleurs des fenêtres de la v4 (dialog.history-dialog, hub-v3.css). */
+function hubV4Cover(entityId) {
+  if (!hubV4On() || !hub.on || hub.away || typeof ouvrirVolet !== "function") return false;
+  const state = entities.get(entityId);
+  if (!state || domainOf(state) !== "cover") return false;
+  ouvrirVolet(entityId);
   return true;
 }
 
