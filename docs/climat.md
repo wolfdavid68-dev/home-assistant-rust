@@ -591,7 +591,7 @@ data:
   `data_issues`, `range_summary`, `comfort_zone`, `derived_metrics`, `outdoor`, `insights`.
 - **`sensor.climat_<z>_air`** : `not_monitored`, `unavailable`, `good`, `elevated`, `poor` d'après les
   seuils de CO2.
-- **`sensor.climat_<z>_aeration`** : l'**occasion d'aérer**, `unavailable`, `already_comfortable`,
+- **`sensor.climat_<z>_aeration`** : l'**occasion d'aérer**, `not_monitored` (comparaison avec le dehors éteinte), `unknown` (donnée manquante ; jamais `unavailable`, réservé aux appareils qui ne répondent plus), `already_comfortable`,
   `no_opportunity`, `may_help`, `comfort_possible` (l'air du dehors est dans la zone de confort) ou
   `trade_off` (aérer refroidit mais assèche trop, par exemple ; `blocked_by` dit pourquoi).
   L'humidité du dehors est ramenée à la température du dedans avant de comparer (l'humidité relative
