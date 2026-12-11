@@ -278,6 +278,8 @@ function onStateChanged({ entity_id, old_state, new_state }) {
   if (typeof musicChanged === "function") musicChanged(entity_id, old_state, new_state);
   // Le planning du chauffage (climat.js) : ses entités, ses thermostats.
   if (typeof climatEtatChange === "function") climatEtatChange(entity_id);
+  // La fenêtre d'un volet (volet.js, étape 108) suit le volet ouvert.
+  if (typeof voletEtatChange === "function") voletEtatChange(entity_id);
   scheduleHome();
   // La tuile est dans les sections, et peut-être aussi dans la fenêtre d'une
   // pièce (house.js) : on remplace chacune.

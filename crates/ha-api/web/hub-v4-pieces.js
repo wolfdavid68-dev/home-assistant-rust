@@ -609,10 +609,21 @@ function hubV4CoverRow(entityId, room) {
       node.addEventListener("click", () => send(service, data, node));
       return node;
     });
+  // La fenêtre du volet (volet.js, étape 108) : le dessin, la position au doigt, les favoris.
+  // Ouvert, même un peu, le volet a sa touche à la couleur des volets.
+  const more = el("button", {
+    type: "button", "aria-haspopup": "dialog",
+    class: "flex-none grid place-items-center w-12 rounded-champ border-0 bg-voile/6 text-inherit cursor-pointer "
+      + "transition-colors hover:bg-voile/10 data-ouvert:bg-v-sky/16 data-ouvert:text-v-sky data-ouvert:ring-1 "
+      + `data-ouvert:ring-inset data-ouvert:ring-v-sky/45 [&_svg]:w-5 [&_svg]:h-5 ${HUB_V4_FOCUS}`,
+  }, svgIcon(ICONS.blinds));
+  more.addEventListener("click", () => ouvrirVolet(entityId));
   // Seul dans la pièce, le volet a son état dans l'en-tête de la carte : la ligne du nom s'efface.
   const node = el("div", { class: "flex flex-col gap-2" },
     el("div", { class: "flex items-baseline gap-2 group-data-single/covers:hidden" }, name, word),
-    el("div", { class: "flex gap-1 p-1 rounded-champ bg-voile/6", role: "group" }, ...buttons));
+    el("div", { class: "flex gap-2" },
+      more,
+      el("div", { class: "flex flex-1 min-w-0 gap-1 p-1 rounded-champ bg-voile/6", role: "group" }, ...buttons)));
   const refresh = () => {
     const state = entities.get(entityId);
     if (!state) return;
@@ -631,6 +642,8 @@ function hubV4CoverRow(entityId, room) {
       }
     }
     setAttr(buttons[0].parentElement, "aria-label", nameOf(state));
+    setAttr(more, "aria-label", `Régler ${nameOf(state)}`);
+    more.toggleAttribute("data-ouvert", voletOuvert(state));
   };
   return { node, refresh };
 }

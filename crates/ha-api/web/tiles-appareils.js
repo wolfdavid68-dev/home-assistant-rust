@@ -52,8 +52,16 @@ function coverTile(state) {
     b.addEventListener("click", () => command(service));
     return b;
   };
-  const children = [
+  // Le nom et l'état ouvrent la fenêtre du volet (volet.js, étape 108) : le
+  // dessin, la position au doigt, les favoris.
+  const head = el(
+    "button",
+    { class: "tile-toggle [:where(&)]:[all:unset] grid items-center min-h-11 -my-0.75 cursor-pointer rounded-champ [&:focus-visible]:[outline:3px_solid_var(--accent)] [&:focus-visible]:[outline-offset:4px]", type: "button", "aria-haspopup": "dialog" },
     tileHead(state, ICONS.blinds, subtitle),
+  );
+  head.addEventListener("click", () => ouvrirVolet(state.entity_id));
+  const children = [
+    head,
     el(
       "div",
       { class: "cover-buttons flex gap-1.5" },

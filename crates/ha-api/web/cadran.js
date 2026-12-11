@@ -721,6 +721,11 @@ const cadranMoteur = (() => {
     const v = voletDe(p), touches = [[100, "arrow-up", "Ouvrir"], reglable(p) ? [50, "volet-mi", "Mi-hauteur"] : null, [0, "arrow-down", "Fermer"]].filter(Boolean);
     return h`<div class="telecommande" role="group" aria-label="Volet">${touches.map(([x, icone, nom]) => h`<button class="btn" data-volet="${x}" aria-pressed="${v === x}">${ic(icone)}${nom}</button>`)}</div>`;
   };
+  // La fenêtre de chaque volet (volet.js, partagée avec v3 et v4) : le dessin, la position au doigt, les favoris.
+  const voletsFins = (p) => (hote && hote.ordres && typeof hote.ordres.fenetreVolet === "function" ? h`<div class="volets-fins">${p.volets.map((x, i) => {
+    const nom = x.nom || (p.volets.length > 1 ? `Volet ${i + 1}` : p.nom);
+    return h`<button class="btn" data-fenetre-volet="${x.id}" aria-haspopup="dialog" aria-label="${`Régler ${nom}`}">${ic("adjustments-horizontal")}${p.volets.length > 1 ? nom : "Position et favoris"}</button>`;
+  })}</div>` : null);
 
   // ---------- la scène d'une pièce : on y entre ----------
   // Vue de l'intérieur : les suspensions éclairent le mur et le sol selon leur niveau, la fenêtre montre le ciel de l'heure,
@@ -772,7 +777,7 @@ const cadranMoteur = (() => {
         ${dosable ? h`<div class="seg" role="group" aria-label="Niveaux">${[[1, "Veilleuse"], [30, "Tamisé"], [80, "Normal"], [100, "Plein"]].map(([v, nom]) => h`<button data-niveau="${v}" aria-pressed="${n > 0 && niveau === v}">${nom}</button>`)}</div>` : null}</div>
       <div class="maitre-rang"><button class="btn btn-rond inter" data-bascule="${p.id}" aria-pressed="${n > 0}" aria-label="${`${n ? "Éteindre" : "Allumer"} toutes les lampes`}">${ic("power")}</button>${dosable ? maitre(niveau) : null}</div>
     </section>` : null;
-    const volet = p.volets.length ? h`<section class="sec sec-volet"><h2>${p.volets.length > 1 ? "Volets" : "Volet"}<b class="n dit" id="cd-volet-dit">${ditVolet(voletDe(p))}</b></h2>${telecommande(p)}</section>` : null;
+    const volet = p.volets.length ? h`<section class="sec sec-volet"><h2>${p.volets.length > 1 ? "Volets" : "Volet"}<b class="n dit" id="cd-volet-dit">${ditVolet(voletDe(p))}</b></h2>${telecommande(p)}${voletsFins(p)}</section>` : null;
     const aide = [t ? (dosable ? "Touche une ampoule, ou glisse dessus pour doser sa lumière" : "Touche une ampoule pour l'allumer ou l'éteindre") : "", reglable(p) ? "Le volet se tire par sa barre" : ""].filter(Boolean).join(". ");
     return [h`<div class="voile" data-fermer></div>`,
       h`<aside class="feuille" data-piece="${p.id}" role="dialog" aria-modal="true" aria-label="${p.nom}">
@@ -937,7 +942,7 @@ const cadranMoteur = (() => {
   const $$ = (s) => racine.querySelectorAll(s);
 
   // Ce que l'on garde d'un rendu à l'autre : le focus du clavier (par ce qui identifie la touche) et les défilements.
-  const CLES = ["id", "data-c", "data-bascule", "data-ouvrir", "data-pas", "data-mode", "data-niveau", "data-volet", "data-lampe", "data-jour", "data-rdv", "data-aller", "data-ouvre", "data-inc", "data-geste", "data-heure", "data-spi", "data-transport", "data-ix"];
+  const CLES = ["id", "data-c", "data-bascule", "data-ouvrir", "data-pas", "data-mode", "data-niveau", "data-volet", "data-fenetre-volet", "data-lampe", "data-jour", "data-rdv", "data-aller", "data-ouvre", "data-inc", "data-geste", "data-heure", "data-spi", "data-transport", "data-ix"];
   const DEFILENT = ["#cd-app", ".feuille", ".rue", ".p-chauffage .col", ".spi-liste"];
   function memoriser() {
     const garde = { defile: DEFILENT.map((s) => [...$$(s)].map((e) => [e.scrollTop, e.scrollLeft])) };
@@ -1135,6 +1140,7 @@ const cadranMoteur = (() => {
     if (pris) { if (pris !== "fait") { rendre(); S.vient = null; } return; }
     if (d.heure) { S.apercu = (Math.round(instant() * 4) / 4 + +d.heure + 24) % 24; majApercu(); return; }
     if (d.ouvre) { ordre("ouvrir", d.ouvre); return; }
+    if (d.fenetreVolet) { ordre("fenetreVolet", d.fenetreVolet); return; }
     if (d.inc || d.aller === "musique" || d.aller === "agenda") ouvrirInc(d.inc || d.aller);
     else if ("motVu" in d) { if (D.mot) { S.vus.add(D.mot.cle); ordre("motVu", D.mot.cle); } }
     else if ("sonnetteVue" in d) { S.inc = null; ordre("sonnetteVue"); }

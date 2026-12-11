@@ -225,7 +225,8 @@ describe("segmentsChauffage", () => {
 describe("pièces, machines, service", () => {
   test("lampe non variable, volet sans position", () => {
     assert.deepEqual(plain(P.lampe("light.salon", "Plafond", 0, false)), { id: "light.salon", nom: "Plafond", niveau: 0, variable: false });
-    assert.deepEqual(plain(P.volet("cover.salon", null, false)), { id: "cover.salon", pos: null, reglable: false });
+    assert.deepEqual(plain(P.volet("cover.salon", null, false)), { id: "cover.salon", pos: null, reglable: false, nom: "" });
+    assert.equal(P.volet("cover.salon", 40, true, "Baie").nom, "Baie");
     assert.equal(P.volet("cover.salon", 112, true).pos, 100);
   });
   test("note et mot d'une machine", () => {
@@ -292,7 +293,7 @@ describe("cadranDonnees, dans le bac à sable", () => {
       { id: "light.salon_plafond", nom: "Plafond", niveau: 80, variable: true },
       { id: "light.salon_lampe", nom: "Lampe", niveau: 100, variable: false },
     ]);
-    assert.deepEqual(salon.volets, [{ id: "cover.salon", pos: null, reglable: false }]);
+    assert.deepEqual(salon.volets, [{ id: "cover.salon", pos: null, reglable: false, nom: "Volet" }]);
   });
   test("le bloc d'une extension entre dans D ; s'il se trompe, il vaut null", () => {
     const hub = run("cadranHub");

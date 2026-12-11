@@ -21,7 +21,7 @@ le créer avec ton compte Somfy. Ensuite, plus aucun échange avec le serveur So
 
 | Appareil | Sur le tableau de bord | Pilotable |
 |---|---|---|
-| Volets roulants, stores, screens | Section **Volets** : ▲ ■ ▼ et curseur de position | **oui** : ouvrir, fermer, arrêter, position en % |
+| Volets roulants, stores, screens | Section **Volets** : ▲ ■ ▼ et curseur de position ; leur nom ouvre la [fenêtre du volet](fenetre-volet.md) | **oui** : ouvrir, fermer, arrêter, position en % |
 | Détecteurs d'ouverture | « Ouvert / Fermé » | non (capteur) |
 | Capteurs de température, de luminosité | valeur et unité | non (capteur) |
 | Détecteurs de présence, de fumée | « Présence », « Fumée ! »… | non (capteur) |

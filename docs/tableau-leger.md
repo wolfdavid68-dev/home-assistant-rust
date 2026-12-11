@@ -65,6 +65,7 @@ leurs déclarations : une fonction de `tiles.js` peut appeler `api()` de `app.js
 | `app.js` | Le cœur : l'apparence, la connexion, le temps réel, les commandes, les pièces, `api()` |
 | `tiles.js` | L'accueil et les tuiles de chaque sorte d'appareil (lumière, volet, enceinte, agenda…) |
 | `dialogs.js` | Les fenêtres : historique, journal, journal de bord, notifications, énergie |
+| `volet.js` | La fenêtre d'un volet : dessin à lames, position, favoris (étape 108) |
 | `editor.js` | Les automatisations : la liste, le formulaire, les versions, les exécutions |
 | `account.js` | Mon compte, Assist, les notifications du navigateur, les intégrations, les piles, le système, le mode tablette |
 | `start.js` | L'écran de veille, puis le démarrage de la page (en dernier) |

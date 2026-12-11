@@ -112,6 +112,7 @@ a besoin.
 - [Étape 89 : un tableau sans doublons et un écran de veille sans cadre](interface-allegee.md)
 - [Étape 99 : les cartes en verre](cartes-verre.md)
 - [Étape 100 : une couleur par sujet](teintes.md)
+- [Étape 108 : la fenêtre d'un volet (dessin, position au doigt, favoris)](fenetre-volet.md)
 
 ## Le dessin de la maison
 

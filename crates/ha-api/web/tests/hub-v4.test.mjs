@@ -17,8 +17,6 @@ const hubV4Percent = run("hubV4Percent");
 const hubV4Brightness = run("hubV4Brightness");
 const hubV4Dimmable = run("hubV4Dimmable");
 const hubV4WhiteRange = run("hubV4WhiteRange");
-const hubV4ClosedPart = run("hubV4ClosedPart");
-const hubV4CoverLabel = run("hubV4CoverLabel");
 const hubV4MomentRows = run("hubV4MomentRows");
 const hubV4MomentHeat = run("hubV4MomentHeat");
 const hubV4Expiry = run("hubV4Expiry");
@@ -154,20 +152,6 @@ describe("hubV4Dimmable et hubV4WhiteRange", () => {
     assert.deepEqual(plain(hubV4WhiteRange(lamp("on", {
       supported_color_modes: ["color_temp"], min_color_temp_kelvin: 2700, max_color_temp_kelvin: 5000,
     }))), { min: 2700, max: 5000 });
-  });
-});
-
-describe("hubV4ClosedPart et hubV4CoverLabel", () => {
-  test("la position connue d'abord, sinon l'état", () => {
-    assert.equal(hubV4ClosedPart(cover("open", { current_position: 40 })), 60);
-    assert.equal(hubV4ClosedPart(cover("closed")), 100);
-    assert.equal(hubV4ClosedPart(cover("open")), 0);
-    assert.equal(hubV4ClosedPart(cover("unknown")), 50);
-  });
-  test("ce qu'affiche la fenêtre", () => {
-    assert.deepEqual(plain(hubV4CoverLabel(cover("open", { current_position: 40 }))), { big: "40 %", small: "ouvert" });
-    assert.deepEqual(plain(hubV4CoverLabel(cover("closed", { current_position: 0 }))), { big: "Fermé", small: "" });
-    assert.deepEqual(plain(hubV4CoverLabel(cover("open"))), { big: "Ouvert", small: "" });
   });
 });
 
