@@ -1001,12 +1001,20 @@ function pagesPart() {
     });
     return el("label", { class: "check min-h-11 [.preset-form_&]:text-corps [label&]:flex [label&]:items-center [label&]:gap-2 [label&]:text-text" }, box, ` ${area.name}`);
   }));
+  // Un plan à part : les fenêtres des pièces (v4) restent celles des autres onglets.
+  const apart = el("input", { type: "checkbox" });
+  apart.checked = draft.standalone === true;
+  apart.addEventListener("change", () => {
+    if (apart.checked) draft.standalone = true;
+    else delete draft.standalone;
+  });
   return drawingFieldset(
     "Onglets",
     "Chaque onglet a son dessin, ses boutons, et les pièces qu'il montre (aucune cochée : toute la maison). Le premier s'ouvre par défaut.",
     el("div", { class: "drawing-row flex flex-wrap gap-2 items-center [:not(:where(.o089700))&_input[type=text]]:[flex:1_1_12rem] [:not(:where(.o089701))&_input[type=text]]:min-w-0 [:not(:where(.o089800))&_input[type=file]]:[flex:1_1_14rem] [:not(:where(.o089801))&_input[type=file]]:min-w-0 [&_input[type=file]]:text-corps" }, choose, add),
     el("div", { class: "drawing-grid grid [grid-template-columns:repeat(auto-fit,_minmax(min(100%,_220px),_1fr))] gap-2.5 [:not(:where(.o090000))&_input]:w-full [:not(:where(.o090001))&_input]:min-w-0 [:not(:where(.o090000))&_select]:w-full [:not(:where(.o090001))&_select]:min-w-0" }, field("Nom de l'onglet", name)),
     areas.length > 0 ? field("Pièces montrées", rooms) : "",
+    el("label", { class: "check min-h-11 [.preset-form_&]:text-corps [label&]:flex [label&]:items-center [label&]:gap-2 [label&]:text-text" }, apart, " Plan à part : une autre vue des mêmes pièces, pas un étage de plus"),
     el("div", { class: "drawing-row flex flex-wrap gap-2 items-center [:not(:where(.o089700))&_input[type=text]]:[flex:1_1_12rem] [:not(:where(.o089701))&_input[type=text]]:min-w-0 [:not(:where(.o089800))&_input[type=file]]:[flex:1_1_14rem] [:not(:where(.o089801))&_input[type=file]]:min-w-0 [&_input[type=file]]:text-corps" }, first, remove),
   );
 }

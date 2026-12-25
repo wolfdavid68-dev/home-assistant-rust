@@ -328,7 +328,7 @@ function hubV4RoomSpot(name) {
 
 /** L'étage de la pièce (le nom de l'onglet qui la dessine), s'il y en a plusieurs. */
 function hubV4Floor(name) {
-  const pages = house.pages ?? [];
+  const pages = floorPages(house.pages);
   if (pages.length < 2) return "";
   return pages.find((page) => page.zones.some((zone) => zone.area === name))?.name ?? "";
 }

@@ -31,6 +31,19 @@ haut à gauche de la barre sur un grand écran, sur une ligne qu'on fait défile
 Rien n'est enregistré avant « Enregistrer ». Ton réglage d'avant les onglets devient l'onglet
 « Maison », sans rien perdre.
 
+## Un plan à part (étape 109)
+
+Un onglet peut montrer **les mêmes pièces autrement** : l'intérieur d'un étage, vu d'en haut, avec ses
+lampes. Coche **Plan à part** dans ses réglages (`"standalone": true`) : ses pièces se touchent et
+s'éclairent comme ailleurs, mais l'accueil v4 ne le prend pas pour un étage. Les fenêtres des pièces,
+leur chauffage et leur barre du haut restent donc ceux des autres onglets.
+
+Dans **Cadran**, il n'y a pas de bouton : toucher la maison passe à la vue suivante du dessin, toucher
+une pièce ouvre ses réglages, toucher à côté des pièces continue le tour jusqu'à la maison.
+
+Une version du hub d'avant cette étape ne connaît pas ce réglage : elle affiche le dessin par défaut
+tant qu'elle tourne, sans rien effacer.
+
 ## L'onglet retenu
 
 Chaque écran retient son onglet (dans le navigateur) : la tablette du garage reste sur « Garage »,

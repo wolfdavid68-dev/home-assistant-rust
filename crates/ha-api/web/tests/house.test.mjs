@@ -49,6 +49,13 @@ describe("cleanDrawing", () => {
     assert.equal(out.secret, undefined);
   });
 
+  test("un plan à part le reste, sinon rien n'est écrit", () => {
+    assert.equal(cleanDrawing({ standalone: true }).standalone, true);
+    assert.equal("standalone" in cleanDrawing({ standalone: "oui" }), false);
+    assert.deepEqual(plain(run("floorPages")([{ id: "a" }, { id: "b", standalone: true }])), [{ id: "a" }]);
+    assert.deepEqual(plain(run("floorPages")(undefined)), []);
+  });
+
   test("écarte les choix inconnus", () => {
     const out = cleanDrawing({ forced: "midi", effects: "tornade", effects_level: "énorme" });
     assert.equal(out.forced, undefined);

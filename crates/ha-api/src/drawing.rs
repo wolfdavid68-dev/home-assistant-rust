@@ -57,8 +57,8 @@ use crate::web;
 pub(crate) const MAX_IMAGE_SIZE: usize = 3 * 1024 * 1024;
 /// Les images : fonds, ambiances et calques de tous les onglets. Un calque
 /// (une lumière, un volet) pèse quelques Kio : une maison bien équipée en
-/// demande vite une trentaine.
-const MAX_IMAGES: usize = 64;
+/// demande vite une trentaine, et chaque plan d'étage une huitaine.
+const MAX_IMAGES: usize = 96;
 const MAX_NAME_CHARS: usize = 40;
 /// Une image demandée à l'adresse de sa version : gardée par le navigateur
 /// (et lui seul : `private`) sans jamais redemander.
@@ -164,6 +164,10 @@ struct Page {
     /// Les pièces montrées (noms de `areas.yaml`) ; vide : toutes.
     #[serde(default)]
     areas: Vec<String>,
+    /// Un plan à part (étape 109) : une autre vue des mêmes pièces, à toucher
+    /// comme les autres, mais que l'accueil v4 ne prend pas pour un étage.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    standalone: bool,
     /// Le fond (de jour, ou toujours s'il n'y a pas de fond de nuit).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     background: Option<String>,
@@ -1003,12 +1007,26 @@ mod tests {
             r#"{"pages":[{"id":"Maison","name":"Maison"}]}"#,
             r#"{"pages":[{"id":"m","name":""}]}"#,
             r#"{"pages":[{"id":"m","name":"M","areas":["Grenier"]}]}"#,
+            r#"{"pages":[{"id":"m","name":"M","standalone":true,"layers":[{"image":"x","area":"Grenier"}]}]}"#,
         ] {
             assert!(
                 check_drawing(&drawing(bad), &images, &areas).is_err(),
                 "{bad}"
             );
         }
+    }
+
+    #[test]
+    fn a_standalone_page_is_kept_and_silent_otherwise() {
+        let plan = config(r#"{"id":"plan","name":"Plan","standalone":true}"#);
+        assert!(plan.standalone);
+        assert_eq!(
+            serde_json::to_value(&plan).unwrap()["standalone"],
+            serde_json::json!(true)
+        );
+        // Absent : rien de plus dans ce qui est rangé, une version d'avant le relit.
+        let home = serde_json::to_value(Page::home()).unwrap();
+        assert!(home.get("standalone").is_none());
     }
 
     #[test]

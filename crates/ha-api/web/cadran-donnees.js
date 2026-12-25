@@ -29,6 +29,16 @@ const cadranPur = (() => {
     return arrondi(date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600, 4);
   }
 
+  /** L'onglet du dessin après celui affiché (en boucle), et les pièces à toucher sur celui-ci. */
+  function vues(pages, affiche) {
+    const i = Math.max(0, pages.findIndex((p) => p.id === affiche));
+    const page = pages[i], apres = pages.length > 1 ? pages[(i + 1) % pages.length] : null;
+    return {
+      suivante: apres ? { id: apres.id, nom: apres.name } : null,
+      zones: (page?.zones ?? []).filter((z) => z.area).map((z) => ({ piece: idPiece(z.area), nom: z.area, x: z.x, y: z.y, w: z.w, h: z.h })),
+    };
+  }
+
   /** Un identifiant sûr tiré du nom : « Chambre d'Élise » → « chambre-d-elise ». */
   function idPiece(nom) {
     const id = plier(nom).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
@@ -457,7 +467,7 @@ const cadranPur = (() => {
   }
 
   return {
-    plier, heureDecimale, idPiece, genre, prenom, libelles, soleil, tempsDe, jours, rdvDuJour, plusTard,
+    plier, heureDecimale, idPiece, vues, genre, prenom, libelles, soleil, tempsDe, jours, rdvDuJour, plusTard,
     heureTexte, lireAutomatisation, segmentsChauffage, lampe, volet, noteMachine, motMachine, pileFaible, service,
     modesChauffage,
   };
@@ -465,7 +475,7 @@ const cadranPur = (() => {
 
 // ---------------------------------------------------------------- Le lien avec le tableau de bord
 
-const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, cadranSonne, cadranHub } = (() => {
+const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cadranPhoto, cadranSonne, cadranHub } = (() => {
   "use strict";
   const P = cadranPur;
   const fini = (v) => typeof v === "number" && Number.isFinite(v);
@@ -829,6 +839,16 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
   }
 
   const cadranOrdres = {
+    /** L'onglet suivant du dessin. Ses images sont prêtes (lues, détourées) avant qu'il s'affiche. */
+    vue(id, temps) {
+      const page = lire(() => house.pages.find((p) => p.id === id));
+      if (!page || !existe("selectPage")) return;
+      const urls = new Set(MOMENTS.map((m) => imageDe(page, temps, m)).filter(Boolean));
+      Promise.all([...urls].map((url) => {
+        detourer(url);
+        return existe("makeCutout") && typeof houseCutouts !== "undefined" ? houseCutouts.get(url) : null;
+      })).catch(() => {}).then(() => selectPage(id));
+    },
     /** La fenêtre d'un volet (volet.js), la même qu'en v3 et en v4. */
     fenetreVolet(id) {
       // Cadran redessine son écran : le focus revient à la touche de ce volet, refaite.
@@ -1033,6 +1053,15 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
     return enCours;
   }
 
+  /** L'adresse du fond d'un onglet pour un temps et un moment. */
+  function imageDe(page, temps, moment) {
+    const m = MOMENTS.includes(moment) ? moment : "jour";
+    const t = LES_TEMPS.includes(temps) ? temps : "soleil";
+    const cle = t === "soleil" ? m : `${m}-${t}`;
+    const nomImage = existe("backgroundFor") ? backgroundFor(page, cle) : page.background;
+    return houseUrl(nomImage) ?? houseUrl(page.background);
+  }
+
   /**
    * Le fond de la maison pour un temps et un moment : { url, masque } (masque
    * null si l'image n'a pas de fond uni), null tant que ce n'est pas prêt
@@ -1049,11 +1078,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
       // L'onglet affiché par l'accueil (house.config), sinon le premier.
       const page = house.config ?? house.pages?.[0];
       if (!page?.background) return null;
-      const m = MOMENTS.includes(moment) ? moment : "jour";
-      const t = LES_TEMPS.includes(temps) ? temps : "soleil";
-      const cle = t === "soleil" ? m : `${m}-${t}`;
-      const nomImage = existe("backgroundFor") ? backgroundFor(page, cle) : page.background;
-      const url = houseUrl(nomImage) ?? houseUrl(page.background);
+      const url = imageDe(page, temps, moment);
       if (!url) return null;
       const cut = detourer(url);
       return cut.masque === undefined ? null : { url, masque: cut.masque };
@@ -1105,6 +1130,18 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
     }, []);
   }
 
+  /**
+   * Ce qui se touche sur le dessin : { suivante, zones }. `suivante` : l'onglet
+   * d'après ({ id, nom }), null s'il n'y en a qu'un ; `zones` : les pièces de
+   * l'onglet affiché ({ piece, nom, x, y, w, h }, en % de l'image).
+   */
+  function cadranVues() {
+    return lire(() => {
+      if (typeof house === "undefined" || !dessin.charge) return null;
+      return P.vues(house.pages ?? [], house.config?.id);
+    });
+  }
+
   /** Pour les extensions : lire le hub comme ce fichier, envoyer des ordres,
    *  ajouter un bloc à `D` (`bloc("energie", () => …)`) ; leurs ordres
    *  s'ajoutent à `cadranOrdres`. */
@@ -1135,7 +1172,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, ca
     },
   };
 
-  return { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPhoto, cadranSonne, cadranHub };
+  return { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cadranPhoto, cadranSonne, cadranHub };
 })();
 
 // ---------------------------------------------------------------- Le montage
@@ -1196,6 +1233,7 @@ function updateCadran() {
       ordres: cadranOrdres,
       image: cadranImage,
       calques: cadranCalques,
+      vues: cadranVues,
       photo: cadranPhoto,
       theme: cadranTheme,
     });

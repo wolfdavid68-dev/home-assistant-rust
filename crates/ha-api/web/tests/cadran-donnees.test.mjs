@@ -23,6 +23,15 @@ describe("les petits calculs", () => {
     assert.equal(P.idPiece("  Entrée / Hall  "), "entree-hall");
     assert.equal(P.idPiece("§§"), "piece");
   });
+  test("ce qui se touche sur le dessin : les pièces, et la vue d'après, en boucle", () => {
+    const pages = [{ id: "maison", name: "Maison", zones: [{ entity_id: "light.a", x: 1, y: 1, w: 1, h: 1 }] },
+      { id: "plan", name: "Rez", zones: [{ area: "Salle à manger", x: 5, y: 6, w: 7, h: 8 }] }];
+    assert.deepEqual(plain(P.vues(pages, "maison")), { suivante: { id: "plan", nom: "Rez" }, zones: [] });
+    assert.deepEqual(plain(P.vues(pages, "plan")),
+      { suivante: { id: "maison", nom: "Maison" }, zones: [{ piece: "salle-a-manger", nom: "Salle à manger", x: 5, y: 6, w: 7, h: 8 }] });
+    assert.deepEqual(plain(P.vues(pages.slice(0, 1), undefined)), { suivante: null, zones: [] });
+    assert.deepEqual(plain(P.vues([], "x")), { suivante: null, zones: [] });
+  });
   test("genre d'une pièce d'après son nom", () => {
     assert.equal(P.genre("Entrée"), "porte");
     assert.equal(P.genre("HALL"), "porte");

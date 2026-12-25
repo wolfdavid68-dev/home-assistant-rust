@@ -469,6 +469,17 @@ const cadranMoteur = (() => {
     return (p ? allumees(p) > 0 : !!c.vu) ? "" : null;
   }
   const calqueDuMoment = (quand, j, t) => (quand !== "day" && quand !== "night" ? true : (quand === "night") === (hauteurSoleil(j, t) <= 0));
+  // La maison se touche, sans bouton à l'écran : une pièce ouvre sa feuille, le reste passe à la vue suivante du
+  // dessin (la maison, puis l'intérieur de chaque étage). L'anneau garde la main sur son bord (auPoser).
+  function aToucher() {
+    let v = null;
+    try { v = hote.vues ? hote.vues() : null; } catch { /* pas de dessin : rien à toucher */ }
+    if (!v) return null;
+    const zones = (v.zones || []).filter((z) => D.pieces.some((p) => p.id === z.piece));
+    if (!v.suivante && !zones.length) return null;
+    return h`<div class="a-toucher">${v.suivante ? h`<button class="t-vue" data-vue="${v.suivante.id}" aria-label="${`Voir : ${v.suivante.nom}`}"></button>` : null}
+      <div class="t-pieces">${zones.map((z) => h`<button data-ouvrir="${z.piece}" aria-label="${`Ouvrir : ${z.nom}`}" style="${`left:${z.x}%;top:${z.y}%;width:${z.w}%;height:${z.h}%`}"></button>`)}</div></div>`;
+  }
   function maison(j, m) {
     const l = images(j);
     if (!l) return h`<div class="maison dessinee" id="cd-scene">${maisonDessinee()}</div>`;
@@ -549,6 +560,7 @@ const cadranMoteur = (() => {
           <circle class="cible" r="40"/><g class="poignee-corps"><circle class="halo-p" r="29"/><circle class="disque" r="20"/></g>
         </g>
       </svg>
+      ${S.inc ? null : aToucher()}
     </section>`;
   }
 
@@ -942,7 +954,7 @@ const cadranMoteur = (() => {
   const $$ = (s) => racine.querySelectorAll(s);
 
   // Ce que l'on garde d'un rendu à l'autre : le focus du clavier (par ce qui identifie la touche) et les défilements.
-  const CLES = ["id", "data-c", "data-bascule", "data-ouvrir", "data-pas", "data-mode", "data-niveau", "data-volet", "data-fenetre-volet", "data-lampe", "data-jour", "data-rdv", "data-aller", "data-ouvre", "data-inc", "data-geste", "data-heure", "data-spi", "data-transport", "data-ix"];
+  const CLES = ["id", "data-c", "data-bascule", "data-ouvrir", "data-vue", "data-pas", "data-mode", "data-niveau", "data-volet", "data-fenetre-volet", "data-lampe", "data-jour", "data-rdv", "data-aller", "data-ouvre", "data-inc", "data-geste", "data-heure", "data-spi", "data-transport", "data-ix"];
   const DEFILENT = ["#cd-app", ".feuille", ".rue", ".p-chauffage .col", ".spi-liste"];
   function memoriser() {
     const garde = { defile: DEFILENT.map((s) => [...$$(s)].map((e) => [e.scrollTop, e.scrollLeft])) };
@@ -1133,12 +1145,14 @@ const cadranMoteur = (() => {
     if (S.inc && S.inc !== "sonnette" && ev.target.matches && ev.target.matches("main.cad")) { arreter(); fermerInc(); rendre(); return; } // toucher à côté ferme l'incrustation
     const b = ev.target.closest && ev.target.closest("button, [data-fermer], [data-spi]");
     if (!b || b.disabled || !racine.contains(b)) return;
+    if (b.closest(".a-toucher") && Date.now() - finAnneau < 400) return; // au doigt, un geste sur l'anneau finit aussi en clic
     const d = b.dataset, p = piece();
     if ("jouer" in d) { jouer(); return; }
     arreter();
     const pris = premier("clic", d, b, ev);
     if (pris) { if (pris !== "fait") { rendre(); S.vient = null; } return; }
     if (d.heure) { S.apercu = (Math.round(instant() * 4) / 4 + +d.heure + 24) % 24; majApercu(); return; }
+    if (d.vue) { ordre("vue", d.vue, jour().temps || ""); return; } // la page change quand ses images sont prêtes
     if (d.ouvre) { ordre("ouvrir", d.ouvre); return; }
     if (d.fenetreVolet) { ordre("fenetreVolet", d.fenetreVolet); return; }
     if (d.inc || d.aller === "musique" || d.aller === "agenda") ouvrirInc(d.inc || d.aller);
@@ -1190,7 +1204,7 @@ const cadranMoteur = (() => {
     if (t < 0) t += 24;
     return [t, Math.hypot(ux, uy)];
   }
-  let prise = null, depart = null, enGeste = false, finGlisse = 0, aRefaire = false;
+  let prise = null, depart = null, enGeste = false, finGlisse = 0, finAnneau = 0, aRefaire = false;
   function auPoser(ev) {
     const cad = ev.target.closest("#cd-cadran");
     if (cad && S.inc === "sonnette") return;
@@ -1214,7 +1228,7 @@ const cadranMoteur = (() => {
     if (!prise) return;
     const c = prise;
     prise = null;
-    if (c.id === "cd-cadran") c.classList.remove("tenu");
+    if (c.id === "cd-cadran") { c.classList.remove("tenu"); finAnneau = Date.now(); }
     else if (enGeste) {
       if (c.dataset.lampe) finGlisse = Date.now();
       ordreCurseur(c.dataset.c, +c.getAttribute("aria-valuenow"));
