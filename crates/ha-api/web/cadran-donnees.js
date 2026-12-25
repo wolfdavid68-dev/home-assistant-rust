@@ -9,7 +9,7 @@
 // l'exécution, jamais au chargement, et chacune peut manquer (`typeof`) :
 // le bloc qui en dépend vaut alors null (ou []), sans erreur.
 //
-// Noms globaux : cadranDonnees, cadranOrdres, cadranImage, cadranCalques,
+// Noms globaux : cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranPlans,
 // cadranPhoto, cadranSonne, cadranHub (ce que les extensions cadran-*.js partagent : la
 // lecture du hub, l'envoi des ordres, leurs propres blocs de `D`) et
 // cadranPur (les calculs purs, pour les essais).
@@ -30,13 +30,30 @@ const cadranPur = (() => {
   }
 
   /** L'onglet du dessin après celui affiché (en boucle), et les pièces à toucher sur celui-ci. */
-  function vues(pages, affiche) {
+  function vues(toutes, affiche) {
+    const pages = toutes.filter((p) => p.standalone !== true);
     const i = Math.max(0, pages.findIndex((p) => p.id === affiche));
     const page = pages[i], apres = pages.length > 1 ? pages[(i + 1) % pages.length] : null;
     return {
       suivante: apres ? { id: apres.id, nom: apres.name } : null,
-      zones: (page?.zones ?? []).filter((z) => z.area).map((z) => ({ piece: idPiece(z.area), nom: z.area, x: z.x, y: z.y, w: z.w, h: z.h })),
+      zones: zonesDe(page),
     };
+  }
+  const zonesDe = (page) => (page?.zones ?? []).filter((z) => z.area).map((z) => ({ piece: idPiece(z.area), nom: z.area, x: z.x, y: z.y, w: z.w, h: z.h }));
+
+  /** L'onglet de la maison : celui qu'on regarde, sauf si c'est un plan à part. */
+  function ongletMaison(pages, affiche) {
+    const maisons = pages.filter((p) => p.standalone !== true);
+    return maisons.find((p) => p.id === affiche) ?? maisons[0] ?? pages[0] ?? null;
+  }
+
+  /** Les plans à part (`standalone`) : l'intérieur d'un étage, à côté de la maison. `mesure` : le thermostat affiché sur l'onglet. */
+  function plans(pages) {
+    if (pages.every((p) => p.standalone === true)) return [];
+    return pages.filter((p) => p.standalone === true && p.background).map((p) => ({
+      id: p.id, nom: p.name, zones: zonesDe(p),
+      mesure: (p.labels ?? []).find((l) => String(l.entity_id).startsWith("climate."))?.entity_id ?? null,
+    }));
   }
 
   /** Un identifiant sûr tiré du nom : « Chambre d'Élise » → « chambre-d-elise ». */
@@ -467,7 +484,7 @@ const cadranPur = (() => {
   }
 
   return {
-    plier, heureDecimale, idPiece, vues, genre, prenom, libelles, soleil, tempsDe, jours, rdvDuJour, plusTard,
+    plier, heureDecimale, idPiece, vues, plans, ongletMaison, genre, prenom, libelles, soleil, tempsDe, jours, rdvDuJour, plusTard,
     heureTexte, lireAutomatisation, segmentsChauffage, lampe, volet, noteMachine, motMachine, pileFaible, service,
     modesChauffage,
   };
@@ -475,7 +492,7 @@ const cadranPur = (() => {
 
 // ---------------------------------------------------------------- Le lien avec le tableau de bord
 
-const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cadranPhoto, cadranSonne, cadranHub } = (() => {
+const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cadranPlans, cadranPhoto, cadranSonne, cadranHub } = (() => {
   "use strict";
   const P = cadranPur;
   const fini = (v) => typeof v === "number" && Number.isFinite(v);
@@ -1062,6 +1079,26 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cad
     return houseUrl(nomImage) ?? houseUrl(page.background);
   }
 
+  const pageMaison = () => P.ongletMaison(house.pages ?? [], house.config?.id);
+
+  /**
+   * Les plans à part, pour le temps du jour : { id, nom, zones, mesure, fonds
+   * (jour, crépuscule, nuit), calques }. Un plan n'est donné qu'une fois ses fonds prêts.
+   */
+  function cadranPlans(temps) {
+    return lire(() => {
+      if (typeof house === "undefined" || !existe("houseUrl") || !dessin.charge) return [];
+      return P.plans(house.pages ?? []).map((p) => {
+        const page = house.pages.find((x) => x.id === p.id);
+        const fonds = MOMENTS.map((m) => {
+          const url = imageDe(page, temps, m), cut = url && detourer(url);
+          return cut && cut.masque !== undefined ? { url, masque: cut.masque } : null;
+        });
+        return { ...p, fonds, calques: calquesDe(page) };
+      }).filter((p) => p.fonds.every(Boolean));
+    }, []);
+  }
+
   /**
    * Le fond de la maison pour un temps et un moment : { url, masque } (masque
    * null si l'image n'a pas de fond uni), null tant que ce n'est pas prêt
@@ -1076,7 +1113,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cad
         return null;
       }
       // L'onglet affiché par l'accueil (house.config), sinon le premier.
-      const page = house.config ?? house.pages?.[0];
+      const page = pageMaison();
       if (!page?.background) return null;
       const url = imageDe(page, temps, moment);
       if (!url) return null;
@@ -1107,9 +1144,12 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cad
    * vaut "day", "night" ou "always". [] sans dessin.
    */
   function cadranCalques() {
+    return lire(() => (typeof house === "undefined" ? [] : calquesDe(pageMaison())), []);
+  }
+
+  function calquesDe(page) {
     return lire(() => {
-      if (typeof house === "undefined" || !existe("houseUrl") || !dessin.charge) return [];
-      const page = house.config ?? house.pages?.[0];
+      if (!existe("houseUrl") || !dessin.charge) return [];
       const out = [];
       for (const calque of page?.layers ?? []) {
         const url = houseUrl(calque.image);
@@ -1172,7 +1212,7 @@ const { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cad
     },
   };
 
-  return { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cadranPhoto, cadranSonne, cadranHub };
+  return { cadranDonnees, cadranOrdres, cadranImage, cadranCalques, cadranVues, cadranPlans, cadranPhoto, cadranSonne, cadranHub };
 })();
 
 // ---------------------------------------------------------------- Le montage
@@ -1234,6 +1274,7 @@ function updateCadran() {
       image: cadranImage,
       calques: cadranCalques,
       vues: cadranVues,
+      plans: cadranPlans,
       photo: cadranPhoto,
       theme: cadranTheme,
     });

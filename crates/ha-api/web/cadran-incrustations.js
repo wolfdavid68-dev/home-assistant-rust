@@ -471,8 +471,6 @@ const cadranIncrustations = (() => {
     return true;
   }
   function clic(d, b) {
-    // le jour regardé, touché de nouveau : sa météo
-    if (d.jour != null && +d.jour === o.S.jour && o.S.jour === 0 && D().meteo && o.S.apercu == null) { o.ouvrirInc("meteo"); return true; }
     // la fenêtre d'une pièce qui n'a qu'une machine : la machine
     if (d.ouvrir) {
       const p = D().pieces.find((x) => x.id === d.ouvrir), m = D().machines;

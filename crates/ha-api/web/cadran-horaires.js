@@ -256,16 +256,6 @@ const cadranHoraires = (() => {
     e.setAttribute("aria-valuetext", heureMots(b.h));
   }
 
-  // L'heure du prochain passage, dans la phrase de l'accueil : un mot qu'on tire.
-  function motHeure(suite) {
-    const [a, , mode] = suite;
-    const b = (o.d().horaires || []).find((x) => x.reglable && x.mode === mode && pres(x.h, a) && x.dans.includes(0));
-    if (!b) return null;
-    const e = o.h`<span class="mot-h" data-c="${cleDe(b)}" role="slider" tabindex="0" aria-label="${`Heure du passage en ${NOM[b.mode]}. ${portee(b)}.`}">${heureMots(b.h)}</span>`;
-    aria(e, b);
-    return e;
-  }
-
   // Une braise de la spirale : là où le chauffage change de mode, sur le tour du jour regardé.
   function geometrie(b, d0) {
     const T = d0 * 24 + b.h, [x, y] = o.spiXY(T);
@@ -318,7 +308,6 @@ const cadranHoraires = (() => {
     if (app) app.classList.remove("trace"); // les anneaux ne se retracent pas
     const ach = o.$("#cd-a-chauffe");
     if (ach) remplir(ach, o.arcsChauffe());
-    for (const e of o.$$('.mot-h[data-c^="horaire:"]')) { const b = borneDe(e); if (b) { e.textContent = heureMots(b.h); aria(e, b); } }
     const spi = o.$("#cd-spi");
     if (spi) {
       const prises = [...spi.querySelectorAll(".spi-prise")];
@@ -416,7 +405,6 @@ const cadranHoraires = (() => {
         const a = o && o.S.horaires;
         if (a && !deplacer(out, a.auto, a.mode, a.h0, a.h) && a.etat === "pret") o.S.horaires = null;
       },
-      motHeure,
       clic(d) {
         if (d.horaire === "annuler") { annuler(); return true; }
         if (d.horaire === "appliquer") { appliquer(); return true; }
@@ -443,17 +431,13 @@ const cadranHoraires = (() => {
           glisse(ev, c) {
             const b = borneDe(c);
             if (!b || enEnvoi()) return;
-            if (!tire || tire.c !== c) { tire = { c, x0: ev.clientX, y0: ev.clientY, h0: b.h, parti: false }; c.classList.add("tenu"); }
+            if (!tire || tire.c !== c) { tire = { c, x0: ev.clientX, y0: ev.clientY, parti: false }; c.classList.add("tenu"); }
             if (!tire.parti) { if (Math.hypot(ev.clientX - tire.x0, ev.clientY - tire.y0) < 6) return; tire.parti = true; }
-            let h;
-            if (c.classList.contains("mot-h")) h = tire.h0 + Math.round((ev.clientX - tire.x0) / 12) * QUART;
-            else {
-              // l'heure sous le doigt (minuit en bas, sens des aiguilles), du côté de minuit le plus proche de l'heure tenue
-              const svg = c.ownerSVGElement || c.closest("svg"), r = svg.getBoundingClientRect();
-              let t = Math.atan2(-(ev.clientX - r.left - r.width / 2), ev.clientY - r.top - r.height / 2) / (2 * Math.PI) * 24;
-              if (t < 0) t += 24;
-              h = [t - 24, t, t + 24].reduce((m, x) => (Math.abs(x - b.h) < Math.abs(m - b.h) ? x : m));
-            }
+            // l'heure sous le doigt (minuit en bas, sens des aiguilles), du côté de minuit le plus proche de l'heure tenue
+            const svg = c.ownerSVGElement || c.closest("svg"), r = svg.getBoundingClientRect();
+            let t = Math.atan2(-(ev.clientX - r.left - r.width / 2), ev.clientY - r.top - r.height / 2) / (2 * Math.PI) * 24;
+            if (t < 0) t += 24;
+            let h = [t - 24, t, t + 24].reduce((m, x) => (Math.abs(x - b.h) < Math.abs(m - b.h) ? x : m));
             h = borner(o.d().horaires, b, h);
             if (document.activeElement === c) refocus = choix(c.dataset.c);
             if (aller(b, h)) { majPartielle(); vibrer(); }

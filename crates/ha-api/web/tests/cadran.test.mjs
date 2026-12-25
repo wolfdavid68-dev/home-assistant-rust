@@ -344,6 +344,24 @@ describe("le récit", () => {
   });
 });
 
+describe("les réponses du bas de l'accueil", () => {
+  const dites = (d) => { E.poser(d); return plain(E.reponses()); };
+  test("les lampes, les volets, le prochain rendez-vous", () => {
+    assert.deepEqual(dites(maison()), [["pieces", "1", "lampe allumée"], ["volets", "1 sur 3", "volets ouverts"], ["agenda", "20:00", "Réunion"]]);
+  });
+  test("tout éteint, tout fermé ; un rendez-vous d'un autre jour dit sa date et son heure", () => {
+    const d = maison({ maintenant: 22 });
+    d.pieces[0].lampes[0].niveau = 0; d.pieces[0].volets[0].pos = 0;
+    assert.deepEqual(dites(d), [["pieces", "Éteintes", "lampes"], ["volets", "Fermés", "volets"], ["agenda", "dim. 29", "Formation, 8:30"]]);
+    d.pieces.forEach((p) => p.volets.forEach((v) => { v.pos = 100; }));
+    assert.deepEqual(dites(d)[1], ["volets", "Ouverts", "volets"]);
+    d.pieces[0].volets[0].pos = 50;
+    assert.deepEqual(dites(d)[1], ["volets", "1 à demi", "volets"]);
+  });
+  test("une maison sans lampe, ni volet, ni rendez-vous ne dit rien", () => {
+    assert.deepEqual(dites({ pieces: [], jours: [] }), []);
+  });
+});
 describe("les ordres changent la copie locale tout de suite", () => {
   const d = () => E.normaliser(maison());
   test("lampes, volets, consigne, mode, musique", () => {
