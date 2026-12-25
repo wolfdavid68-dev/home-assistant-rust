@@ -14,12 +14,15 @@
 const hubClimatSuivi = { abonne: false, demande: false };
 
 /** Le résumé du planning pour l'accueil : { titre, texte, mots } (`mots` : la
- *  phrase entière, pour les lecteurs d'écran), ou null (pas de planning, pas
- *  de zone). Pur : la vue (`GET /api/climat`) et l'instant suffisent. */
+ *  phrase entière, pour les lecteurs d'écran), ou null (planning pas encore lu).
+ *  Sans zone, l'entrée reste là : c'est par elle qu'on ajoute la première. Pur : la vue (`GET /api/climat`) et l'instant suffisent. */
 function hubClimatResume(vue, maintenant = new Date()) {
   if (!vue || typeof vue !== "object" || !vue.document || !vue.state) return null;
   const zones = climatZonesDe(vue);
-  if (!zones.length) return null;
+  if (!zones.length) {
+    const texte = "aucun thermostat suivi · ouvrir pour en ajouter un";
+    return { titre: "Planning", texte, mots: `Planning du chauffage : ${texte}.` };
+  }
   const g = vue.state.global ?? {};
   const etats = vue.state.zones ?? {};
   const fuseau = vue.time_zone;

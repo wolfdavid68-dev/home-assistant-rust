@@ -68,9 +68,12 @@ describe("le coup de chaud proposé", () => {
 });
 
 describe("D.climat, depuis la vue du moteur", () => {
-  test("rien sans vue ou sans zone", () => {
+  test("rien sans vue ; sans zone, le panneau reste (vide)", () => {
     assert.equal(P.bloc(null, MAINTENANT), null);
-    assert.equal(P.bloc(vue((v) => { v.document.zones = {}; v.state.zones = {}; }), MAINTENANT), null);
+    const c = plain(P.bloc(vue((v) => { v.document.zones = {}; v.state.zones = {}; }), MAINTENANT));
+    assert.deepEqual(c.zones, []);
+    assert.equal(c.annonce, "");
+    assert.deepEqual(plain(P.propre(c)).zones, []);
   });
   test("la maison : le mode (Normal d'abord), le planning en marche", () => {
     const c = plain(P.bloc(vue(), MAINTENANT));
@@ -154,10 +157,12 @@ describe("D.climat tel que le moteur le lit", () => {
     const c = plain(P.bloc(vue(), MAINTENANT));
     assert.deepEqual(plain(P.propre(c)), c);
   });
-  test("le mal formé tombe : pas de zone, mauvais types, teinte inconnue", () => {
+  test("le mal formé tombe : zone sans identifiant, mauvais types, teinte inconnue", () => {
     assert.equal(P.propre(null), null);
-    assert.equal(P.propre({ maison: {}, zones: [] }), null);
-    assert.equal(P.propre({ maison: {}, zones: [{ nom: "sans id" }] }), null);
+    assert.equal(P.propre({ maison: {} }), null);
+    // sans zone (ou sans zone lisible), le panneau reste, vide
+    assert.deepEqual(plain(P.propre({ maison: {}, zones: [] })).zones, []);
+    assert.deepEqual(plain(P.propre({ maison: {}, zones: [{ nom: "sans id" }] })).zones, []);
     const c = plain(P.propre({
       maison: { mode: 3, modes: "Normal", pause: "oui" },
       zones: [{ id: "climate.x", teinte: "rouge", forcee: 1, coup: { duration_minutes: 60, temperature: "22" } }],
