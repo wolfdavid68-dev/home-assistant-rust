@@ -689,7 +689,7 @@ function hubV4Whole(name) {
  * la maison. Sans étages connus : toutes les pièces.
  */
 function hubV4PageNav(name) {
-  const pages = house.pages ?? [];
+  const pages = floorPages(house.pages);
   const back = el("button", {
     // Le focus d'ouverture va au retour (sinon à la barre qui défile, sur un téléphone).
     // Sur un écran étroit, il reste collé à gauche quand la barre défile.
@@ -762,7 +762,7 @@ function hubV4SkyGlow() {
 }
 
 function hubV4PageStage(name) {
-  const pages = house.pages ?? [];
+  const pages = floorPages(house.pages);
   const page = hubV4Whole(name) ? pages[0] : hubV4PageOf(pages, name);
   // Toute la maison montre le dessin dans sa première colonne ; l'énergie, le
   // ciel seul avec sa lune (son soleil le jour), comme la maquette.
@@ -845,7 +845,7 @@ async function hubV4LoadLog(ids) {
 /** La page d'une pièce : colonnes de réglages par-dessus le dessin zoomé. */
 function hubV4RoomBody(name) {
   const area = () => areas.find((a) => a.name === name);
-  const pages = house.pages ?? [];
+  const pages = floorPages(house.pages);
   const page = hubV4PageOf(pages, name);
   const floor = pages.length > 1 && page ? page.name : "";
   const floorRooms = page ? hubV4FloorRooms(page) : [];
@@ -1089,7 +1089,7 @@ let hubV4ChimeVolume = 50;
  */
 function hubV4HouseBody() {
   const paints = [];
-  const pages = house.pages ?? [];
+  const pages = floorPages(house.pages);
   const when = new Intl.DateTimeFormat("fr", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const date = el("span", {});
   const line = el("p", { class: `m-0 text-corps ${HUB_V4_MUTE}` });

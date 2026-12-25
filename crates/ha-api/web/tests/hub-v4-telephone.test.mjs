@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { load, plain } from "./charger.mjs";
 
-const run = load("utils.js", "hub-v3.js", "hub-v4.js", "hub-v4-pieces.js", "hub-v4-energie.js", "hub-v4-incrustations.js",
+const run = load("utils.js", "house.js", "hub-v3.js", "hub-v4.js", "hub-v4-pieces.js", "hub-v4-energie.js", "hub-v4-incrustations.js",
   "hub-v4-sonnette.js", "hub-v4-telephone.js");
 const hubV4TelApproval = run("hubV4TelApproval");
 const hubV4TelZoneName = run("hubV4TelZoneName");
@@ -97,6 +97,11 @@ describe("hubV4TelRoomsPage", () => {
   });
   test("un étage affiché reste affiché", () => {
     assert.equal(hubV4TelRoomsPage(pages, "etage"), "etage");
+  });
+  test("un plan à part n'est pas un étage, mais reste s'il est affiché", () => {
+    const plan = { id: "plan", standalone: true, zones: [{ area: "Salon" }] };
+    assert.equal(hubV4TelRoomsPage([outside, plan], "dehors"), null);
+    assert.equal(hubV4TelRoomsPage([outside, plan], "plan"), "plan");
   });
   test("une zone d'appareil seul ne compte pas ; aucune pièce : null", () => {
     assert.equal(hubV4TelRoomsPage([outside, { id: "jardin", zones: [{ entity_id: "light.jardin" }] }], "dehors"), null);

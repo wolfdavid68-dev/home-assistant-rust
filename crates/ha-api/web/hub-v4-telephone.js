@@ -87,12 +87,13 @@ function hubV4TelTempo(adjective, when) {
 }
 
 /** L'onglet où se touchent les pièces : celui affiché s'il a des zones de
- *  pièce, sinon le premier qui en a (une vue de dehors n'en a pas), sinon null. */
+ *  pièce, sinon le premier étage qui en a (ni une vue de dehors, ni un plan à
+ *  part), sinon null. */
 function hubV4TelRoomsPage(pages, current) {
   const rooms = (page) => (page?.zones ?? []).some((zone) => typeof zone.area === "string" && zone.area !== "");
   const shown = pages.find((page) => page.id === current);
   if (rooms(shown)) return shown.id;
-  return pages.find(rooms)?.id ?? null;
+  return floorPages(pages).find(rooms)?.id ?? null;
 }
 
 /** Les appareils rangés pièce par pièce (dans l'ordre des pièces), puis par

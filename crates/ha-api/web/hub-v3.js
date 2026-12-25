@@ -1133,8 +1133,8 @@ function hubV3RenderPins() {
     if (item.node.style.top !== `${y}%`) item.node.style.top = `${y}%`;
     item.node.style.setProperty("--d", String(Math.min(index, HUB_V3_STAGGER_MAX)));
   });
-  // Les pièces qu'aucun onglet ne dessine : une rangée en bas.
-  const drawn = new Set((house.pages ?? []).flatMap((page) => page.zones.map((zone) => zone.area)));
+  // Les pièces qu'aucun onglet ne dessine (un plan à part ne compte pas) : une rangée en bas.
+  const drawn = new Set(floorPages(house.pages).flatMap((page) => page.zones.map((zone) => zone.area)));
   for (const name of largest.keys()) drawn.add(name);
   // Sur Vivant (v4), les autres pièces sont dans « Toute la maison » : pas de rangée.
   const offDrawing = home ? [] : shownAreas()

@@ -78,11 +78,18 @@ function cleanPages(config) {
   return pages.length > 0 ? pages : [homePage()];
 }
 
+/** Les onglets sans les plans à part (`standalone`) : une autre vue des mêmes
+ *  pièces n'est pas un étage de plus. */
+function floorPages(pages) {
+  return (pages ?? []).filter((page) => page.standalone !== true);
+}
+
 /** Recopie un onglet reçu en ne gardant que ce qu'on attend. */
 function cleanDrawing(config) {
   const text = (value) => (typeof value === "string" && value !== "" ? value : undefined);
   const out = { id: text(config?.id) ?? "maison", name: text(config?.name) ?? "Maison", areas: [], ...emptyDrawing() };
   for (const area of Array.isArray(config?.areas) ? config.areas : []) if (text(area)) out.areas.push(area);
+  if (config?.standalone === true) out.standalone = true;
   if (text(config?.background)) out.background = config.background;
   if (text(config?.night)) out.night = config.night;
   out.ambiances = {};

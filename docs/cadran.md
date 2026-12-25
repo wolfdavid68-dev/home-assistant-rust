@@ -58,6 +58,8 @@ C'est une troisième apparence, à côté de v3 et de v4 : rien n'est retiré.
 - **Toute la maison** (la grille, dans le rail ou en haut sur un téléphone) ouvre le tableau de bord
   complet ; le bouton **Cadran** de son en-tête en revient. Sur une tablette murale, le retour se fait
   aussi tout seul, après deux minutes sans contact.
+- **Toucher la maison** passe à la vue suivante du [dessin](onglets.md), s'il a plusieurs onglets ;
+  **toucher une pièce** du dessin ouvre ses réglages.
 
 Avec un [dessin de la maison](images-ia.md), ses **calques vivants** sont posés dessus comme sur le
 tableau de bord : une fenêtre s'éclaire avec les lampes de sa pièce, un volet descend à sa hauteur,

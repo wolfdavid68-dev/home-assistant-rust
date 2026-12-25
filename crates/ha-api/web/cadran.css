@@ -324,6 +324,13 @@
 /* l'image qui arrive se pose par-dessus ; celle qui part reste pleine jusqu'au bout, pour ne jamais voir à travers la maison */
 #cadran .maison img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.01s 0.5s; }
 #cadran .maison img.vue { opacity: 1; z-index: 1; transition: opacity 0.5s; }
+/* la maison se touche : la vue suivante (l'intérieur de l'anneau), et par-dessus les pièces, à la place de l'image */
+#cadran .a-toucher { position: absolute; inset: 0; pointer-events: none; }
+#cadran .a-toucher button { position: absolute; padding: 0; pointer-events: auto; }
+#cadran .a-toucher .t-vue { left: 20%; top: 20.3%; width: 60%; height: 59.4%; border-radius: 50%; }
+#cadran .t-pieces { position: absolute; left: 50%; top: 50%; width: 60%; aspect-ratio: 1400 / 909; transform: translate(-51.3%, -52.6%); pointer-events: none; }
+#cadran .t-pieces button { border-radius: 18px; }
+#cadran .en-veille .a-toucher { display: none; }
 #cadran .poignee { pointer-events: auto; cursor: grab; outline: none; }
 #cadran .poignee .cible { fill: transparent; }
 #cadran .poignee .halo-p { fill: color-mix(in oklab, var(--soleil) 30%, transparent); transition: r 0.2s var(--sortie); }
