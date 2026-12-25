@@ -38,8 +38,9 @@ lampes. Coche **Plan à part** dans ses réglages (`"standalone": true`) : ses p
 s'éclairent comme ailleurs, mais l'accueil v4 ne le prend pas pour un étage. Les fenêtres des pièces,
 leur chauffage et leur barre du haut restent donc ceux des autres onglets.
 
-Dans **Cadran**, il n'y a pas de bouton : toucher la maison passe à la vue suivante du dessin, toucher
-une pièce ouvre ses réglages, toucher à côté des pièces continue le tour jusqu'à la maison.
+Dans **Cadran**, chaque plan à part a sa petite place à côté de la maison (deux au plus) et prend le
+centre quand on le touche : une pièce s'y allume d'un toucher, s'ouvre d'un appui long. La valeur
+affichée à côté de son nom est celle du premier thermostat (`climate.…`) posé sur l'onglet.
 
 Une version du hub d'avant cette étape ne connaît pas ce réglage : elle affiche le dessin par défaut
 tant qu'elle tourne, sans rien effacer.

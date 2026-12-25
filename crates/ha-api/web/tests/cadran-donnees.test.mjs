@@ -32,6 +32,16 @@ describe("les petits calculs", () => {
     assert.deepEqual(plain(P.vues(pages.slice(0, 1), undefined)), { suivante: null, zones: [] });
     assert.deepEqual(plain(P.vues([], "x")), { suivante: null, zones: [] });
   });
+  test("un plan à part n'est ni une vue du tour, ni la maison ; il donne ses pièces et son thermostat", () => {
+    const pages = [{ id: "rdc", name: "Rez", standalone: true, background: "rdc", zones: [{ area: "Salon", x: 1, y: 2, w: 3, h: 4 }], labels: [{ entity_id: "sensor.porte" }, { entity_id: "climate.rdc" }] },
+      { id: "maison", name: "Maison", background: "maison" }, { id: "vide", name: "Vide", standalone: true }];
+    assert.deepEqual(plain(P.vues(pages, "rdc")), { suivante: null, zones: [] });
+    assert.equal(P.ongletMaison(pages, "rdc").id, "maison");
+    assert.equal(P.ongletMaison(pages.slice(0, 1), "rdc").id, "rdc", "sans autre onglet, le plan tient lieu de maison");
+    assert.equal(P.ongletMaison([], "x"), null);
+    assert.deepEqual(plain(P.plans(pages)), [{ id: "rdc", nom: "Rez", zones: [{ piece: "salon", nom: "Salon", x: 1, y: 2, w: 3, h: 4 }], mesure: "climate.rdc" }]);
+    assert.deepEqual(plain(P.plans(pages.slice(0, 1))), []);
+  });
   test("genre d'une pièce d'après son nom", () => {
     assert.equal(P.genre("Entrée"), "porte");
     assert.equal(P.genre("HALL"), "porte");

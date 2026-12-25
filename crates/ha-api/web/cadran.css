@@ -113,12 +113,6 @@
 #cadran .droite { min-height: 0; align-self: start; display: flex; flex-direction: column; padding: 4px 18px; overflow: hidden; }
 #cadran .bloc { padding: 12px 0; border-top: 1.5px solid var(--creux); display: flex; flex-direction: column; gap: 8px; }
 #cadran .bloc:first-child { border-top: 0; }
-#cadran .bloc-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-#cadran .bloc-t h2 { font-size: 17px; display: flex; align-items: center; gap: 8px; }
-#cadran .bloc-t .mot { font-size: 14px; display: flex; align-items: center; gap: 6px; }
-#cadran .zone { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; }
-#cadran .zone-nom { font-weight: 600; }
-#cadran .zone-nom span { display: block; font-weight: 400; color: var(--encre-2); }
 #cadran .pas { display: flex; align-items: center; gap: 4px; }
 #cadran .pas .btn { min-height: 44px; width: 44px; padding: 0; }
 #cadran .pas output { font: 600 22px var(--titre); min-width: 62px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -134,10 +128,6 @@
 #cadran .rdv dd small { display: block; font-size: 14px; color: var(--chauffe-encre); }
 #cadran .musique { display: flex; align-items: center; gap: 10px; }
 #cadran .musique .mots { flex: 1; min-width: 0; }
-#cadran .jours { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; flex: none; max-width: 100%; }
-#cadran .jours button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 11px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--encre-2); white-space: nowrap; }
-#cadran .jours button[aria-pressed="true"] { background: var(--creux); color: var(--encre); }
-#cadran .jours small { font-size: 14px; font-weight: 400; }
 #cadran .plan { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 5px 0; position: relative; margin-top: 16px; }
 #cadran .piste { position: relative; height: 30px; }
 #cadran .piste.ciel { height: 52px; border-radius: 12px; overflow: hidden; }
@@ -148,14 +138,6 @@
 #cadran .heures span:last-child { transform: translateX(-100%); }
 #cadran .toile { position: absolute; left: 92px; right: 0; top: 0; bottom: 0; z-index: 2; touch-action: none; cursor: ew-resize; }
 #cadran .passe { position: absolute; inset: 57px auto 18px 0; background: var(--surface); opacity: 0.5; pointer-events: none; }
-/* ---------- ligne de service ---------- */
-#cadran .service { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; font-size: 14px; color: var(--encre-2); white-space: nowrap; min-height: 30px; }
-#cadran .service-ok { flex: 1; min-width: 0; height: 30px; overflow: hidden; display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; }
-#cadran .service-ok span { height: 30px; }
-#cadran .service span { display: inline-flex; align-items: center; gap: 6px; }
-#cadran .service .ok svg { color: var(--ok); }
-#cadran .service .avis { color: var(--encre); font-weight: 600; background: var(--alerte-doux); padding: 4px 12px 4px 10px; border-radius: 999px; margin-left: auto; flex: none; }
-#cadran .service .avis svg { color: var(--alerte); }
 /* ---------- feuille d'une pièce ---------- */
 #cadran .voile { position: absolute; inset: 0; background: oklch(0.2 0.02 258 / 0.32); z-index: 10; animation: cd-voile 0.25s both; }
 #cadran .feuille { position: absolute; z-index: 11; top: 14px; bottom: 14px; left: 14px; width: min(620px, calc(100% - 28px)); background: var(--surface); border-radius: 28px; box-shadow: 0 3px 0 var(--ombre), 0 30px 60px -30px var(--ombre); padding: 22px 24px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; animation: cd-feuille 0.4s var(--sortie) both; }
@@ -243,9 +225,6 @@
   #cadran .sec-t { flex-wrap: wrap; }
   #cadran .seg button { padding: 0 11px; }
   #cadran .veille .scene { margin-left: 0; }
-  #cadran .service { order: 5; flex-wrap: wrap; white-space: normal; gap: 10px 18px; }
-  #cadran .service-ok { flex-basis: 100%; height: auto; overflow: visible; gap: 6px 18px; }
-  #cadran .service .avis { margin-left: 0; order: -1; }
   #cadran .plan { grid-template-columns: 30px minmax(0, 1fr); }
   #cadran .toile { left: 30px; }
   #cadran .heures span:nth-child(even) { display: none; }
@@ -342,13 +321,6 @@
 #cadran .tenu .halo-p { r: 38px; }
 #cadran .poignee:focus-visible .halo-p { stroke: var(--air); stroke-width: 4; }
 #cadran .top { stroke: var(--encre); stroke-width: 3.5; stroke-linecap: round; }
-#cadran .pilote { display: flex; align-items: center; gap: 8px; }
-#cadran .pilote .btn { white-space: nowrap; }
-#cadran .legende-c { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--encre-2); }
-#cadran .legende-c i { display: inline-block; width: 16px; height: 7px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
-#cadran .bg { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-#cadran .bd { display: flex; flex-direction: column; gap: 12px; }
-#cadran .cad .jours button[aria-pressed="true"] { background: var(--encre); color: var(--surface-2); }
 /* la rue : une fenêtre par pièce */
 #cadran .fenetre { flex: 1 1 0; max-width: 104px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 #cadran .fenetre-mots { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-height: 44px; padding: 0 2px; border-radius: 10px; }
@@ -374,16 +346,9 @@
   #cadran .cadran { position: absolute; left: 50%; top: calc(var(--u) * 98); width: calc(var(--u) * 1150); transform: translateX(-50%); }
   #cadran .coin { position: absolute; z-index: 3; }
   #cadran .hg { left: 28px; top: 22px; width: min(370px, 26vw); }
-  #cadran .hd { right: 92px; top: 16px; width: min(310px, 23vw); display: flex; flex-direction: column; gap: 8px; }
-  #cadran .hd .zone-nom { white-space: nowrap; }
-  #cadran .hd .pas output { min-width: 54px; }
-  #cadran .bg { left: 28px; bottom: 178px; }
-  #cadran .bd { right: 92px; bottom: 178px; width: min(300px, 22vw); }
-  #cadran .rue { position: absolute; z-index: 3; left: 28px; right: 92px; bottom: 46px; display: flex; justify-content: center; }
-  #cadran .cad .service { position: absolute; left: 28px; right: 92px; bottom: 10px; }
   #cadran .page { padding-right: 96px; }
   /* veille : la même scène, sans les commandes */
-  #cadran .en-veille .hd, #cadran .en-veille .bg, #cadran .en-veille .bd, #cadran .en-veille .rue, #cadran .en-veille .service { display: none; }
+  #cadran .en-veille .rue { display: none; }
   #cadran .en-veille .heure-geante { font-size: calc(var(--u) * 196); top: calc(var(--u) * 22); }
   #cadran .en-veille .cadran { top: calc(var(--u) * 158); width: calc(var(--u) * 1290); }
   #cadran .en-veille .hg { left: 40px; top: 34px; }
@@ -398,34 +363,16 @@
   #cadran .heure-geante { order: 0; margin-top: 4px; align-self: flex-start; }
   #cadran .hg { order: 1; }
   #cadran .cadran { order: 2; }
-  #cadran .bg { order: 3; }
-  #cadran .rue { order: 4; }
-  #cadran .hd { order: 5; }
-  #cadran .bd { order: 6; }
-  #cadran .cad .service { order: 7; }
   #cadran .cadran { width: 118vw; margin: 0 0 0 calc(-9vw - 14px); flex: none; }
   #cadran .rep, #cadran .rep-ic { display: none; }
   #cadran .rep.minuit { display: block; font-size: 34px; }
   #cadran .poignee-corps { transform: scale(1.65); }
   #cadran .poignee .cible { r: 64px; }
-  #cadran .cad .jours button { padding: 0 8px; gap: 4px; }
-  #cadran .hd { display: flex; flex-direction: column; gap: 10px; }
   #cadran .arc, #cadran .piste-a { stroke-width: 28; }
-  #cadran .bg { align-items: center; }
-  #cadran .cad .jours { flex-wrap: wrap; justify-content: center; }
-  #cadran .rue { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; }
   /* téléphone : les commandes de toute la maison ont leur rangée, au-dessus des pièces */
-  #cadran .rue > .geste { grid-row: 1; flex-direction: row; justify-content: flex-start; gap: 9px; width: auto; margin: 0 0 4px; padding: 5px 8px 5px 5px; text-align: left; border-radius: 28px; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
-  #cadran .rue > .geste-lampes { grid-column: 1 / span 2; margin-right: 14px; }
-  #cadran .rue > .geste-volets { grid-column: 3 / span 2; margin-left: -10px; gap: 7px; padding-right: 6px; }
-  #cadran .rue:not(:has(.geste-volets)) > .geste-lampes, #cadran .rue:not(:has(.geste-lampes)) > .geste-volets { grid-column: 1 / -1; margin-inline: 0; }
-  #cadran .rue > .geste .fenetre-mots { align-items: flex-start; min-height: 0; width: auto; min-width: 0; padding: 0; }
-  #cadran .rue > .geste .fenetre-vitre { width: 52px; height: 52px; margin: 0; border-radius: 23px; }
-  #cadran .rue > .geste-volets .inverseur { padding: 0; background: none; box-shadow: none; border-radius: 0; }
-  #cadran .rue > .geste-volets .inverseur .fenetre-vitre { width: 44px; height: 52px; }
   #cadran .fenetre { max-width: none; }
   #cadran .rail { display: none; }
-  #cadran .en-veille .hd, #cadran .en-veille .bg, #cadran .en-veille .bd, #cadran .en-veille .rue, #cadran .en-veille .service, #cadran .en-veille .tete-outils { display: none; }
+  #cadran .en-veille .rue, #cadran .en-veille .tete-outils { display: none; }
 }
 /* =====================================================================
    Les touches
@@ -466,19 +413,18 @@
   --relief-encre: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 -1px 0 oklch(0 0 0 / 0.2), var(--ombre-touche);
 }
 /* la touche */
-#cadran .btn, #cadran .geste .fenetre-vitre, #cadran .rail .rail-voix, #cadran .avis {
+#cadran .btn, #cadran .rail .rail-voix, #cadran .avis {
   background: var(--cap) var(--cap-satin);
   box-shadow: var(--relief-touche);
   transition: transform 0.24s var(--rebond), box-shadow 0.2s, background-color 0.15s, color 0.15s;
 }
 #cadran .btn { min-height: 46px; padding: 0 18px; gap: 8px; font-weight: 600; font-size: 15px; white-space: nowrap; }
 #cadran .btn-rond { width: 46px; padding: 0; }
-#cadran .btn:active, #cadran .geste .fenetre-vitre:active, #cadran .rail .rail-voix:active, #cadran .avis:active { transform: translateY(1px) scale(0.975); transition-duration: 0.06s; box-shadow: var(--relief-enfonce); }
+#cadran .btn:active, #cadran .rail .rail-voix:active, #cadran .avis:active { transform: translateY(1px) scale(0.975); transition-duration: 0.06s; box-shadow: var(--relief-enfonce); }
 @media (hover: hover) {
-  #cadran .btn:hover, #cadran .geste .fenetre-vitre:hover, #cadran .rail .rail-voix:hover { background-color: var(--cap-survol); }
-  #cadran :where(.btn, .geste .fenetre-vitre, .rail .rail-voix):not(:disabled, :active):hover { --ombre-touche: var(--ombre-levee); transform: translateY(-1px); }
+  #cadran .btn:hover, #cadran .rail .rail-voix:hover { background-color: var(--cap-survol); }
 }
-#cadran .btn:disabled, #cadran .geste .fenetre-vitre:disabled { opacity: 0.5; cursor: default; transform: none; background: none; box-shadow: inset 0 0 0 1px var(--cap-bord), inset 0 1px 1.5px var(--puits-haut); }
+#cadran .btn:disabled { opacity: 0.5; cursor: default; transform: none; background: none; box-shadow: inset 0 0 0 1px var(--cap-bord), inset 0 1px 1.5px var(--puits-haut); }
 #cadran .btn-fort, #cadran .maintenant:not(:disabled) { background: var(--fort) linear-gradient(180deg, oklch(1 0 0 / 0.22) -40%, transparent 60%); color: var(--fort-encre);
   box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 -1px 0 oklch(0 0 0 / 0.14), 0 1px 0 color-mix(in oklab, var(--fort) 62%, black), 0 3px 4px -1px color-mix(in oklab, var(--fort) 55%, transparent), 0 12px 18px -9px color-mix(in oklab, var(--fort) 75%, transparent); }
 @media (hover: hover) {
@@ -486,28 +432,21 @@
 }
 #cadran .btn-fort:active, #cadran .maintenant:not(:disabled):active { box-shadow: inset 0 2px 5px oklch(0 0 0 / 0.3); }
 /* le puits : ce qui va ensemble tient dans une seule pièce */
-#cadran .seg, #cadran .pas, #cadran .jours, #cadran .pilote, #cadran .rail { background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
-#cadran .seg, #cadran .pas, #cadran .jours, #cadran .pilote { display: inline-flex; align-items: center; gap: 3px; padding: 4px; border-radius: 999px; max-width: 100%; }
-#cadran .pas .btn, #cadran .pilote .btn { min-height: 44px; }
+#cadran .seg, #cadran .pas, #cadran .rail { background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
+#cadran .seg, #cadran .pas { display: inline-flex; align-items: center; gap: 3px; padding: 4px; border-radius: 999px; max-width: 100%; }
+#cadran .pas .btn { min-height: 44px; }
 #cadran .pas .btn { width: 44px; padding: 0; }
 #cadran .pas output { font: 600 22px var(--titre); min-width: 66px; text-align: center; font-variant-numeric: tabular-nums; }
-#cadran .hd .pas output { min-width: 60px; }
-#cadran .pilote .btn { padding: 0 13px; gap: 3px; }
-#cadran .pilote .maintenant { min-width: 150px; padding: 0 16px; gap: 8px; }
-#cadran .maintenant .direct, #cadran .maintenant .retour { display: inline-flex; align-items: center; gap: 8px; }
 #cadran .maintenant:disabled { opacity: 1; background: none; box-shadow: none; color: var(--encre); }
-#cadran .maintenant:disabled .retour, #cadran .maintenant:not(:disabled) .direct { display: none; }
 #cadran .voyant { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ok) 24%, transparent); animation: cd-voyant 2.4s ease-in-out infinite; }
 @keyframes cd-voyant { 50% { box-shadow: 0 0 0 1px color-mix(in oklab, var(--ok) 24%, transparent); } }
 /* le choix : de l'encre pleine */
-#cadran .seg button, #cadran .jours button, #cadran .cad .jours button { min-height: 44px; padding: 0 15px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--encre-2); white-space: nowrap; transition: background-color 0.18s, color 0.18s, transform 0.22s var(--rebond); }
-#cadran .jours button { display: flex; align-items: center; gap: 6px; padding: 0 12px; }
-#cadran .seg button:active, #cadran .jours button:active { transform: scale(0.95); transition-duration: 0.06s; }
+#cadran .seg button { min-height: 44px; padding: 0 15px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--encre-2); white-space: nowrap; transition: background-color 0.18s, color 0.18s, transform 0.22s var(--rebond); }
+#cadran .seg button:active { transform: scale(0.95); transition-duration: 0.06s; }
 @media (hover: hover) {
-  #cadran .seg button:hover, #cadran .jours button:hover, #cadran .rail button:hover { background-color: var(--cap); color: var(--encre); }
+  #cadran .seg button:hover, #cadran .rail button:hover { background-color: var(--cap); color: var(--encre); }
 }
-#cadran .seg button[aria-pressed="true"], #cadran .jours button[aria-pressed="true"], #cadran .cad .jours button[aria-pressed="true"], #cadran .rail button[aria-current="page"], #cadran .bas button[aria-current="page"] { background: var(--encre) var(--encre-lustre); color: var(--surface-2); box-shadow: var(--relief-encre); }
-#cadran .jours { overflow: visible; }
+#cadran .seg button[aria-pressed="true"], #cadran .rail button[aria-current="page"], #cadran .bas button[aria-current="page"] { background: var(--encre) var(--encre-lustre); color: var(--surface-2); box-shadow: var(--relief-encre); }
 /* le rail et la barre du téléphone */
 #cadran .rail { padding: 5px; gap: 3px; border-radius: 30px; }
 #cadran .rail button { transition: background-color 0.18s, color 0.18s, transform 0.22s var(--rebond); }
@@ -516,24 +455,19 @@
 #cadran .rail .rail-voix svg.ic { color: var(--air-encre); }
 #cadran .bas button { transition: background-color 0.18s, color 0.18s, opacity 0.18s, transform 0.22s var(--rebond); }
 #cadran .bas button:active { transform: scale(0.94); transition-duration: 0.06s; }
-/* les gestes de la rue : une lumière dit qu'il y a quelque chose à faire */
-#cadran .geste .fenetre-vitre:not(:disabled)::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--lampe); box-shadow: 0 0 0 2.5px var(--cd-clair, oklch(0.96 0.005 250)) var(--cd-sombre, oklch(0.24 0.02 262)), 0 0 9px 2px color-mix(in oklab, var(--lampe) 60%, transparent); }
 @media (hover: hover) {
   #cadran .fenetre-mots:hover { background: var(--puits); }
 }
 #cadran .fenetre-mots { transition: background-color 0.18s; padding-top: 2px; padding-bottom: 2px; }
-#cadran .avis, #cadran .service .avis { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 12px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--encre); white-space: nowrap;
+#cadran .avis { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 8px 0 12px; border-radius: 999px; font-weight: 600; font-size: 14px; color: var(--encre); white-space: nowrap;
   background: var(--alerte-doux) linear-gradient(180deg, var(--cap-reflet) -80%, transparent 60%); box-shadow: inset 0 1px 0 var(--cap-reflet), inset 0 0 0 1px color-mix(in oklab, var(--alerte) 35%, transparent), 0 1px 0 color-mix(in oklab, var(--alerte) 45%, var(--cap-pied)), 0 2px 3px -1px var(--cap-contact), 0 9px 14px -9px var(--cap-portee); }
 #cadran .avis svg.ic:first-child { color: var(--alerte); }
-#cadran .service .avis { margin-left: auto; flex: none; }
 /* planche : les touches */
 #cadran .touches { gap: 26px 34px; align-items: flex-end; }
 @media (max-width: 900px) {
   #cadran .bas { background: var(--surface); color: var(--encre); box-shadow: inset 0 1px 0 var(--cap-reflet), 0 0 0 1px var(--cap-bord), 0 1px 0 var(--cap-pied), 0 4px 8px -2px var(--cap-contact), 0 18px 28px -12px var(--cap-portee); }
   #cadran .bas button { opacity: 1; color: var(--encre-2); }
-  #cadran .cad .jours button { padding: 0 9px; gap: 4px; }
   #cadran .seg button { padding: 0 12px; }
-  #cadran .pilote .maintenant { min-width: 138px; }
 }
 /* =====================================================================
    Les réglages
@@ -592,23 +526,7 @@
 #cadran .fenetre-vitre.vient::before { animation: cd-halo 0.7s var(--sortie) both; }
 @keyframes cd-allume { from { opacity: 0; } }
 @keyframes cd-halo { from { opacity: 0; transform: scale(0.5); } 55% { transform: scale(1.18); } }
-/* les deux gestes de la rue : des touches de la taille d'une fenêtre */
-#cadran .geste .fenetre-vitre { width: 56px; height: 66px; margin: 4px 0; border-radius: 22px; }
-#cadran .geste .fenetre-vitre::before { content: none; }
-#cadran .geste .fenetre-vitre svg.ic { width: 26px; height: 26px; }
-#cadran .geste .fenetre-vitre:not(:disabled)::after { top: 7px; right: 7px; }
-/* les volets de toute la maison : deux touches dans un même puits (monter, descendre), un seul état dessous */
-#cadran .geste-volets { flex: none; width: 112px; max-width: none; }
-#cadran .inverseur { display: flex; gap: 3px; padding: 4px; border-radius: 26px; background: var(--puits) linear-gradient(180deg, var(--puits-haut), transparent 55%); box-shadow: var(--relief-puits); }
-#cadran .geste .inverseur .fenetre-vitre { width: 46px; height: 66px; margin: 0; }
-#cadran .geste .inverseur .fenetre-vitre::after { content: none; }
-#cadran .geste .inverseur .fenetre-vitre svg.ic { color: var(--air-encre); }
-#cadran .geste .inverseur .fenetre-vitre:disabled { box-shadow: none; opacity: 0.38; }
-/* un peu d'air entre les commandes de toute la maison et les pièces */
-@media (min-width: 901px) {
-  #cadran .rue > .geste-lampes { margin-right: 8px; }
-  #cadran .rue > .geste-volets { margin-left: 8px; }
-}
+
 /* la feuille : la fenêtre de la pièce allume et éteint */
 #cadran .feuille-tete .fenetre-vitre { width: 70px; height: 80px; margin: -4px 0 -4px -4px; }
 #cadran .feuille-tete .fenetre-vitre .fen { width: 60px; height: 72px; }
@@ -832,12 +750,8 @@
 /* le ciel vivant, derrière tout */
 #cadran #cd-ciel { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 #cadran #cd-ciel > * { position: absolute; }
-#cadran .etoiles { top: 0; left: 0; width: 1.6px; height: 1.6px; border-radius: 50%; opacity: var(--nuit, 0); transition: opacity 0.8s; animation: cd-scintille 5.2s ease-in-out infinite; }
-#cadran .etoiles.e2 { animation-duration: 3.4s; animation-delay: -1.3s; }
-#cadran .etoiles.e3 { width: 2.4px; height: 2.4px; animation-duration: 7.5s; animation-delay: -4s; }
-@keyframes cd-scintille { 50% { opacity: calc(var(--nuit, 0) * 0.35); } }
-#cadran .filante { top: 9vh; left: 62vw; width: 130px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, oklch(0.98 0.02 250 / 0.9), transparent); rotate: -24deg; opacity: 0; animation: cd-file 23s linear infinite 6s; }
-@keyframes cd-file { 0% { transform: translateX(0) scaleX(0.2); opacity: 0; } 0.7% { opacity: calc(var(--nuit, 0) * 0.9); } 2.6% { transform: translateX(-34vw) scaleX(1); opacity: 0; } 100% { transform: translateX(-34vw); opacity: 0; } }
+#cadran .etoiles { top: 0; left: 0; width: 1.6px; height: 1.6px; border-radius: 50%; opacity: var(--nuit, 0); transition: opacity 0.8s; }
+#cadran .etoiles.e3 { width: 2.4px; height: 2.4px; }
 #cadran .pluie, #cadran .brume { inset: 0; opacity: 0; transition: opacity 1.2s; }
 #cadran #cd-ciel[data-temps="pluie"] .pluie, #cadran #cd-ciel[data-temps="brouillard"] .brume { opacity: 1; }
 #cadran .pluie i { position: absolute; inset: -240px -120px 0 0; opacity: 0.2; animation: cd-tombe 0.62s linear infinite;
@@ -851,16 +765,10 @@
 #cadran .brume i.b3 { top: 2vh; height: 22vh; opacity: 0.3; animation-duration: 64s; }
 @keyframes cd-derive { from { transform: translateX(-9vw); } to { transform: translateX(9vw); } }
 /* la musique : une platine. Le disque tourne quand ça joue, et l'onde danse */
-#cadran .platine { position: relative; overflow: hidden; color: oklch(0.99 0 0); }
-#cadran .platine::before { content: ""; position: absolute; inset: 3px; border-radius: 50%;
-  background: conic-gradient(from 20deg, transparent 0 7%, oklch(1 0 0 / 0.2) 12%, transparent 18% 57%, oklch(1 0 0 / 0.14) 62%, transparent 68%), repeating-radial-gradient(circle, oklch(0.19 0.012 258) 0 1.6px, oklch(0.27 0.014 258) 1.6px 2.6px); }
-#cadran .platine i { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background-color: var(--fort); color: var(--fort-encre); box-shadow: 0 0 0 1.5px oklch(0 0 0 / 0.35); }
-#cadran .platine i svg.ic { width: 13px; height: 13px; stroke-width: 2.4; }
-#cadran .musique.joue .platine::before { animation: cd-tourne 2.6s linear infinite; }
 #cadran .musique.joue .onde i { animation: cd-danse 0.7s ease-in-out infinite alternate; animation-delay: calc(var(--s) * -0.021s); }
 @keyframes cd-danse { to { transform: scaleY(calc((0.72 + 0.28 * var(--a)) * 0.5)); } }
 @media (prefers-reduced-motion: reduce) {
-  #cadran .cp-fil, #cadran .cp-tuyau, #cadran .cp-ondes path, #cadran .etoiles, #cadran .filante, #cadran .pluie i, #cadran .brume i, #cadran .o-helice, #cadran .t-flux, #cadran .o-bulle, #cadran .o-onde, #cadran .o-led, #cadran .platine::before, #cadran .onde i { animation: none !important; }
+  #cadran .cp-fil, #cadran .cp-tuyau, #cadran .cp-ondes path, #cadran .pluie i, #cadran .brume i, #cadran .o-helice, #cadran .t-flux, #cadran .o-bulle, #cadran .o-onde, #cadran .o-led, #cadran .onde i { animation: none !important; }
   #cadran .o-onde, #cadran .o-bulle { opacity: 0.8; }
 }
 #cadran .touches .rang { align-items: flex-end; }
@@ -900,55 +808,14 @@
 @media (min-width: 901px) and (max-height: 860px), (min-width: 901px) and (max-width: 1380px) {
   #cadran .rue .fenetre-vitre { width: 60px; height: 66px; }
   #cadran .rue .fenetre-vitre .fen { width: 49px; height: 59px; }
-  #cadran .rue .geste .fenetre-vitre { width: 52px; height: 60px; margin: 3px 0; border-radius: 20px; }
-  #cadran .rue .geste .inverseur .fenetre-vitre { width: 44px; height: 58px; margin: 0; }
-  #cadran .rue > .geste-volets { width: 104px; }
-  #cadran .inverseur { border-radius: 24px; }
 }
 /* =====================================================================
    Le temps se touche
-   La journée se joue, une heure écrite se tire du doigt, la semaine s'enroule en spirale,
-   les jours sont une verrière, l'agenda des billets, la maison écoute, et la nuit elle devient constellation.
+   La semaine s'enroule en spirale, l'agenda a ses billets, la maison écoute, et la nuit elle devient constellation.
    ===================================================================== */
 
-/* un mot qui se règle : souligné de braise, il s'enfonce dans un puits quand on le tient */
-#cadran .mot-h { position: relative; display: inline-block; padding: 0 4px; margin: 0 -2px; border-radius: 8px; color: var(--chauffe-encre); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: ew-resize; touch-action: none; user-select: none; -webkit-user-select: none;
-  background: radial-gradient(circle, var(--chauffe) 1.1px, transparent 1.6px) 50% 100% / 5px 4px repeat-x; transition: background-color 0.18s, box-shadow 0.18s, transform 0.22s var(--rebond); }
-#cadran .mot-h::before { content: ""; position: absolute; inset: -12px -6px; }
-#cadran .mot-h::after { content: ""; position: absolute; left: 50%; top: 100%; width: 34px; height: 9px; margin: 3px 0 0 -17px; opacity: 0; transition: opacity 0.18s;
-  background: linear-gradient(90deg, var(--chauffe-encre), var(--chauffe-encre)) 50% 50% / 14px 2px no-repeat, conic-gradient(from 45deg at 0 50%, var(--chauffe-encre) 90deg, transparent 0) 0 0 / 7px 100% no-repeat, conic-gradient(from 225deg at 100% 50%, var(--chauffe-encre) 90deg, transparent 0) 100% 0 / 7px 100% no-repeat; }
-#cadran .mot-h.tenu, #cadran .mot-h:focus-visible { background-color: var(--puits); box-shadow: var(--relief-puits); transform: scale(1.06); outline: none; }
-#cadran .mot-h.tenu::after, #cadran .mot-h:focus-visible::after { opacity: 1; }
-@media (hover: hover) {
-  #cadran .mot-h:hover { background-color: var(--puits); }
-  #cadran .mot-h:hover::after { opacity: 1; }
-}
-/* la journée se joue : une touche ronde, pleine tant que ça défile */
-#cadran .pilote .jouer { width: 44px; padding: 0; justify-content: center; border-radius: 50%; flex: none; }
-#cadran .jouer[aria-pressed="true"] { background: var(--fort) linear-gradient(180deg, oklch(1 0 0 / 0.22) -40%, transparent 60%); color: var(--fort-encre); }
-/* quand on regarde les heures de la nuit, la rue passe en veilleuse */
-#cadran .rue[data-veilleuse] .fenetre-vitre { --n: 0.01 !important; }
-#cadran .rue[data-veilleuse] .fen .lueur { opacity: 0.5 !important; }
 #cadran .rue .fen .lueur { transition: opacity 0.5s; }
-/* la verrière : un carreau par jour, on voit son ciel */
-#cadran .verriere, #cadran .cad .verriere { gap: 3px; padding: 4px; border-radius: 19px; align-items: stretch; flex-wrap: nowrap; }
-#cadran .verriere button, #cadran .cad .verriere button { flex-direction: column; align-items: stretch; gap: 3px; min-height: 0; min-width: 60px; padding: 4px 4px 4px; border-radius: 15px; font-size: 14px; text-align: center; }
-#cadran .carreau { position: relative; display: grid; place-items: center; height: 30px; border-radius: 11px 11px 6px 6px; overflow: hidden; background: linear-gradient(180deg, var(--c-a), var(--c-b)); box-shadow: inset 0 0 0 1px oklch(0.25 0.03 258 / 0.3), inset 0 1.5px 0 oklch(1 0 0 / 0.45), inset 0 -7px 8px -7px oklch(0.25 0.03 258 / 0.3); color: oklch(0.25 0.035 255); }
-#cadran .carreau svg.ic { position: relative; z-index: 1; width: 20px; height: 20px; }
-#cadran .carreau[data-temps="givre"] { --c-a: oklch(0.76 0.08 240); --c-b: oklch(0.93 0.03 215); }
-#cadran .carreau[data-temps="pluie"] { --c-a: oklch(0.63 0.035 255); --c-b: oklch(0.78 0.028 245); }
-#cadran .carreau[data-temps="brouillard"] { --c-a: oklch(0.8 0.012 250); --c-b: oklch(0.9 0.008 250); }
-#cadran[data-theme="sombre"] .carreau { filter: brightness(0.88) saturate(0.92); }
-/* une vraie vitre : un reflet en biais, comme sur les fenêtres des pièces ; le givre monte par les coins, la brume s'épaissit vers le bas */
-#cadran .carreau::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(118deg, transparent 22%, oklch(1 0 0 / 0.2) 22% 40%, transparent 40% 47%, oklch(1 0 0 / 0.1) 47% 53%, transparent 53%); }
-#cadran .carreau::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-#cadran .carreau[data-temps="givre"]::after { background: radial-gradient(circle at 8% 100%, oklch(1 0 0 / 0.9), transparent 42%), radial-gradient(circle at 94% 100%, oklch(1 0 0 / 0.7), transparent 34%); }
-#cadran .carreau[data-temps="brouillard"]::after { background: linear-gradient(180deg, transparent 35%, oklch(1 0 0 / 0.55)); }
-#cadran .rdv-point { position: absolute; z-index: 2; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: oklch(0.5 0.15 245); box-shadow: 0 0 0 1.5px oklch(1 0 0 / 0.85); }
-#cadran .vj { display: block; line-height: 1.25; white-space: nowrap; }
-#cadran .vj small { font-size: 13px; font-weight: 400; }
 /* les billets de l'agenda : un talon, deux encoches, le nom et l'heure */
-#cadran .billets { display: flex; gap: 8px; filter: drop-shadow(0 1.5px 0.5px var(--cap-pied)); }
 #cadran .billet { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: stretch; min-height: 48px; border-radius: 13px; text-align: left; background: var(--cap); box-shadow: inset 0 1px 0 var(--cap-reflet), inset 0 0 0 1px var(--cap-bord); transition: transform 0.22s var(--rebond), background-color 0.18s;
   -webkit-mask: radial-gradient(circle 5px at 40px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 5px at 40px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 5px at 40px 0, transparent 96%, #000) top / 100% 51% no-repeat, radial-gradient(circle 5px at 40px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat; }
 #cadran .billet:active { transform: translateY(2px); transition-duration: 0.06s; }
@@ -961,27 +828,12 @@
 #cadran .billet .corps { min-width: 0; flex: 1; display: grid; align-content: center; padding: 4px 6px 4px 8px; }
 #cadran .billet .corps b { font-weight: 600; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #cadran .billet .corps span { font-size: 13px; color: var(--encre); white-space: nowrap; }
-/* pleine encre : la touche est translucide, le fond du crépuscule passe dessous */
-#cadran .billet .marque { display: inline-block; margin-left: 4px; vertical-align: -2px; color: var(--chauffe-encre); }
-#cadran .billet .marque svg.ic { width: 14px; height: 14px; }
 /* la ligne de service : de petits objets qui vivent */
-#cadran .pile { position: relative; flex: none; width: 21px; height: 12px; margin-right: 3px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--ok); }
-#cadran .pile::before { content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) * var(--v) / 100); border-radius: 1.5px; background: var(--ok); transform-origin: 0 50%; animation: cd-pile 0.9s var(--sortie) both; }
-#cadran .pile::after { content: ""; position: absolute; left: 100%; top: 3.5px; width: 2.5px; height: 5px; border-radius: 0 2px 2px 0; background: var(--ok); }
 @keyframes cd-pile { from { transform: scaleX(0); } }
-#cadran .detecteur { position: relative; flex: none; width: 17px; height: 17px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--ok); }
-#cadran .detecteur::before { content: ""; position: absolute; inset: 5.5px; border-radius: 50%; background: var(--ok); animation: cd-detecteur 5s ease-in-out infinite; }
 @keyframes cd-detecteur { 0%, 84%, 100% { opacity: 0.4; transform: scale(0.8); box-shadow: 0 0 0 0 transparent; } 90% { opacity: 1; transform: scale(1.3); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ok) 30%, transparent); } }
-#cadran .ondes-wifi .w1, #cadran .ondes-wifi .w2, #cadran .ondes-wifi .w3 { animation: cd-wifi 2.8s ease-in-out infinite; }
-#cadran .ondes-wifi .w2 { animation-delay: 0.22s; }
-#cadran .ondes-wifi .w3 { animation-delay: 0.44s; }
 @keyframes cd-wifi { 0%, 55%, 100% { opacity: 1; } 25% { opacity: 0.22; } }
-#cadran .service .gel svg.ic { animation: cd-gel 30s linear infinite; }
 @keyframes cd-gel { to { transform: rotate(360deg); } }
-#cadran .phare { position: relative; display: grid; place-items: center; }
-#cadran .phare::before { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--alerte); animation: cd-phare 2.4s ease-out infinite; }
 @keyframes cd-phare { from { transform: scale(0.5); opacity: 0.9; } 70%, to { transform: scale(1.55); opacity: 0; } }
-#cadran .avis .phare svg.ic { color: var(--alerte); }
 /* le rail : la lumière glisse de la page d'où l'on vient à celle où l'on va */
 #cadran .rail-ici { position: absolute; top: 5px; left: 5px; width: 46px; height: 46px; border-radius: 50%; background: var(--encre) var(--encre-lustre); box-shadow: var(--relief-encre); transform: translateY(calc(var(--i) * 49px)); animation: cd-rail-glisse 0.5s var(--rebond) both; pointer-events: none; }
 @keyframes cd-rail-glisse { from { transform: translateY(calc(var(--de) * 49px)); } }
@@ -994,7 +846,7 @@
 #cadran .ondes-voix i:nth-child(3) { animation-delay: -1.8s; }
 #cadran .ondes-voix i:nth-child(4) { animation-delay: -2.7s; }
 @keyframes cd-onde-voix { 0% { transform: scale(0.4); opacity: 0; } 20% { opacity: 0.9; } 100% { transform: scale(1.24); opacity: 0; } }
-#cadran .en-ecoute > .coin, #cadran .en-ecoute > .rue, #cadran .en-ecoute > .service, #cadran .en-ecoute > .tete-outils { opacity: 0.14; pointer-events: none; transition: opacity 0.4s; }
+#cadran .en-ecoute > .coin, #cadran .en-ecoute > .tete-outils { opacity: 0.14; pointer-events: none; transition: opacity 0.4s; }
 #cadran .en-ecoute .anneaux { opacity: 0.45; transition: opacity 0.4s; }
 #cadran .ecoute { position: absolute; z-index: 6; left: 110px; right: 110px; bottom: 46px; width: fit-content; margin-inline: auto; display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 12px; border-radius: 44px; background: var(--surface); box-shadow: inset 0 1px 0 var(--relief), 0 3px 0 var(--ombre), 0 30px 60px -30px var(--ombre); animation: cd-ecoute 0.45s var(--sortie) both; }
 @keyframes cd-ecoute { from { transform: translateY(30px); opacity: 0; } }
@@ -1093,15 +945,12 @@
 #cadran .vide { align-items: center; }
 @media (min-width: 901px) {
   #cadran .p-chauffage { grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr); }
-  #cadran .bd { width: min(320px, 24vw); }
   #cadran .nuit-profonde .constel { position: absolute; left: 50%; top: calc(var(--u) * 208); width: calc(var(--u) * 1060); transform: translateX(-50%); }
   #cadran .nuit-profonde .cs-pied { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * 26); }
 }
 @media (min-width: 901px) and (max-height: 860px), (min-width: 901px) and (max-width: 1380px) {
   #cadran .p-chauffage { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
   #cadran .spirale { grid-template-columns: minmax(0, 1fr) 206px; gap: 10px 12px; }
-  #cadran .pilote .btn { padding: 0 10px; }
-  #cadran .pilote .maintenant { min-width: 116px; padding: 0 10px; }
   /* la touche de lecture ne doit pas pousser le pilote sur l'anneau */
   #cadran .spi-centre b { font-size: 30px; }
   #cadran .spi-centre small { font-size: 12px; }
@@ -1113,8 +962,6 @@
   #cadran .dires { order: 3; flex-basis: 100%; }
   #cadran .dires .btn { flex: 1 1 40%; justify-content: center; padding: 0 8px; }
   #cadran .ondes-voix i { border-width: 3px; }
-  #cadran .verriere, #cadran .cad .verriere { flex-wrap: nowrap; justify-content: stretch; width: 100%; }
-  #cadran .verriere button, #cadran .cad .verriere button { flex: 1 1 0; min-width: 0; padding: 4px 3px; }
   #cadran .spirale { grid-template-columns: minmax(0, 1fr); }
   #cadran .spi-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; }
   #cadran .spi-centre b { font-size: 28px; }
@@ -1128,12 +975,11 @@
 }
 @keyframes cd-ecoute-bas { from { transform: translateY(30px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  #cadran .pile::before, #cadran .detecteur::before, #cadran .ondes-wifi path, #cadran .service .gel svg.ic, #cadran .phare::before, #cadran .rail-ici, #cadran .ondes-voix i, #cadran .micro i, #cadran .cs-astre.on path, #cadran .lk-tirets, #cadran .lk-fiche, #cadran .trace .spi-t { animation: none !important; }
+  #cadran .rail-ici, #cadran .ondes-voix i, #cadran .micro i, #cadran .cs-astre.on path, #cadran .lk-tirets, #cadran .lk-fiche, #cadran .trace .spi-t { animation: none !important; }
   #cadran .ondes-voix i { opacity: 0.5; transform: scale(0.75); }
   #cadran .ondes-voix i:nth-child(2) { transform: scale(0.95); }
   #cadran .ondes-voix i:nth-child(3) { transform: scale(1.12); }
   #cadran .ondes-voix i:nth-child(4) { display: none; }
-  #cadran .phare::before { opacity: 0; }
 }
 /* =====================================================================
    Les incrustations
@@ -1254,17 +1100,14 @@
   /* la feuille a la hauteur de ce qu'elle a à dire, posée au milieu du bord gauche */
   #cadran .feuille.inc { width: var(--inc-l); top: 50%; bottom: auto; translate: 0 -50%; max-height: calc(100% - 28px); }
   #cadran .feuille.inc .inc-plus { margin-top: 0; }
-  #cadran .avec-inc { --cx: calc((100vw + var(--inc-l) + 14px - 92px) / 2); --cw: min(calc(var(--u) * 1010), calc(100vw - var(--inc-l) - 14px - 92px - 34px)); --ct: calc(var(--u) * 86 + var(--cw) * 0.07); }
-  #cadran .avec-inc .hd, #cadran .avec-inc .bd, #cadran .avec-inc .rue, #cadran .avec-inc .service, #cadran .avec-inc .verriere, #cadran .avec-inc .legende-c { display: none; }
+  #cadran .avec-inc { --cx: calc((100vw + var(--inc-l) + 14px) / 2); --cw: min(calc(var(--u) * 1010), calc(100vw - var(--inc-l) - 14px - 34px)); --ct: calc(var(--u) * 86 + var(--cw) * 0.07); }
+  #cadran .avec-inc .rue { display: none; }
   #cadran .avec-inc .heure-geante { left: var(--cx); top: calc(var(--u) * 50); font-size: calc(var(--cw) * 0.13); }
   #cadran .avec-inc .cadran { left: var(--cx); top: var(--ct); width: var(--cw); }
   #cadran .avec-inc .hg { left: var(--cx); top: calc(var(--ct) + var(--cw) * 0.5254 + var(--u) * 8); width: min(var(--cw), 560px); transform: translateX(-50%); text-align: center; }
-  #cadran .avec-inc .hg .tete-date { justify-content: center; }
+  #cadran .avec-inc .hg { align-items: center; }
   #cadran .avec-inc .hg .sous { margin-inline: auto; }
-  #cadran .avec-inc .bg { left: var(--cx); bottom: calc(var(--u) * 40); transform: translateX(-50%); }
-  #cadran .avec-inc .heure-geante, #cadran .avec-inc .cadran, #cadran .avec-inc .hg, #cadran .avec-inc .bg { animation: cd-pousse 0.6s var(--sortie) both; }
-  #cadran #cd-app.inc-posee .avec-inc :is(.heure-geante, .cadran, .hg, .bg) { animation: none; }
-  #cadran .en-scene .hd, #cadran .en-scene .bg, #cadran .en-scene .bd, #cadran .en-scene .rue, #cadran .en-scene .service { display: none; }
+  #cadran .avec-inc .heure-geante, #cadran .avec-inc .cadran, #cadran .avec-inc .hg { animation: cd-pousse 0.6s var(--sortie) both; }
   #cadran .en-scene .cadran { top: calc(var(--u) * 128); }
   #cadran .en-scene .hg { top: 30px; width: min(400px, 28vw); }
   #cadran .en-scene .phrase { font-size: 34px; }
@@ -1273,10 +1116,10 @@
 @keyframes cd-pousse { from { translate: calc(var(--inc-l) * -0.5) 0; } }
 @media (max-width: 900px) {
   /* téléphone : la feuille monte du bas, le cadran reste visible au-dessus */
-  #cadran .feuille.inc { max-height: 57%; gap: 18px; padding-bottom: 104px; }
-  /* la barre du bas reste devant : on voit où l'on est */
+  #cadran .feuille.inc { max-height: 57%; gap: 18px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+
   #cadran .avec-inc { padding-bottom: 60vh; }
-  #cadran .avec-inc .hg, #cadran .avec-inc .hd, #cadran .avec-inc .bd, #cadran .avec-inc .bg, #cadran .avec-inc .rue, #cadran .avec-inc .service { display: none; }
+  #cadran .avec-inc .hg { display: none; }
   #cadran .avec-inc .heure-geante { font-size: 76px; }
   #cadran .tourne-disque { grid-template-columns: 150px minmax(0, 1fr); gap: 16px; }
   #cadran .td-socle { width: 150px; border-radius: 26px; }
@@ -1284,7 +1127,6 @@
   #cadran .td-avance { inset: 8px; }
   #cadran .td-mots b { font-size: 22px; }
   #cadran .en-scene { min-height: calc(100vh - var(--maq-h)); padding-bottom: 28px; }
-  #cadran .en-scene .hd, #cadran .en-scene .bg, #cadran .en-scene .bd, #cadran .en-scene .rue, #cadran .en-scene .service { display: none; }
   #cadran .en-scene .cadran { margin-top: 26px; }
   #cadran .judas-cadre { width: 50%; transform: translate(-50%, -54%); gap: 10px; }
   #cadran .scene-touches { order: 3; flex-direction: column; margin-top: auto; }
@@ -1299,9 +1141,6 @@
 }
 
 /* Ce que le hub ajoute à la maquette. */
-/* Une ligne de service qui demande un regard (porte ouverte, pile faible…). */
-#cadran .service-ok span.alerte { color: var(--encre); font-weight: 600; }
-#cadran .service-ok span.alerte svg.ic { color: var(--alerte); }
 /* La maison dessinée, tant que le dessin de la maison n'a pas d'image. */
 /* les calques vivants du dessin (fenêtre éclairée, volet, saison), posés exactement sur la maison */
 #cadran .maison img.calque { z-index: 2; transition: opacity 0.6s ease, clip-path 1.2s ease; }
@@ -1447,7 +1286,6 @@
 /* les braises de l'éco : la même prise, sans la chaleur */
 #cadran .spi-prise.f-eco .braise { fill: var(--eco); }
 #cadran .spi-prise.f-eco .spi-h { fill: var(--encre-2); }
-#cadran .mot-h[data-c] { user-select: none; -webkit-user-select: none; }
 /* la braise tenue au clavier se dit par son anneau, pas par le cadre du focus (qui encadrerait tout le dessin) */
 #cadran .spi-prise:focus-visible { outline: none; }
 @media (max-width: 900px) {
@@ -1468,15 +1306,12 @@
 /* Météo, Tempo, annonce, Assist, qui est là, machines, eau chaude, sécurité : le gabarit des feuilles,
    un objet dessiné par sujet. Les entrées sont des éléments de l'accueil qui disaient déjà la chose. */
 /* les entrées : la ligne de service, l'état du chauffage, le schéma, qui est là, Tempo, l'annonce */
-#cadran .service-ok button.touche-service, #cadran button.touche-chauffe { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; margin: 0 -8px; border-radius: 999px; font-size: inherit; color: inherit; transition: background-color 0.18s; }
-#cadran .service-ok button.touche-service::after, #cadran button.touche-chauffe::after, #cadran .tempo-entree::after { content: ""; position: absolute; inset: -7px -2px; }
-#cadran .service-ok button.touche-service.alerte { color: var(--encre); font-weight: 600; }
-#cadran button.touche-chauffe { font-weight: inherit; }
+#cadran .tempo-entree::after { content: ""; position: absolute; inset: -7px -2px; }
 #cadran .inc .feuille-tete > .btn-rond { flex-shrink: 0; }
 #cadran .inc .btn:disabled { opacity: 1; color: var(--encre-2); } /* « Annoncer » sans texte : en attente, mais lisible */ /* une phrase d'état longue ne serre pas « Fermer » */
 #cadran button.touche-eau { text-align: left; border-radius: 16px; padding: 4px 8px; margin: -4px -8px; transition: background-color 0.18s; }
 @media (hover: hover) {
-  #cadran .service-ok button.touche-service:hover, #cadran button.touche-chauffe:hover, #cadran button.touche-eau:hover, #cadran .presence-entree:hover, #cadran .tempo-entree:hover { background-color: var(--puits); }
+  #cadran button.touche-eau:hover, #cadran .presence-entree:hover, #cadran .tempo-entree:hover { background-color: var(--puits); }
 }
 #cadran .presence-entree { display: inline-flex; align-items: center; min-height: 44px; margin: 8px 0 0 -6px; padding: 0 14px 0 6px; border-radius: 999px; font-size: 15px; color: var(--encre-2); transition: background-color 0.18s; }
 #cadran .presence-entree .pr-pastille + .pr-pastille { margin-left: -7px; }
@@ -1669,7 +1504,6 @@
 #cadran .se-journal time { color: var(--encre-2); }
 
 @media (max-width: 900px) {
-  #cadran .service-ok button.touche-service { height: 34px; }
   #cadran .mt-maintenant, #cadran .ma-objet, #cadran .ea-objet { grid-template-columns: 124px minmax(0, 1fr); gap: 16px; }
   #cadran .girouette, #cadran .hublot { width: 124px; }
   #cadran .ballon-grand { width: 80px; }
@@ -1699,7 +1533,6 @@
 #cadran span.cs-reveil { min-height: 0; padding: 0; text-decoration: none; opacity: 0.62; }
 /* la nuit profonde : presque rien n'éclaire ; les étoiles du ciel pâlissent, l'heure et les mots aussi */
 #cadran[data-veille="nuit"] .etoiles { opacity: calc(var(--nuit, 0) * 0.42); }
-#cadran[data-veille="nuit"] .filante { display: none; }
 #cadran .nuit-profonde .heure-geante { opacity: 0.5; }
 #cadran .nuit-profonde .hg { opacity: 0.72; }
 #cadran .nuit-profonde .cs-pied { opacity: 0.8; }
@@ -1727,7 +1560,7 @@
 /* elle réfléchit : les ondes ralentissent et s'amincissent */
 #cadran .en-ecoute[data-ecoute="reflechit"] .ondes-voix i { animation-duration: 6s; border-width: 3px; }
 /* le retour au calme : l'accueil revient en fondu */
-#cadran .cd-calme > .coin, #cadran .cd-calme > .rue, #cadran .cd-calme > .service, #cadran .cd-calme > .tete-outils { animation: cd-calme 0.5s ease var(--cd-calme-t, 0s) both; }
+#cadran .cd-calme > .coin, #cadran .cd-calme > :is(.cote, .reponses, .plan-titre), #cadran .cd-calme > .tete-outils { animation: cd-calme 0.5s ease var(--cd-calme-t, 0s) both; }
 @keyframes cd-calme { from { opacity: 0.14; } }
 @media (max-width: 900px) {
   #cadran .veille-pied { position: static; margin-top: auto; padding-top: 18px; }
@@ -1736,7 +1569,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #cadran .en-veille { transition: none; }
-  #cadran .cd-calme > .coin, #cadran .cd-calme > .rue, #cadran .cd-calme > .service, #cadran .cd-calme > .tete-outils { animation: none; }
+  #cadran .cd-calme > .coin, #cadran .cd-calme > :is(.cote, .reponses, .plan-titre), #cadran .cd-calme > .tete-outils { animation: none; }
 }
 /* =====================================================================
    Les fenêtres et le tableau complet, à la couleur de Cadran
@@ -1909,4 +1742,143 @@
 }
 @media (prefers-reduced-motion: reduce) {
   :root[data-accueil="cadran"] dialog :is(.climat-onglet, .climat-choix) { transition: none; }
+}
+
+/* =====================================================================
+   L'accueil : la maison au centre sur un simple trait, l'intérieur de chaque étage à côté, trois réponses en bas.
+   L'anneau complet (heures, chauffage, rendez-vous) ne vient que lorsqu'il sert (.detaille). */
+#cadran .fil { fill: none; stroke: var(--encre); stroke-opacity: 0.2; stroke-width: 3; }
+#cadran .anneaux .detail, #cadran .ciel-anneau { opacity: 0; transition: opacity 0.3s; }
+#cadran .detaille .anneaux .detail, #cadran .detaille .ciel-anneau { opacity: 1; }
+#cadran .detaille .fil { stroke-opacity: 0; }
+#cadran .poignee, #cadran .fil { transition: opacity 0.3s; }
+#cadran .interieur .assise, #cadran .interieur .ombre, #cadran .interieur .poignee { opacity: 0; pointer-events: none; }
+/* la date, le temps dehors, ce qui demande un regard */
+#cadran .hg { display: flex; flex-direction: column; align-items: flex-start; }
+#cadran .hg-date { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; font-size: 16px; color: var(--encre-2); }
+#cadran .hg-date .tete-date { font-size: inherit; }
+#cadran .hg-dehors { position: relative; font-size: inherit; color: inherit; }
+#cadran .hg-dehors::before { content: "·"; margin-right: 8px; }
+#cadran .hg.parle .hg-dehors { display: none; }
+#cadran button.hg-dehors::after { content: ""; position: absolute; inset: -12px -10px; }
+#cadran .hg:not(.parle) > :is(.phrase, .sous) { display: none; }
+#cadran .hg .maintenant { margin-top: 12px; }
+#cadran .hg .maintenant[hidden] { display: none; }
+#cadran .alertes { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 12px; }
+#cadran .alerte-mot { padding: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--encre); text-align: left; }
+#cadran .alerte-mot svg.ic { width: 20px; height: 20px; color: var(--alerte); flex: none; }
+/* les trois touches du haut : des signes, pas des boutons en relief */
+#cadran .cad > .tete-outils { display: flex; position: absolute; z-index: 6; right: 24px; top: 22px; gap: 4px; }
+#cadran .cad > .tete-outils .btn { width: 48px; height: 48px; min-height: 48px; padding: 0; background: none; box-shadow: none; color: var(--encre-2); }
+#cadran .cad > .tete-outils .btn svg.ic { width: 25px; height: 25px; }
+#cadran .cad > .tete-outils .compte b { top: 3px; right: 2px; }
+/* un plan : les mêmes images superposées que la maison */
+#cadran .plan3d { position: absolute; left: 50%; top: 50%; aspect-ratio: 3 / 2; pointer-events: none; transform: translate(-50%, -50%); }
+#cadran .plan3d img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.01s 0.5s; }
+#cadran .plan3d img.vue { opacity: 1; z-index: 1; transition: opacity 0.5s; }
+#cadran .plan3d img.calque { z-index: 2; transition: opacity 0.45s ease; }
+#cadran .cadran > .plan3d, #cadran .t-plan { left: 50%; top: 50%; width: var(--plan); aspect-ratio: 3 / 2; transform: translate(-50%, -50%); }
+#cadran .a-toucher .t-plan button { border-radius: 24px; -webkit-touch-callout: none; touch-action: manipulation; }
+#cadran .a-toucher .t-plan button:active { background: color-mix(in oklab, var(--encre) 8%, transparent); }
+#cadran .plan-titre { position: absolute; z-index: 6; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+#cadran .plan-titre button { position: relative; min-height: 44px; padding: 0 12px; font-size: 17px; color: var(--encre-2); }
+#cadran .plan-titre b, #cadran .cote-nom b { margin-left: 8px; font: 600 22px/1 var(--titre); color: var(--encre); }
+#cadran .plan-titre p { font-size: 14px; color: var(--encre-2); }
+/* les petites places, de chaque côté */
+#cadran .cote { position: absolute; z-index: 4; padding: 0; text-align: center; border-radius: 28px; }
+#cadran .cote-scene { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; }
+#cadran .cote-scene > .plan3d { width: 126%; top: 42%; }
+#cadran .cote-scene > .maison { width: 104%; top: 46%; }
+#cadran .cote-nom { display: block; position: relative; margin-top: 8px; font-size: 15px; color: var(--encre-2); white-space: nowrap; }
+#cadran .cote-nom b { font-size: 20px; }
+/* les réponses du bas */
+#cadran .reponses { position: absolute; z-index: 5; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(var(--nb), minmax(0, 1fr)); }
+#cadran .reponses button { min-width: 0; min-height: 64px; padding: 6px; text-align: center; border-radius: 18px; }
+#cadran .reponses b { display: block; font: 600 28px/1.1 var(--titre); font-variant-numeric: tabular-nums; color: var(--encre); white-space: nowrap; }
+#cadran .reponses span { display: block; margin-top: 4px; font-size: 15px; color: var(--encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ce qui s'ouvre : les pièces, les volets, le menu */
+#cadran .feuille .rue { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 6px; }
+#cadran .feuille .rue .fenetre { max-width: none; }
+#cadran .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#cadran .deux .btn.grande { padding: 0 10px; justify-content: center; white-space: nowrap; }
+#cadran .feuille.inc > .btn.grande { justify-content: center; }
+#cadran .rangs { display: grid; list-style: none; margin: 0; padding: 0; }
+#cadran .rangs li { display: flex; align-items: center; gap: 8px; min-height: 60px; border-top: 1.5px solid var(--trait); }
+#cadran .rangs li:first-child { border-top: 0; }
+#cadran .rang-mots { flex: 1; min-width: 0; min-height: 52px; text-align: left; }
+#cadran .rang-mots b { display: block; font-size: 16px; }
+#cadran .rang-mots span { font-size: 14px; color: var(--encre-2); }
+#cadran .menu-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#cadran .menu-grille button { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 64px; padding: 10px 14px; text-align: left; border-radius: 18px; background: var(--puits); }
+#cadran .menu-grille svg.ic { grid-row: 1 / span 2; width: 24px; height: 24px; color: var(--encre-2); }
+#cadran .menu-grille b { font-size: 16px; }
+#cadran .menu-grille b:last-child { grid-row: 1 / span 2; }
+#cadran .menu-grille span { grid-column: 2; font-size: 14px; color: var(--encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cadran .menu-plus { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+@media (hover: hover) {
+  #cadran .menu-grille button:hover, #cadran .reponses button:hover, #cadran .rang-mots:hover { background-color: color-mix(in oklab, var(--encre) 7%, transparent); }
+  #cadran .cote:hover .cote-nom, #cadran .plan-titre button:hover, #cadran button.hg-dehors:hover { color: var(--encre); }
+}
+@media (min-width: 901px) {
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .heure-geante { left: 36px; top: 34px; transform: none; font-size: 68px; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .hg { left: 36px; top: 98px; width: min(320px, 30vw); }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .cadran { --plan: 98%; top: calc(var(--u) * 66); width: calc(var(--u) * 1040); }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .cadran > .maison, #cadran .cad:not(.en-veille, .avec-inc, .en-scene) .t-pieces:not(.t-plan) { width: 70%; }
+  #cadran .cote { width: calc(var(--u) * 340); bottom: calc(var(--u) * 40); }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .hg.parle { width: 236px; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .hg.parle .phrase { font-size: 22px; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .hg.parle .sous { max-width: 19ch; }
+  #cadran .cote-g { left: 28px; }
+  #cadran .cote-d { right: 28px; }
+  #cadran .plan-titre { bottom: calc(var(--u) * 142); }
+  #cadran .reponses { width: min(520px, 42vw); bottom: calc(var(--u) * 40); }
+}
+@media (max-width: 900px) {
+  /* un seul écran, sans défiler : la maison, les étages dessous, les réponses en bas */
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) { height: calc(100dvh - var(--maq-h)); min-height: 560px; padding: 0; overflow: hidden; display: block; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .heure-geante { position: absolute; left: 20px; top: 24px; margin: 0; font-size: 60px; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .hg { position: absolute; z-index: 6; left: 20px; right: 20px; top: 84px; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .cadran { --plan: 100%; --l: min(116vw, 62dvh); position: absolute; left: 50%; top: 17dvh; width: var(--l); margin: 0; transform: translateX(-50%); }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .cadran > .maison, #cadran .cad:not(.en-veille, .avec-inc, .en-scene) .t-pieces:not(.t-plan) { width: 74%; }
+  /* un message ou une alerte : la maison descend d'un cran ; devant un plan, ils attendent le retour à la maison */
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene):has(> .hg.parle, > .hg > .alertes):not(:has(> .plan-titre)) > .cadran { top: 29dvh; }
+  #cadran .cad:has(> .plan-titre) > .hg > :is(.phrase, .sous, .alertes) { display: none; }
+  #cadran .alertes { gap: 0; margin-top: 6px; }
+  #cadran .cad > .tete-outils { right: 8px; top: 14px; gap: 0; }
+  #cadran .cad > .cote { position: absolute; width: min(46vw, 30dvh); bottom: calc(8dvh + 62px + env(safe-area-inset-bottom)); }
+  #cadran .cote-g { left: 3vw; }
+  #cadran .cote-d { right: 3vw; }
+  #cadran .cote-nom { font-size: 14px; }
+  #cadran .cote-nom b { font-size: 17px; margin-left: 5px; }
+  #cadran .cad > .plan-titre { position: absolute; top: calc(17dvh + min(116vw, 62dvh) * 0.55); }
+  #cadran .plan-titre p { font-size: 13px; }
+  #cadran .cad > .reponses { position: absolute; width: 94vw; bottom: calc(18px + env(safe-area-inset-bottom)); }
+  #cadran .reponses b { font-size: 24px; }
+  #cadran .reponses span { font-size: 13px; }
+}
+@media (max-width: 900px) and (max-height: 720px) {
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .cadran { --plan: 82%; }
+  #cadran .cad > .plan-titre { top: calc(17dvh + min(116vw, 62dvh) * 0.5); }
+  #cadran .plan-titre p { display: none; }
+}
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  /* téléphone couché : la maison à gauche, les étages et les réponses à droite */
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) { min-height: 0; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .heure-geante { font-size: 44px; top: 18px; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .hg { top: 62px; right: auto; width: 32vw; }
+  #cadran .cad:not(.en-veille, .avec-inc, .en-scene) > .cadran { --plan: 82%; --l: min(56vw, 118dvh); left: 32vw; top: 21dvh !important; }
+  #cadran .cad > .cote { width: 20vw; bottom: 104px; }
+  #cadran .cote-g { left: 57vw; }
+  #cadran .cote-d { right: 2vw; }
+  #cadran .cad > .plan-titre { left: 32vw; top: auto; bottom: 6px; }
+  #cadran .cad > .reponses { left: 77vw; width: 43vw; bottom: 12px; }
+}
+/* la veille et ce qui s'ouvre : la maison seule */
+#cadran .cad.en-veille > :is(.cote, .reponses, .plan-titre, .tete-outils), #cadran .avec-inc > :is(.reponses, .plan-titre) { display: none; }
+#cadran .en-veille .hg > :is(.phrase, .sous) { display: block; }
+@media (max-width: 900px) { #cadran .en-veille > .veille-pied { order: 9; } }
+#cadran .en-veille :is(.alertes, .hg-dehors) { display: none; }
+#cadran .en-ecoute > :is(.cote, .reponses, .plan-titre) { opacity: 0.14; pointer-events: none; transition: opacity 0.4s; }
+@media (prefers-reduced-motion: reduce) {
+  #cadran .plan3d img, #cadran .plan3d img.vue, #cadran .plan3d img.calque, #cadran .anneaux .detail, #cadran .ciel-anneau { transition: none; }
 }
