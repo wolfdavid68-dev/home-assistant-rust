@@ -33,7 +33,7 @@ pub(super) fn local_time(at: std::time::SystemTime) -> String {
     jiff::Timestamp::try_from(at).map_or_else(
         |_| "date invalide".to_owned(),
         |at| {
-            at.to_zoned(jiff::tz::TimeZone::system())
+            at.to_zoned_datetime(jiff::tz::TimeZone::system())
                 .strftime("%d/%m/%Y %H:%M:%S")
                 .to_string()
         },

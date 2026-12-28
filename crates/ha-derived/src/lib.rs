@@ -650,5 +650,5 @@ fn statistic_name(kind: Statistic) -> &'static str {
 }
 
 fn local_now() -> DateTime {
-    jiff::Zoned::now().datetime()
+    jiff::ZonedDateTime::now().datetime()
 }

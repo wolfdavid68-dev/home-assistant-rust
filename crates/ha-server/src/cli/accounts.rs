@@ -297,7 +297,7 @@ fn print_parcels(parcels: &[ha_colis::amazon::Parcel]) {
         let name = ha_colis::amazon::short_name(&parcel.article);
         let when = parcel
             .at
-            .to_zoned(jiff::tz::TimeZone::system())
+            .to_zoned_datetime(jiff::tz::TimeZone::system())
             .strftime("%d/%m %H:%M");
         println!("  {when}  {}", parcel.step.sentence(&name));
     }

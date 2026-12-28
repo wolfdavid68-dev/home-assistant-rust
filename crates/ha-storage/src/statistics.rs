@@ -317,12 +317,12 @@ fn period_start(start: i64, period: Period, zone: &TimeZone) -> Result<i64, Stor
     let invalid = |_| StorageError::Timestamp("date hors limites");
     let local = Timestamp::from_microsecond(start)
         .map_err(invalid)?
-        .to_zoned(zone.clone());
+        .to_zoned_datetime(zone.clone());
     let day = match period {
         Period::Month => local.date().first_of_month(),
         _ => local.date(),
     };
-    let begin = day.to_zoned(zone.clone()).map_err(invalid)?;
+    let begin = day.to_zoned_datetime(zone.clone()).map_err(invalid)?;
     Ok(begin.timestamp().as_microsecond())
 }
 

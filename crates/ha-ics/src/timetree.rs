@@ -429,7 +429,7 @@ fn moment(ms: i64, zone: &TimeZone) -> Option<jiff::civil::DateTime> {
     Some(
         Timestamp::from_millisecond(ms)
             .ok()?
-            .to_zoned(zone.clone())
+            .to_zoned_datetime(zone.clone())
             .datetime(),
     )
 }

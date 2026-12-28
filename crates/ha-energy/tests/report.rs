@@ -107,7 +107,7 @@ async fn days_months_and_costs() {
     let now = "2026-10-15T12:00:00Z"
         .parse::<Timestamp>()
         .unwrap()
-        .to_zoned(TimeZone::UTC);
+        .to_zoned_datetime(TimeZone::UTC);
 
     // Sans fichier : les index du Linky (pas le total, qui compterait double).
     let automatic = report(&store, &core.states, &parse("").unwrap(), 30, &now)

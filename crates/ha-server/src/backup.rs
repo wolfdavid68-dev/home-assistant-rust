@@ -68,7 +68,9 @@ fn parse_time(value: &str) -> Option<Time> {
 
 /// Horodatage du nom de fichier : `2026-10-15_033000` (heure locale).
 fn stamp() -> String {
-    jiff::Zoned::now().strftime("%Y-%m-%d_%H%M%S").to_string()
+    jiff::ZonedDateTime::now()
+        .strftime("%Y-%m-%d_%H%M%S")
+        .to_string()
 }
 
 /// La tâche des sauvegardes automatiques.
@@ -124,7 +126,7 @@ fn newest_time(dir: &Path) -> Option<SystemTime> {
 
 /// Temps jusqu'à la prochaine heure `at` (heure locale, changement d'heure compris).
 fn until(at: Time) -> Duration {
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     let today = now.date().to_datetime(at);
     let next = if today > now.datetime() {
         today
@@ -133,7 +135,7 @@ fn until(at: Time) -> Duration {
             .checked_add(jiff::Span::new().days(1))
             .unwrap_or(today)
     };
-    next.to_zoned(now.time_zone().clone())
+    next.to_zoned_datetime(now.time_zone().clone())
         .ok()
         .and_then(|next| now.duration_until(&next).try_into().ok())
         .unwrap_or(Duration::from_hours(24))

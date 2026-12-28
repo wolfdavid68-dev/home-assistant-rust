@@ -247,7 +247,7 @@ fn local_time(time: SystemTime, pattern: &str) -> String {
     jiff::Timestamp::try_from(time).map_or_else(
         |_| "?".to_owned(),
         |t| {
-            t.to_zoned(jiff::tz::TimeZone::system())
+            t.to_zoned_datetime(jiff::tz::TimeZone::system())
                 .strftime(pattern)
                 .to_string()
         },
@@ -282,7 +282,7 @@ pub async fn morning_summary(state: Arc<ApiState>, at: jiff::civil::Time) {
 /// Temps jusqu'à la prochaine heure `at` (heure locale, changement d'heure
 /// compris).
 fn until(at: jiff::civil::Time) -> Duration {
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     let today = now.date().to_datetime(at);
     let next = if today > now.datetime() {
         today
@@ -291,7 +291,7 @@ fn until(at: jiff::civil::Time) -> Duration {
             .checked_add(jiff::Span::new().days(1))
             .unwrap_or(today)
     };
-    next.to_zoned(now.time_zone().clone())
+    next.to_zoned_datetime(now.time_zone().clone())
         .ok()
         .and_then(|next| now.duration_until(&next).try_into().ok())
         .unwrap_or(Duration::from_hours(24))
@@ -300,7 +300,7 @@ fn until(at: jiff::civil::Time) -> Duration {
 /// Ce que le cerveau lit pour le résumé : la météo, l'agenda du jour, les
 /// colis et l'énergie d'hier.
 async fn morning_context(state: &ApiState) -> String {
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     let energy =
         match ha_energy::report(&state.store, &state.core.states, &state.energy, 2, &now).await {
             Ok(report) => report

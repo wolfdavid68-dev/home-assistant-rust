@@ -351,7 +351,7 @@ fn guard_path() -> std::path::PathBuf {
 
 /// La minute de la journée, en heure locale, pour les heures calmes.
 fn local_minute() -> u16 {
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     u16::try_from(i32::from(now.hour()) * 60 + i32::from(now.minute())).unwrap_or(0)
 }
 

@@ -39,7 +39,7 @@ pub fn paris() -> TimeZone {
 pub fn local(text: &str) -> Timestamp {
     jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M", text)
         .unwrap()
-        .to_zoned(paris())
+        .to_zoned_datetime(paris())
         .unwrap()
         .timestamp()
 }
@@ -292,7 +292,9 @@ pub fn orders_of(orders: &Mutex<Vec<Order>>, entity: &str) -> Vec<(String, Strin
         .filter(|o| o.entity == entity)
         .map(|o| {
             (
-                o.at.to_zoned(paris()).strftime("%d %H:%M:%S").to_string(),
+                o.at.to_zoned_datetime(paris())
+                    .strftime("%d %H:%M:%S")
+                    .to_string(),
                 o.service.clone(),
                 o.data.clone(),
             )

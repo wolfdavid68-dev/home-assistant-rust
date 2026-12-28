@@ -506,7 +506,9 @@ async fn run(
                     }
                 }
             }
-            let now = jiff::Zoned::now().with_time_zone(local.clone()).datetime();
+            let now = jiff::ZonedDateTime::now()
+                .with_time_zone(local.clone())
+                .datetime();
             let (state, attributes) = calendar_state(
                 &slot.calendar,
                 slot.events.as_deref(),

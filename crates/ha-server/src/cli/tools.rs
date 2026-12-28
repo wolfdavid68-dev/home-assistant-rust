@@ -28,7 +28,10 @@ pub async fn test_vigilance(
     let department = config.department().as_str();
     let map = ha_weather::vigilance::fetch_once(config).await?;
     let zone = jiff::tz::TimeZone::system();
-    let local = |time: jiff::Timestamp| time.to_zoned(zone.clone()).strftime("%d/%m à %H:%M");
+    let local = |time: jiff::Timestamp| {
+        time.to_zoned_datetime(zone.clone())
+            .strftime("%d/%m à %H:%M")
+    };
     println!("Clé acceptée. Carte publiée le {}.", local(map.updated));
     let now = jiff::Timestamp::now();
     let Some(today) = map.at(now) else {

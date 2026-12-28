@@ -125,7 +125,7 @@ async fn a_shopping_list() {
 #[tokio::test]
 async fn the_household_calendar() {
     let (core, agenda, store) = setup().await;
-    let tomorrow = jiff::Zoned::now().date().tomorrow().unwrap();
+    let tomorrow = jiff::ZonedDateTime::now().date().tomorrow().unwrap();
     let calendar = call(
         &core,
         "calendar",
@@ -146,7 +146,7 @@ async fn the_household_calendar() {
     assert_eq!(events[0]["start"], format!("{tomorrow}T18:30:00"));
 
     // Un rendez-vous en cours : l'agenda passe à « on ».
-    let now = jiff::Zoned::now().datetime();
+    let now = jiff::ZonedDateTime::now().datetime();
     let calendar = call(
         &core,
         "calendar",

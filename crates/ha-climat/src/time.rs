@@ -215,7 +215,7 @@ mod tests {
         // 29 mars 2026 : 2 h → 3 h.
         let wall = jiff::civil::date(2026, 3, 29).at(2, 30, 0, 0);
         let instant = local_instant(&paris(), wall).unwrap();
-        let local = instant.to_zoned(paris());
+        let local = instant.to_zoned_datetime(paris());
         assert_eq!((local.hour(), local.minute()), (3, 0));
     }
 

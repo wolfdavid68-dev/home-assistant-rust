@@ -1371,7 +1371,7 @@ impl Extension for Preheat {
                     attributes.insert(
                         "weekday".into(),
                         json!(weekday_key(
-                            next.target_when.to_zoned(ctx.tz.clone()).weekday()
+                            next.target_when.to_zoned_datetime(ctx.tz.clone()).weekday()
                         )),
                     );
                 }

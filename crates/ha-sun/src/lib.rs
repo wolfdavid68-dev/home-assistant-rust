@@ -151,7 +151,7 @@ fn julian_from_timestamp(timestamp: Timestamp) -> f64 {
 
 /// Jour julien (à midi UTC) d'une date.
 fn julian_noon(date: Date) -> Option<f64> {
-    let midnight = date.to_zoned(TimeZone::UTC).ok()?.timestamp();
+    let midnight = date.to_zoned_datetime(TimeZone::UTC).ok()?.timestamp();
     Some(julian_from_timestamp(midnight) + 0.5)
 }
 
@@ -227,7 +227,7 @@ pub fn sun_times(date: Date, location: Location) -> Option<SunTimes> {
 /// est) du soleil à l'instant `at`, en degrés.
 #[must_use]
 pub fn position(at: Timestamp, location: Location) -> Option<(f64, f64)> {
-    let date = at.to_zoned(TimeZone::UTC).date();
+    let date = at.to_zoned_datetime(TimeZone::UTC).date();
     let day = solar_day(date, location)?;
     let hour_angle = (julian_from_timestamp(at) - day.transit) * 360.0;
     let (lat, dec) = (location.latitude, day.declination);
@@ -286,7 +286,7 @@ pub fn season(date: Date, location: Location) -> Option<Season> {
 /// L'état de `sensor.saison` à l'instant `now`.
 #[must_use]
 pub fn season_state(now: Timestamp, location: Location) -> Option<(&'static str, Attributes)> {
-    let season = season(now.to_zoned(TimeZone::UTC).date(), location)?;
+    let season = season(now.to_zoned_datetime(TimeZone::UTC).date(), location)?;
     let mut attributes = Attributes::new();
     attributes.insert("friendly_name".into(), json!("Saison"));
     Some((season.name(), attributes))
@@ -296,7 +296,11 @@ pub fn season_state(now: Timestamp, location: Location) -> Option<(&'static str,
 /// au-delà, c'est la nuit ou le jour polaire).
 #[must_use]
 pub fn next_event(event: SunEvent, after: Timestamp, location: Location) -> Option<Timestamp> {
-    let mut date = after.to_zoned(TimeZone::UTC).date().yesterday().ok()?;
+    let mut date = after
+        .to_zoned_datetime(TimeZone::UTC)
+        .date()
+        .yesterday()
+        .ok()?;
     for _ in 0..370 {
         if let Some(time) = sun_times(date, location).and_then(|t| event.time_in(&t))
             && time > after
@@ -401,7 +405,7 @@ mod tests {
         let expected: jiff::civil::Time = expected.parse().unwrap();
         let expected = day
             .to_datetime(expected)
-            .to_zoned(TimeZone::UTC)
+            .to_zoned_datetime(TimeZone::UTC)
             .unwrap()
             .timestamp();
         let gap = actual.duration_since(expected).as_secs().abs();
