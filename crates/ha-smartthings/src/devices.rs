@@ -1117,7 +1117,7 @@ fn appliance_attributes(
     attributes.insert(
         "fin_heure".into(),
         json!(
-            end.to_zoned(jiff::tz::TimeZone::system())
+            end.to_zoned_datetime(jiff::tz::TimeZone::system())
                 .strftime("%H:%M")
                 .to_string()
         ),

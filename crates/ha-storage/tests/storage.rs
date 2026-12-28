@@ -671,8 +671,8 @@ async fn statistics_are_compiled_per_hour_and_grouped_per_local_day() {
     history_at(&store, "sensor.compteur", at("2026-10-14T22:10:00Z"), "0.5").await;
     history_at(&store, "sensor.mode", at("2026-10-14T21:10:00Z"), "12").await;
 
-    let oldest = SystemTime::from(at("2026-10-14T21:00:00Z"));
-    let now = SystemTime::from(at("2026-10-14T23:00:05Z"));
+    let oldest = SystemTime::try_from(at("2026-10-14T21:00:00Z")).unwrap();
+    let now = SystemTime::try_from(at("2026-10-14T23:00:05Z")).unwrap();
     assert_eq!(store.catch_up_statistics(oldest, now).await.unwrap(), 2);
     // Une deuxième fois : rien à refaire.
     assert_eq!(store.catch_up_statistics(oldest, now).await.unwrap(), 0);

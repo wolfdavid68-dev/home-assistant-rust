@@ -325,7 +325,7 @@ fn set_with(core: &Core, entity_id: Option<EntityId>, state: &str, attributes: A
 
 /// L'heure locale, selon le fuseau horaire de la machine.
 fn local_now() -> DateTime {
-    jiff::Zoned::now().datetime()
+    jiff::ZonedDateTime::now().datetime()
 }
 
 /// Concept Rust : une structure qui regroupe l'état « vivant » du moteur,

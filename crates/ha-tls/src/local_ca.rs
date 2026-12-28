@@ -260,7 +260,7 @@ impl LocalCa {
 /// Valable de hier (une horloge un peu en retard ne gêne pas) à `days` jours.
 fn set_validity(params: &mut CertificateParams, days: i64) {
     let today = jiff::Timestamp::now()
-        .to_zoned(jiff::tz::TimeZone::UTC)
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
         .date();
     let ymd = |date: jiff::civil::Date| {
         rcgen::date_time_ymd(

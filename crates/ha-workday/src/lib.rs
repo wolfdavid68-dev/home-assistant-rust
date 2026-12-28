@@ -32,7 +32,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ha_core::{Attributes, Background, CancellationToken, Core, EntityId};
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use jiff::civil::{Date, Weekday, date};
 use serde_json::json;
 use tracing::{info, warn};
@@ -297,7 +297,7 @@ async fn run(regime: Regime, week: Week, core: Arc<Core>, token: CancellationTok
         tokio::select! {
             () = token.cancelled() => break,
             _ = ticker.tick() => {
-                let today = Zoned::now().date();
+                let today = ZonedDateTime::now().date();
                 if published == Some(today) {
                     continue;
                 }

@@ -9,7 +9,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use ha_core::{Attributes, Background, Backoff, CancellationToken, Core, EntityId, Health};
 use ha_storage::{MailAccount, Store};
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, ToSpan, Zoned};
+use jiff::{Timestamp, ToSpan, ZonedDateTime};
 use serde_json::{Value, json};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::TcpStream;
@@ -199,7 +199,7 @@ async fn read_mail(
         cache.notices.clear();
         cache.validity = validity;
     }
-    let since = Zoned::now()
+    let since = ZonedDateTime::now()
         .checked_sub(DAYS.days())
         .map_err(|e| ColisError::Protocol(e.to_string()))?;
     let since = since.strftime("%-d-%b-%Y").to_string();
@@ -369,7 +369,7 @@ fn millis(at: Timestamp) -> i64 {
 }
 
 fn local_time(at: Timestamp) -> String {
-    at.to_zoned(TimeZone::system())
+    at.to_zoned_datetime(TimeZone::system())
         .strftime("%H:%M")
         .to_string()
 }
@@ -403,8 +403,8 @@ impl Published {
         http: &reqwest::Client,
     ) {
         let zone = TimeZone::system();
-        let today = Timestamp::now().to_zoned(zone.clone()).date();
-        let is_today = |at: Timestamp| at.to_zoned(zone.clone()).date() == today;
+        let today = Timestamp::now().to_zoned_datetime(zone.clone()).date();
+        let is_today = |at: Timestamp| at.to_zoned_datetime(zone.clone()).date() == today;
         let on_the_way = parcels.iter().filter(|p| p.step.on_the_way()).count();
         let arriving = parcels
             .iter()

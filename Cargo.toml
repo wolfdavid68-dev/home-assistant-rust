@@ -16,7 +16,7 @@ repository = "https://github.com/wolfdavid68-dev/home-assistant-rust"
 argon2 = "0.6.0"
 getrandom = "0.4.3"
 # Double authentification (TOTP, RFC 6238) : QR code affiché dans le terminal.
-qrcode = { version = "0.14.1", default-features = false }
+qrcode = { version = "0.15.0", default-features = false, features = ["std"] }
 zeroize = "1.9.1"
 # Chiffrement des secrets rangés dans la base (jetons Hue et Somfy) :
 # XChaCha20-Poly1305, en Rust pur (RustCrypto). L'aléatoire vient de `getrandom`.
@@ -40,7 +40,7 @@ reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no
 rustls = { version = "0.23.46", default-features = false, features = ["ring", "std", "tls12"] }
 # Automatisations : YAML en Rust pur (sans `unsafe-libyaml`, abandonnée) et
 # dates/heures locales avec fuseau horaire.
-jiff = "0.2.38"
+jiff = "1.1.0"
 # Lecture et vérification des adresses web (déjà utilisée par reqwest).
 url = "2.5.8"
 serde-saphyr = "2.0.0"
@@ -55,7 +55,7 @@ socket2 = "0.6.5"
 tracing = "0.1.44"
 # Compteur Linky sur un module USB : réglage de la liaison série (termios),
 # avec une interface sûre. Unix seulement.
-nix = { version = "0.31.3", default-features = false, features = ["term", "fs"] }
+nix = { version = "0.32.0", default-features = false, features = ["term", "fs"] }
 # Arrêt propre des tâches de fond (`CancellationToken`).
 tokio-util = { version = "0.7.20", default-features = false }
 # Compression gzip des fichiers du tableau de bord, en Rust pur (miniz_oxide).

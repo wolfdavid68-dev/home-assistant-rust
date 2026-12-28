@@ -351,7 +351,7 @@ impl From<ha_storage::StorageError> for Refused {
 }
 
 fn local_now() -> DateTime {
-    jiff::Zoned::now().datetime()
+    jiff::ZonedDateTime::now().datetime()
 }
 
 /// L'état d'une liste : le nombre d'éléments à faire, et tous les éléments.

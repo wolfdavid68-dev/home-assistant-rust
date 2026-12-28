@@ -9,7 +9,7 @@ use std::time::Duration;
 use ha_colis::{Colis, Mailbox};
 use ha_core::{Core, Event};
 use ha_storage::{MailAccount, Store};
-use jiff::{ToSpan, Zoned};
+use jiff::{ToSpan, ZonedDateTime};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::TcpListener;
 use zeroize::Zeroizing;
@@ -30,7 +30,7 @@ struct Fake {
 /// après minuit : leurs écarts sont alors réduits d'autant, dans le même
 /// ordre.
 fn mail(subject: &str, auth: Option<&str>, ago: jiff::Span, text: &str) -> (String, String) {
-    let now = Zoned::now();
+    let now = ZonedDateTime::now();
     let date = if ago.get_days() == 0 {
         let since_midnight = now
             .start_of_day()

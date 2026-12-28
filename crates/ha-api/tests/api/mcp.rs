@@ -314,7 +314,7 @@ async fn an_assistant_token_only_opens_mcp() {
 #[tokio::test]
 async fn the_agenda_is_read_through_mcp_but_not_by_a_guest() {
     let app = TestApp::new().await;
-    let today = jiff::Zoned::now().date();
+    let today = jiff::ZonedDateTime::now().date();
     let Value::Object(attributes) = json!({
         "friendly_name": "Agenda de la maison",
         "events": [{"summary": "Dentiste", "start": format!("{today}T18:30:00"),

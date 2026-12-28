@@ -793,7 +793,7 @@ impl PlannedReturn {
             }
             None => {
                 // Départ habituel : l'heure de retour du jour de la confirmation.
-                let today = ctx.now.to_zoned(ctx.tz.clone()).date();
+                let today = ctx.now.to_zoned_datetime(ctx.tz.clone()).date();
                 let return_at = weekly_return(settings, ctx.tz, today).filter(|t| *t > ctx.now);
                 ctx.document.planned_return_episode = Episode {
                     state: Some(EpisodeState::Away),
@@ -897,7 +897,7 @@ impl PlannedReturn {
             .or_else(|| {
                 // Heure répétée : la première ; heure sautée : refusée.
                 let first = local_instant(ctx.tz, wall)?;
-                (first.to_zoned(ctx.tz.clone()).datetime() == wall).then_some(first)
+                (first.to_zoned_datetime(ctx.tz.clone()).datetime() == wall).then_some(first)
             })
             .ok_or("cette heure n'existe pas (changement d'heure)")?;
         if return_at <= ctx.now {
@@ -1123,7 +1123,7 @@ impl Extension for PlannedReturn {
         } else {
             Vec::new()
         };
-        let today = ctx.now.to_zoned(ctx.tz.clone()).date();
+        let today = ctx.now.to_zoned_datetime(ctx.tz.clone()).date();
         json!({
             "status": self.status(ctx),
             "error": self.error,

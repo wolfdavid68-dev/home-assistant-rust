@@ -410,7 +410,7 @@ fn agenda_days(arguments: &Value) -> Option<i64> {
 /// Les événements des agendas visibles du compte, d'aujourd'hui à
 /// `days` jours plus tard (heure locale de la maison).
 fn agenda(state: &ApiState, auth: &Authenticated, days: i64) -> String {
-    let today = jiff::Zoned::now().date();
+    let today = jiff::ZonedDateTime::now().date();
     let last = today
         .checked_add(jiff::Span::new().days(days - 1))
         .unwrap_or(today);

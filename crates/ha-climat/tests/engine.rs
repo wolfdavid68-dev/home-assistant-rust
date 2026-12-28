@@ -27,7 +27,7 @@ fn paris() -> TimeZone {
 fn local(text: &str) -> Timestamp {
     jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M", text)
         .unwrap()
-        .to_zoned(paris())
+        .to_zoned_datetime(paris())
         .unwrap()
         .timestamp()
 }

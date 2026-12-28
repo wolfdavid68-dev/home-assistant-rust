@@ -282,7 +282,7 @@ pub fn project(
     tz: &TimeZone,
     now: Timestamp,
 ) -> Projection {
-    let today = now.to_zoned(tz.clone()).date();
+    let today = now.to_zoned_datetime(tz.clone()).date();
     let all = occurrences(zone, week, tz, today);
     let current = all
         .iter()
@@ -537,7 +537,7 @@ mod tests {
         // Heure de Paris en hiver (UTC+1) sauf mention.
         jiff::civil::DateTime::strptime("%Y-%m-%d %H:%M", text)
             .unwrap()
-            .to_zoned(paris())
+            .to_zoned_datetime(paris())
             .unwrap()
             .timestamp()
     }
@@ -745,7 +745,9 @@ mod tests {
         let spring = occurrences("climate.salon", &week, &tz, jiff::civil::date(2026, 3, 29));
         let day: Vec<_> = spring
             .iter()
-            .filter(|o| o.when.to_zoned(tz.clone()).date() == jiff::civil::date(2026, 3, 29))
+            .filter(|o| {
+                o.when.to_zoned_datetime(tz.clone()).date() == jiff::civil::date(2026, 3, 29)
+            })
             .collect();
         assert_eq!(day.len(), 1);
         assert_eq!(day[0].intent, Intent::temperature(19.0));
@@ -753,7 +755,9 @@ mod tests {
         let autumn = occurrences("climate.salon", &week, &tz, jiff::civil::date(2026, 10, 25));
         let first = autumn
             .iter()
-            .find(|o| o.when.to_zoned(tz.clone()).date() == jiff::civil::date(2026, 10, 25))
+            .find(|o| {
+                o.when.to_zoned_datetime(tz.clone()).date() == jiff::civil::date(2026, 10, 25)
+            })
             .unwrap();
         assert_eq!(first.when.to_string(), "2026-10-25T00:30:00Z");
     }

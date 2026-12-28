@@ -68,7 +68,11 @@ fn times(fired: &[(usize, Timestamp)], automation: usize) -> Vec<String> {
     fired
         .iter()
         .filter(|(a, _)| *a == automation)
-        .map(|(_, at)| at.to_zoned(paris()).strftime("%F %T%:z").to_string())
+        .map(|(_, at)| {
+            at.to_zoned_datetime(paris())
+                .strftime("%F %T%:z")
+                .to_string()
+        })
         .collect()
 }
 

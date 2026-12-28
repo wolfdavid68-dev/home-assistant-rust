@@ -181,8 +181,8 @@ struct Moment {
 fn localize(civil: DateTime, zone: Option<&TimeZone>, local: &TimeZone) -> Option<DateTime> {
     match zone {
         Some(zone) => {
-            let instant: Timestamp = civil.to_zoned(zone.clone()).ok()?.timestamp();
-            Some(instant.to_zoned(local.clone()).datetime())
+            let instant: Timestamp = civil.to_zoned_datetime(zone.clone()).ok()?.timestamp();
+            Some(instant.to_zoned_datetime(local.clone()).datetime())
         }
         // « Heure flottante » : déjà locale.
         None => Some(civil),
@@ -408,7 +408,7 @@ fn event(properties: &[Property], local: &TimeZone, simplified: &mut usize) -> O
         match (&end.zone, &zone) {
             (Some(end_zone), Some(zone)) => end
                 .civil
-                .to_zoned(end_zone.clone())
+                .to_zoned_datetime(end_zone.clone())
                 .ok()?
                 .with_time_zone(zone.clone())
                 .datetime(),

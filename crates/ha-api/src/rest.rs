@@ -559,7 +559,7 @@ pub(crate) async fn energy(
             ha_energy::MAX_DAYS
         )));
     }
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     let report = ha_energy::report(&state.store, &state.core.states, &state.energy, days, &now)
         .await
         .map_err(|error| ApiError::Internal(error.to_string()))?;
@@ -955,7 +955,7 @@ fn clock(time: SystemTime) -> String {
     jiff::Timestamp::try_from(time).map_or_else(
         |_| "un moment".to_owned(),
         |t| {
-            t.to_zoned(jiff::tz::TimeZone::system())
+            t.to_zoned_datetime(jiff::tz::TimeZone::system())
                 .strftime("%H:%M")
                 .to_string()
         },

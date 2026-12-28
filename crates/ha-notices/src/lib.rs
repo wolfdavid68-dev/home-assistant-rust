@@ -431,7 +431,10 @@ fn approvals(core: &Core) {
             order.reason,
             expires.map_or_else(
                 || "un moment".to_owned(),
-                |t| t.to_zoned(zone.clone()).strftime("%H:%M").to_string()
+                |t| t
+                    .to_zoned_datetime(zone.clone())
+                    .strftime("%H:%M")
+                    .to_string()
             )
         );
         let created_at = Timestamp::try_from(order.held_since)
@@ -504,7 +507,7 @@ fn when(time: SystemTime, zone: &jiff::tz::TimeZone) -> String {
     Timestamp::try_from(time).map_or_else(
         |_| "longtemps".into(),
         |t| {
-            t.to_zoned(zone.clone())
+            t.to_zoned_datetime(zone.clone())
                 .strftime("le %d/%m à %H:%M")
                 .to_string()
         },

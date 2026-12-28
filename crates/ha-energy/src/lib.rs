@@ -28,7 +28,7 @@ use ha_core::{EntityId, StateMachine};
 use ha_storage::{Period, Store};
 use jiff::civil::Date;
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, ToSpan, Zoned};
+use jiff::{Timestamp, ToSpan, ZonedDateTime};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -292,8 +292,10 @@ fn add(sum: &mut [Option<f64>], values: &[Option<f64>]) {
 }
 
 fn start_of(date: Date, zone: &TimeZone) -> Result<SystemTime, EnergyError> {
-    let zoned = date.to_zoned(zone.clone()).map_err(|_| EnergyError::Date)?;
-    Ok(SystemTime::from(zoned.timestamp()))
+    let zoned = date
+        .to_zoned_datetime(zone.clone())
+        .map_err(|_| EnergyError::Date)?;
+    SystemTime::try_from(zoned.timestamp()).map_err(|_| EnergyError::Date)
 }
 
 /// Les valeurs de chaque compteur, par période, entre `since` et `until`.
@@ -340,7 +342,7 @@ pub async fn report(
     states: &StateMachine,
     config: &EnergyConfig,
     days: u32,
-    now: &Zoned,
+    now: &ZonedDateTime,
 ) -> Result<Report, EnergyError> {
     let zone = now.time_zone().clone();
     let sources = config.active_sources(states);
@@ -349,7 +351,7 @@ pub async fn report(
         .checked_sub(i64::from(days.clamp(1, MAX_DAYS) - 1).days())
         .map_err(|_| EnergyError::Date)?;
     let first_of_year = today.first_of_year();
-    let until = SystemTime::from(now.timestamp());
+    let until = SystemTime::try_from(now.timestamp()).map_err(|_| EnergyError::Date)?;
 
     let daily = series(
         store,
@@ -370,7 +372,7 @@ pub async fn report(
     )
     .await?;
 
-    let local = |at: &Timestamp| at.to_zoned(zone.clone()).date();
+    let local = |at: &Timestamp| at.to_zoned_datetime(zone.clone()).date();
     let days: Vec<PeriodReport> = daily
         .iter()
         .map(|(at, kwh)| PeriodReport {

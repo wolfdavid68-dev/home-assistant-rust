@@ -592,7 +592,7 @@ impl Base {
                 .get(id)
                 .map_or(Val::None, |state| state_field(&state, field)),
             Self::Now(field) => {
-                let now = jiff::Zoned::now();
+                let now = jiff::ZonedDateTime::now();
                 match field {
                     NowField::Whole => Val::Text(local_text(&now)),
                     NowField::Year => Val::Number(f64::from(now.year())),
@@ -666,14 +666,14 @@ fn state_field(state: &State, field: &StateField) -> Val {
 }
 
 /// « 2026-10-16T22:31:00+02:00 » : l'heure locale, avec son décalage.
-fn local_text(zoned: &jiff::Zoned) -> String {
+fn local_text(zoned: &jiff::ZonedDateTime) -> String {
     zoned.strftime("%Y-%m-%dT%H:%M:%S%:z").to_string()
 }
 
 fn moment(time: std::time::SystemTime) -> Val {
     jiff::Timestamp::try_from(time).map_or(Val::None, |timestamp| {
         Val::Text(local_text(
-            &timestamp.to_zoned(jiff::tz::TimeZone::system()),
+            &timestamp.to_zoned_datetime(jiff::tz::TimeZone::system()),
         ))
     })
 }
@@ -688,7 +688,7 @@ fn timestamp(value: &Val) -> Val {
             let parsed = text.parse::<jiff::Timestamp>().ok().or_else(|| {
                 text.parse::<jiff::civil::DateTime>()
                     .ok()?
-                    .to_zoned(jiff::tz::TimeZone::system())
+                    .to_zoned_datetime(jiff::tz::TimeZone::system())
                     .ok()
                     .map(|zoned| zoned.timestamp())
             });
@@ -1794,7 +1794,7 @@ mod tests {
             json!({"device_class": "door"}),
         );
         let r = |text: &str| render(text, states, None);
-        let now = jiff::Zoned::now();
+        let now = jiff::ZonedDateTime::now();
         // L'heure (ou la suivante, si le test passe pile au changement).
         let hour = r("{{ now().hour }}").as_i64().unwrap();
         assert!(

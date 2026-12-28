@@ -81,7 +81,9 @@ async fn run(items: Vec<Derived>, store: Store, core: Arc<Core>, token: Cancella
         }
         let zone = TimeZone::system();
         let now = SystemTime::now();
-        let local = jiff::Zoned::now().with_time_zone(zone.clone()).datetime();
+        let local = jiff::ZonedDateTime::now()
+            .with_time_zone(zone.clone())
+            .datetime();
         for item in &items {
             let Kind::HistoryStats {
                 source,
@@ -94,8 +96,8 @@ async fn run(items: Vec<Derived>, store: Store, core: Arc<Core>, token: Cancella
             };
             let start_local = period_start(*cycle, local);
             let Ok(start) = start_local
-                .to_zoned(zone.clone())
-                .map(|z| SystemTime::from(z.timestamp()))
+                .to_zoned_datetime(zone.clone())
+                .and_then(|z| SystemTime::try_from(z.timestamp()))
             else {
                 continue;
             };
