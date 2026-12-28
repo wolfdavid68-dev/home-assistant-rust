@@ -123,12 +123,24 @@ impl ServerCertVerifier for PinnedVerifier {
     }
 }
 
+/// Le chiffrement de tout le TLS du hub : `ring`.
+///
+/// rustls le déprécie depuis la 0.23.48 pour une seule raison : il n'a pas
+/// d'échange de clés post-quantique. On le garde exprès, `aws-lc-rs`
+/// demandant un compilateur C (voir Cargo.toml). Seul endroit qui l'appelle
+/// hors des tests : c'est ici qu'on en changera.
+#[expect(deprecated, reason = "ring est choisi exprès, voir ci-dessus")]
+#[must_use]
+pub fn ring_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 /// Crée un client HTTPS qui n'accepte que le certificat `expected`
 /// (ou n'importe lequel, en le notant, si `expected` vaut `None`).
 pub fn client(
     expected: Option<Fingerprint>,
 ) -> Result<(reqwest::Client, Arc<PinnedVerifier>), TlsError> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(ring_provider());
     let verifier = Arc::new(PinnedVerifier {
         expected,
         seen: Mutex::new(None),
@@ -179,7 +191,7 @@ pub fn web_client(https_only: bool) -> Result<reqwest::Client, TlsError> {
 /// par les autorités de confiance du système. Sert aussi hors HTTP (la
 /// boîte aux lettres des colis, en IMAP sur TLS, étape 87).
 pub fn public_config() -> Result<rustls::ClientConfig, TlsError> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let provider = Arc::new(ring_provider());
     Ok(rustls::ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()?
         .with_platform_verifier()?
