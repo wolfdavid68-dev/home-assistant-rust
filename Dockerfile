@@ -21,7 +21,7 @@
 # D'où vient le programme : « builder » (compilé ici) ou « fourni ».
 ARG SOURCE=builder
 
-FROM rust:1.99-slim-bookworm@sha256:f2c004e3d2d8b547e8cf7ffbc29205385f4e71d23e53e4e383065db5e9f822cd AS builder
+FROM rust:1.101-slim-bookworm@sha256:caa025454039d15b7ee1b7b546feda744fd691614fb9a9299c92b33459e0d7de AS builder
 
 WORKDIR /src
 COPY . .
