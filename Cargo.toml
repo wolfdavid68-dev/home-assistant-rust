@@ -43,7 +43,7 @@ rustls = { version = "0.23.49", default-features = false, features = ["ring", "s
 jiff = "1.1.0"
 # Lecture et vérification des adresses web (déjà utilisée par reqwest).
 url = "2.5.8"
-serde-saphyr = "2.0.0"
+serde-saphyr = "3.2.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 # SQLite uniquement : pas de MySQL (qui tire `rsa`, faille connue) ni de PostgreSQL.
