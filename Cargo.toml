@@ -21,7 +21,7 @@ zeroize = "1.9.1"
 # Chiffrement des secrets rangés dans la base (jetons Hue et Somfy) :
 # XChaCha20-Poly1305, en Rust pur (RustCrypto). L'aléatoire vient de `getrandom`.
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "zeroize"] }
-rpassword = "7.5.4"
+rpassword = "8.0.0"
 # `ring` est déjà là pour le HTTPS (rustls). Il sert aussi aux notifications
 # du navigateur (Web Push, RFC 8291 et 8292 : ECDH et ECDSA P-256, HKDF,
 # AES-128-GCM), aux empreintes SHA-256 et aux HMAC (TOTP, Freebox, journal
